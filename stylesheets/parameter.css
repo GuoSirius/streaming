@@ -1,0 +1,34 @@
+.container {
+  width: 100%;
+  height: 100%;
+}
+
+.container .aside {
+  position: relative;
+  padding: 12px 0 60px;
+}
+
+.container .aside .form {
+  height: 100%;
+  padding: 0 12px;
+  overflow: auto;
+}
+
+.container .aside .form-action {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.container .main {
+  padding: 0;
+  overflow: hidden;
+  background-color: #e5e5e5;
+}
+
+.container .empty {
+  width: 100%;
+  height: 100%;
+}

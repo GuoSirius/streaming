@@ -1,0 +1,270 @@
+$(function() {
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var queryString = parse(location.search.slice(1))
+
+  var protocol = queryString.protocol || location.protocol
+  var ip = queryString.ip || DSW_CONSTANT.h5streamIP
+  var port = queryString.port || DSW_CONSTANT.h5streamPort
+  var host = queryString.host || ip + ':' + port
+  var token = queryString.token || DSW_CONSTANT.h5streamToken
+  var session = queryString.session || DSW_CONSTANT.h5streamSession
+
+  var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
+  var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
+  var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
+  var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
+
+  var filename = queryString.filename
+  var serverpb = TRUTH_REGEXP.test(queryString.serverpb) || !!filename // false=NVR true=h5s
+  var showposter = !FALSITY_REGEXP.test(queryString.showposter)
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
+
+  var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
+  var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
+
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+  var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+
+  var isPlayback = isValidDatetime || serverpb
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var timerId = 0
+  var h5streamPlayer = null
+  var playbackSessionId = ''
+
+  var $h5streamVideo = $('#h5streamVideo')
+  var $h5streamVideoPaused = $('#h5streamVideoPaused')
+
+  var h5streamVideoDom = $h5streamVideo.get(0)
+
+  var pbConfig = {
+    begintime: begintime,
+    endtime: endtime,
+    autoplay: String(autoplay),
+    serverpb: String(serverpb),
+    showposter: String(showposter),
+    filename: filename,
+    // userdata: '0',
+    userdata: { data: [1, 2, 3] },
+    callback: playbackCallback
+  }
+
+  var config = {
+    videoid: 'h5streamVideo',
+    // videodom: h5streamVideoDom,
+    consolelog: consolelog,
+    protocol: protocol,
+    host: host,
+    rootpath: rootpath,
+    token: token,
+    session: session,
+    hlsver: hlsver,
+    rtcengine: rtcengine,
+    streamprofile: streamprofile
+  }
+
+  initializeH5streamPlayer()
+
+  function initializeH5streamPlayer() {
+    $h5streamVideo.prop('muted', 'muted')
+    $h5streamVideoPaused.show()
+
+    createH5streamPlayer()
+
+    if (needCheckVisibilityChange) {
+      $(document).on('visibilitychange', function(e) {
+        if (document.visibilityState === 'hidden') {
+          if (isPlayback) pauseH5Stream()
+          else stopH5Stream()
+        } else playH5Stream()
+      })
+    }
+
+    $h5streamVideo
+      .on('click', function(e) {
+        var paused = h5streamVideoDom.paused
+
+        if (paused) playH5Stream()
+        else if (isPlayback) pauseH5Stream()
+        else stopH5Stream()
+      })
+      .on('play', function(e) {
+        clearTimeout(timerId)
+        $h5streamVideoPaused.fadeOut()
+
+        if (!h5streamPlayer) playH5Stream(false)
+
+        if (!muted) $h5streamVideo.removeProp('muted')
+
+        startFaceTrack(h5streamVideoDom)
+      })
+      .on('pause', function(e) {
+        if (isPlayback) pauseH5Stream()
+        else stopH5Stream()
+
+        stopFaceTrack()
+      })
+      .on('ended', function(e) {
+        stopH5Stream()
+        stopFaceTrack()
+      })
+      .on('error', function(e) {
+        stopH5Stream()
+        stopFaceTrack()
+      })
+
+    if (controls && !isPlayback) $h5streamVideo.prop('controls', 'controls')
+
+    if (autoplay) {
+      $h5streamVideo.prop('autoplay', 'autoplay')
+
+      playH5Stream()
+
+      setTimeout(function(e) {
+        if (useWebRTC) $h5streamVideo.triggerHandler('click')
+      }, 1000)
+    }
+  }
+
+  function createH5streamPlayer() {
+    if (isPlayback) config.pbconf = pbConfig
+    else delete config.pbconf
+
+    if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
+    else h5streamPlayer = new H5sPlayerWS(config)
+
+    return h5streamPlayer
+  }
+
+  function playH5Stream(needPlay) {
+    $h5streamVideo.prop('muted', 'muted')
+    $h5streamVideoPaused.fadeOut()
+
+    if (needPlay !== false && !isPlayback) stopH5Stream()
+
+    if (!h5streamPlayer) createH5streamPlayer()
+
+    h5streamPlayer.connect()
+
+    if (isPlayback) {
+      h5streamPlayer.start()
+      h5streamPlayer.resume()
+    }
+
+    try {
+      if (needPlay) h5streamVideoDom.play()
+      else if (needPlay !== false) {
+        timerId = setTimeout(function(e) {
+          h5streamVideoDom.play()
+        }, 3000)
+      }
+    } catch(error) {
+      // TODO 播放异常
+    }
+  }
+
+  function pauseH5Stream(needStop) {
+    clearTimeout(timerId)
+    $h5streamVideoPaused.fadeIn()
+
+    try {
+      h5streamVideoDom.pause()
+    } catch(error) {
+      // TODO 暂停异常
+    }
+
+    if (h5streamPlayer && isPlayback) h5streamPlayer.pause()
+
+    if (!h5streamPlayer || (isPlayback && !needStop)) return
+
+    h5streamPlayer.disconnect()
+    h5streamPlayer = null
+  }
+
+  function stopH5Stream() {
+    return pauseH5Stream(true)
+  }
+
+  function updateSeek(deltaTime) {
+    if (!h5streamPlayer || !isValidDatetime) return false
+
+    deltaTime = +deltaTime
+
+    if (Number.isNaN(deltaTime)) return false
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+
+    h5streamPlayer.seek(deltaTime)
+
+    return true
+  }
+
+  function updateSpeed(speed) {
+    if (!h5streamPlayer || !isValidDatetime) return false
+
+    speed = +speed || 1
+
+    h5streamPlayer.speed(speed)
+
+    return true
+  }
+
+  function playbackCallback(e, userdata) {
+    var event = JSON.parse(e)
+    console.log(event)
+
+    var type = event.type
+    var strTime = event.strTime
+
+    var pbSessionId = event.pbSessionId
+    var strSession = pbSessionId ? pbSessionId.strSession : ''
+
+    if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
+    else if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+  }
+
+  function dealProgress(currentDatetime) {
+    if (!currentDatetime || !isValidDatetime) return
+
+    currentDatetime = dayjs(currentDatetime)
+
+    var deltaTime = currentDatetime.diff(startDatetime, 'second') + 1
+
+    dealProgressBar(deltaTime)
+  }
+
+  function dealProgressBar(deltaTime) {
+    deltaTime = +deltaTime
+    deltaTime = Number.isNaN(deltaTime) ? Number.MAX_SAFE_INTEGER : deltaTime
+
+    if (deltaTime >= deltaDatetime) stopH5Stream()
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+
+    updateProgressBar(deltaTime)
+    updateProgressTime(deltaTime)
+  }
+
+  function updateProgressBar(deltaTime) {}
+
+  function updateProgressTime(deltaTime) {}
+})

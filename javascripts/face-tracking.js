@@ -1,0 +1,155 @@
+$(function() {
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+
+  var queryString = parse(location.search.slice(1))
+
+  var needFaceApi = queryString.needFaceApi
+  var needTracking = queryString.needTracking
+
+  needFaceApi = TRUTH_REGEXP.test(needFaceApi)
+  needTracking = TRUTH_REGEXP.test(needTracking)
+
+  var faceApiInstance = new FaceApi.FaceApi('face-model')
+  // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
+  window.faceApiInstance = faceApiInstance
+
+  var $parent = null
+  var parentDom = null
+
+  var $canvas = null
+  var $faceVideo = null
+
+  var videoDom = null
+  var canvasDom = null
+  var canvasContext = null
+
+  faceApiInstance.on(FaceApi.FACE_API_FACE_DETECTION, function(result) {
+    // console.log('FACE_API_FACE_DETECTION', result)
+    // window.result = result
+
+    faceApiInstance.extractFaces(result, false).then(function(result) {
+      // window.result = result
+    })
+  })
+
+  faceApiInstance.on(FaceApi.TRACKER_FACE_DETECTION, function(result) {
+    // console.log('TRACKER_FACE_DETECTION', result.data)
+  })
+
+  function startFaceTrack(options) {
+    console.log('prepareToStopFaceTrack')
+    stopFaceTrack()
+    console.log('startFaceTrack')
+
+    var input = null
+
+    options = $(options).get(0)
+
+    if (options instanceof HTMLVideoElement) {
+      input = options
+      options = {}
+    } else if (options) {
+      input = options.input
+      delete options.input
+    }
+
+    if (!createCanvas(input)) return Promise.reject(new Error('无效输入'))
+
+    options = lodash.merge({
+      input: videoDom,
+      needDetectAllFace: true,
+      useTinyModel: true,
+      // useTinyFaceDetector: true,
+      // useTinyFaceDetector: new FaceApi.defaultFaceApi.SsdMobilenetv1Options({ minConfidence: 0.15 }),
+      // useTinyFaceDetector: new FaceApi.defaultFaceApi.TinyFaceDetectorOptions({ scoreThreshold: 0.1 }),
+      needFaceLandmark: true,
+      needFaceDescriptor: false,
+      needFaceExpression: false,
+      needAgeEstimation: false,
+      needGenderRecognition: false
+    }, options)
+
+
+    options.output = options.output instanceof HTMLCanvasElement ? options.output : canvasDom
+
+    if (needFaceApi) return faceApiInstance.startRecognize(options)
+    else if (needTracking) return faceApiInstance.startTracking(options)
+
+    return Promise.resolve()
+  }
+
+  function stopFaceTrack() {
+    console.log('stopFaceTrack')
+
+    if (parentDom) erdUltraFast.removeAllListeners(parentDom)
+
+    // destroyCanvas()
+
+    if (needFaceApi) return faceApiInstance.stopRecognize()
+    else if (needTracking) return faceApiInstance.stopTracking()
+  }
+
+  // 创建 画布
+  function createCanvas(faceVideo) {
+    destroyCanvas()
+
+    $faceVideo = $(faceVideo)
+    videoDom = $faceVideo.get(0)
+
+    if (!(videoDom instanceof HTMLVideoElement)) return false
+
+    $parent = $faceVideo.parent()
+    parentDom = $parent.get(0)
+
+    $canvas = $('<canvas></canvas>').css({
+      display: 'block',
+      width: '100%',
+      height: '100%',
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      pointerEvents: 'none'
+    })
+    canvasDom = $canvas.get(0)
+
+    $faceVideo.after($canvas)
+
+    // erdUltraFast.listenTo(videoDom, function() {
+    erdUltraFast.listenTo(parentDom, function() {
+      initializeCnavas()
+    })
+
+    return true
+  }
+
+  // 初始化 画布
+  function initializeCnavas() {
+    // $faceVideo = $('#' + $faceVideo.attr('id'))
+
+    var width = $faceVideo.width()
+    var height = $faceVideo.height()
+
+    canvasDom.width = width
+    canvasDom.height = height
+
+    canvasContext = canvasDom.getContext('2d')
+  }
+
+  // 销毁 画布
+  function destroyCanvas() {
+    if (!$canvas) return
+
+    $canvas.remove()
+  }
+
+  window.startFaceTrack = startFaceTrack
+  window.stopFaceTrack = stopFaceTrack
+})

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+  <!-- saved from url=(0014)about:internet -->
+
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <title>H5Stream Player</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link href="./img/favicon.ico" rel="icon"/>
+
+    <link rel="stylesheet" href="./iconfont/iconfont.css" />
+    <link rel="stylesheet" href="./index.css" />
+
+    <script src="./iconfont/iconfont.js"></script>
+  </head>
+
+  <body>
+    <script src="../../javascripts/global-config.js"></script>
+
+    <!--[if lt IE 9]>
+      <script src="../respond/respond.min.js"></script>
+      <script src="../selectivizr.min.js"></script>
+      <script src="../html5shiv/html5shiv.min.js"></script>
+    <![endif]-->
+
+    <div id="app"></div>
+
+    <!-- polyfill start -->
+    <script src="../polyfill.min.js"></script>
+    <!-- polyfill end -->
+
+    <!--[if lt IE 9]>
+      <script src="../jquery-1.12.4.min.js"></script>
+      <script src="../jquery-migrate-1.4.1.min.js"></script>
+    <![endif]-->
+
+    <!--[if (gte IE 9)|(! IE)]><!-->
+    <script src="../jquery-3.5.1.min.js"></script>
+    <script src="../jquery-migrate-1.4.1.min.js"></script>
+    <script src="../jquery-migrate-3.3.0.min.js"></script>
+    <!--<![endif]-->
+
+    <!-- Stream start -->
+    <script src="./adapter.js"></script>
+    <script src="./platform.js"></script>
+    <script src="./h5splayer.js"></script>
+    <script src="./h5sevent.js"></script>
+    <script src="./h5splayerhelper.js"></script>
+    <script src="./h5scluster.js"></script>
+    <!-- Stream end -->
+
+    <!-- 执行脚本 start -->
+    <script src="./h5stream.js"></script>
+    <script src="./index.js"></script>
+    <!-- 执行脚本 end -->
+
+    <!-- built files will be auto injected -->
+  </body>
+
+</html>

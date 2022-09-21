@@ -1,0 +1,44 @@
+@font-face {font-family: "iconfont";
+  src: url('iconfont.eot?t=1591778192342'); /* IE9 */
+  src: url('iconfont.eot?t=1591778192342#iefix') format('embedded-opentype'), /* IE6-IE8 */
+  url('data:application/x-font-woff2;charset=utf-8;base64,d09GMgABAAAAAAQwAAsAAAAACUAAAAPiAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHEIGVgCDSAqFOIRXATYCJAMYCw4ABCAFhG0HUxsICBEVnHXJfiRkZwtXxfIbiLkqGvWdCZ7/z/v6fXJv8lggRr1q2IRTzZdqeaiRjIf2CB9AAsD3W8sDrFFRdYvybMmW7eLP0tDLZAsHh4tblsA8y3KZe9CgOA4ooL15ggRY//T2/IL6EFGemduoDsRfdR4C+MmnFmndtnNvvGicaQLI5AnjRuAtKdA96YIXwWpZq5FNmHiN1cYjYGP8/fINjcQLBqbCuaj72Dajaf7Z98V05bgOg5WDs54OMDeBAmoBDbKw1TAXlQZqUfjvf0HTEQjixUB/9n2u/ex+4b6Y7rqUOI5FCLr/8sDARFBoEAsEQcF0Dprw2efLMO7CWhhtQhcyBL6YKkOJcDqsz0hirTgmFbgHUoCDrUWg3YEGVnpiWlqKCgY1PmUGg8JLDGuIvYwFEtZGnkfQTvhZ2B8fjfYdditcqLdH2iTcjZWYO6Jte287WBG4HSli8741B7Kl4YDfv+fA6N37s3D2BwLxfZ19pf470WLZdnCW9N2z5twhcA6fX1vRb+/RhiO9pc/A8MfekU99Yl/0i36uX3twLNYvEukTDs8y/GqQL+qvBg5SM0qHD1cJI6Kf+w6kDZeHP0KDCrc3PxgWkLUYjl/WiGoIFPpVh2oKOj/qXFBDTcB9lNFiVnnOQLFtGRgOdW/f3sQUTXfSK74OiZ04qUe7dmmTxC61ZVKynTwp0U4zEq2G0s6bcPAiz+qzKuoK035OLaqryH5mZxdVFf637fExnv76jvZ69R2XGtICTp4VnNV9h3r1SsHdITQ4Es8PIeeYcxRJKN2Py6HZS2ctqjrY4vzsZbh2xMzJMeFGDBpVeVTNNe26Gu41ocGRoiljssjKysxSTbNv77MQAPeAiqq+8WWu8ZMSANXS+BV3lfpT1f+LfodDlTdPVwmNf/MGNABvrUubsLmrNOME/BWEjGb+Z5gjG/SD7SgtfavvlyCARfc32WcAfrcN/imWZD6sJUobnQqCl7QcDDzkgcJLKUJjasEkQB1YeGkGfmpotzlACjNRiPYB1SzXQEjkKBjEcxUUiTxGaMx7MEnnO7BIFAV++krKngEY9zLdPQgaRU/tP02dd+yp9S5Jf8ewmkaK7Bj3DYmTm4o0r4Zf4CBrLIg/Q6nKxOItPWuXwRhPQfyMTtNRNdyyjNuelHbebu54EDSKnmj/ianzjsPOelf7+ncMq2mkp+6d8hsSp96JgpR8BOJF4EbVPcvg+DOUqLJMYvGWeEYH4wY8EdpHzeg0ZZzhCzcy1YrHCtL9RfZd7gL8OI+yxBAlWkyxxMPd2NWYj04Ad0yCaf6Pr80acXjNkEG+2QAAAA==') format('woff2'),
+  url('iconfont.woff?t=1591778192342') format('woff'),
+  url('iconfont.ttf?t=1591778192342') format('truetype'), /* chrome, firefox, opera, Safari, Android, iOS 4.2+ */
+  url('iconfont.svg?t=1591778192342#iconfont') format('svg'); /* iOS 4.1- */
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  fill: currentColor;
+  overflow: hidden;
+}
+
+.iconfont {
+  font-family: "iconfont";
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-fullScreen:before {
+  content: "\e6ff";
+}
+
+.icon--play:before {
+  content: "\e609";
+}
+
+.icon-Pause:before {
+  content: "\e76e";
+}
+
+.icon-Play:before {
+  content: "\e770";
+}
+
+.icon-pause:before {
+  content: "\e62c";
+}

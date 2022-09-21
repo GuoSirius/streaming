@@ -1,0 +1,15 @@
+#app {
+  overflow: hidden;
+}
+
+#app .h5stream-video {
+}
+
+#app .h5stream-video-paused {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}

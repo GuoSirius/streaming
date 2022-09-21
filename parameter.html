@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>播放参数</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="vendors/element-ui/index.css" />
+
+    <link rel="stylesheet" type="text/css" href="owner/videojs-flvjs/css/main.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/parameter.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <el-container class="container">
+        <el-aside width="520px" class="aside">
+          <el-form
+            ref="form"
+            :model="formModel"
+            :rules="formRules"
+            size="small"
+            status-icon
+            label-width="auto"
+            class="form"
+          >
+            <el-form-item label="视频类型" prop="type">
+              <el-select v-model="formModel.type" placeholder="请选择视频类型">
+                <el-option label="MP4文件" value="video/mp4"></el-option>
+                <el-option label="HTTP-FLV" value="video/flv"></el-option>
+                <el-option label="HTTP-X-FLV" value="video/x-flv"></el-option>
+                <el-option label="WebRTC-FLV" value="video/webrtc-flv"></el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="主画面" prop="main">
+              <el-input v-model.trim="formModel.main" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="左下角" prop="leftBottom">
+              <el-input v-model.trim="formModel.leftBottom" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="右下角" prop="rightBottom">
+              <el-input v-model.trim="formModel.rightBottom" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="回放时间" prop="datetimeLists">
+              <el-date-picker
+                v-model="formModel.datetimeLists"
+                type="datetimerange"
+                format="yyyy-MM-dd HH:mm:ss"
+                value-format="yyyy-MM-dd HH:mm:ss"
+                range-separator="至"
+                start-placeholder="开始日期"
+                end-placeholder="结束日期"
+              ></el-date-picker>
+            </el-form-item>
+
+            <el-form-item label="人脸识别" prop="faceTracking">
+              <el-radio-group v-model="formModel.faceTracking">
+                <el-radio label="none">关闭</el-radio>
+                <el-radio label="tracking">人脸追踪</el-radio>
+                <el-radio label="recogniting">人脸识别</el-radio>
+              </el-radio-group>
+            </el-form-item>
+
+            <el-form-item label="开启音频" prop="hasAudio">
+              <el-switch v-model="formModel.hasAudio"></el-switch>
+            </el-form-item>
+
+            <el-form-item label="显示进度条" prop="controls">
+              <el-switch v-model="formModel.controls"></el-switch>
+            </el-form-item>
+
+            <el-form-item label="自动播放" prop="autoplay">
+              <el-select v-model="formModel.autoplay" placeholder="请选择播放类型">
+                <el-option label="ANY" value="any"></el-option>
+                <el-option label="自动播放" value="true"></el-option>
+                <el-option label="手动触发" value="false"></el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="媒体地址">
+              <el-input type="textarea" v-model="liveUrl" readonly autosize="{ minRows: 2, maxRows: 5 }"></el-input>
+            </el-form-item>
+          </el-form>
+
+          <div class="form-action">
+            <el-button type="primary" size="small" :loading="isLoading" @click="generateMediaHandler()">生成视频</el-button>
+            <el-button type="danger" size="small" :disabled="!pipId" :loading="isLoading" @click="destroyMediaHandler()">销毁视频</el-button>
+            <el-button type="primary" size="small" @click="mediaListHandler()">视频列表</el-button>
+          </div>
+        </el-aside>
+
+        <el-main class="main">
+          <iframe
+            v-if="iframeSrc"
+            :key="iframeSrc"
+            :src="iframeSrc"
+            width="100%"
+            height="100%"
+            frameborder="no"
+            scrolling="no"
+            allowfullscreen
+            mozallowfullscreen
+            webkitallowfullscreen
+          ></iframe>
+          <el-empty v-else description="暂无视频" class="empty"></el-empty>
+        </el-main>
+      </el-container>
+
+      <!-- 视频列表 弹框 start -->
+      <el-dialog
+        title="视频列表"
+        :visible.sync="isVisibleForMediaLists"
+        width="80%"
+        height="60%"
+        fullscreen
+        append-to-body
+        destroy-on-close
+        close-on-click-modal
+      >
+        <div slot="title" class="dialog-slot-title">
+          <h2>视频列表</h2>
+
+          <div class="dialog-slot-title-actions">
+            <el-button type="primary" size="small" icon="el-icon-refresh" @click="refreshMediaListHandler()">刷新列表</el-button>
+          </div>
+        </div>
+
+        <el-table
+          :data="mediaLists"
+          stripe
+          border
+          size="small"
+          highlight-current-row
+          row-key="pipId"
+          current-row-key="pipId"
+        >
+          <el-table-column type="index" label="序号" width="60" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="pipId" label="ID" width="160" align="center" header-align="center"></el-table-column>
+          <el-table-column prop="processId" label="进程ID" width="100" align="center" header-align="center" sortable></el-table-column>
+          <el-table-column prop="command" label="命令" min-width="240" align="left" header-align="center"></el-table-column>
+          <el-table-column prop="alive" label="实时视频" width="100" align="center" header-align="center">
+            <template slot-scope="scope">
+              <el-switch v-model="scope.row.alive" active-color="#13ce66" inactive-color="#ff4949" disabled></el-switch>
+            </template>
+          </el-table-column>
+          <el-table-column prop="action" label="操作" width="160" align="center" header-align="center">
+            <template slot-scope="scope">
+              <el-button type="text" @click="previewHandler(scope.row, false)">预览 HTTP-FLV</el-button>
+              <el-button type="text" @click="previewHandler(scope.row, true)">预览 WebRTC-FLV</el-button>
+              <el-button type="text" @click="destroyHandler(scope.row)" class="danger">销毁</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-dialog>
+      <!-- 视频列表 弹框 end -->
+
+      <!-- 视频预览 弹框 start -->
+      <el-dialog
+        title="视频预览"
+        :visible.sync="isVisibleForPreview"
+        width="80%"
+        height="60%"
+        append-to-body
+        destroy-on-close
+        close-on-click-modal
+        @close="closePreviewHandler"
+      >
+        <iframe
+          v-if="previewSrc"
+          :key="previewSrc"
+          :src="previewSrc"
+          width="100%"
+          height="600px"
+          frameborder="no"
+          scrolling="no"
+          allowfullscreen
+          mozallowfullscreen
+          webkitallowfullscreen
+        ></iframe>
+
+        <div slot="footer" class="dialog-slot-footer">
+          <div v-if="previewPipId" class="dialog-slot-footer-actions">
+            <el-button type="danger" size="small" icon="el-icon-delete" @click="destroyPreviewHandler()">销毁视频</el-button>
+          </div>
+        </div>
+      </el-dialog>
+      <!-- 视频预览 弹框 end -->
+    </div>
+
+    <script src="vendors/jquery.min.js"></script>
+
+    <script src="vendors/vue/vue.min.js"></script>
+    <script src="owner/vendors.bundle.js"></script>
+    <script src="vendors/element-ui/index.js"></script>
+
+    <script src="vendors/vue/axios.min.js"></script>
+
+    <script src="owner/videojs-flvjs.bundle.js"></script>
+    <script src="owner/element-resize-observer.bundle.js"></script>
+
+    <script src="javascripts/constant.js"></script>
+    <script src="javascripts/request.js"></script>
+
+    <script src="javascripts/parameter.js"></script>
+  </body>
+</html>

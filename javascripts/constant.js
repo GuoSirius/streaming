@@ -1,0 +1,18 @@
+$(function() {
+  var DSW_CONSTANT = {
+    h5streamIP: '10.74.3.9',
+    h5streamPort: '8080',
+    h5streamToken: 'device3--35',
+    h5streamSession: 'd4294c82-edd1-4943-ba9a-cc15b30fc997',
+    // h5streamSession: 'c1782caf-b670-42d8-ba90-2244d0b0ee83',
+    h5streamRootpath: '/', // main sub
+    h5streamProfile: 'main', // main sub
+    h5streamHlsver: 'v1', // v1 is for ts, v2 is for fmp4
+    h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
+    ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
+    TRUTH_REGEXP: /^\s*(?:on|true|1)\s*$/i,
+    FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i
+  }
+
+  window.DSW_CONSTANT = DSW_CONSTANT
+})

@@ -1,0 +1,44 @@
+{
+  "id": "1876461",
+  "name": "H5Stream",
+  "font_family": "iconfont",
+  "css_prefix_text": "icon-",
+  "description": "",
+  "glyphs": [
+    {
+      "icon_id": "5379886",
+      "name": "fullScreen",
+      "font_class": "fullScreen",
+      "unicode": "e6ff",
+      "unicode_decimal": 59135
+    },
+    {
+      "icon_id": "8986729",
+      "name": "play",
+      "font_class": "-play",
+      "unicode": "e609",
+      "unicode_decimal": 58889
+    },
+    {
+      "icon_id": "10344191",
+      "name": "Pause",
+      "font_class": "Pause",
+      "unicode": "e76e",
+      "unicode_decimal": 59246
+    },
+    {
+      "icon_id": "10344202",
+      "name": "Play",
+      "font_class": "Play",
+      "unicode": "e770",
+      "unicode_decimal": 59248
+    },
+    {
+      "icon_id": "10614365",
+      "name": "pause",
+      "font_class": "pause",
+      "unicode": "e62c",
+      "unicode_decimal": 58924
+    }
+  ]
+}
