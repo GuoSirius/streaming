@@ -15,7 +15,7 @@ $(function() {
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
-  keepLastestFace = TRUTH_REGEXP.test(keepLastestFace)
+  keepLastestFace = keepLastestFace != null && !FALSITY_REGEXP.test(keepLastestFace)
 
   var faceApiInstance = new FaceApi.FaceApi('face-model')
   // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
