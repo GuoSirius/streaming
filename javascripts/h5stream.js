@@ -51,6 +51,9 @@ $(function() {
   var h5streamPlayer = null
   var playbackSessionId = ''
 
+  var isPlaying = false
+  var hasHiddenTab = false
+
   var $h5streamVideo = $('#h5streamVideo')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
 
@@ -93,9 +96,15 @@ $(function() {
     if (needCheckVisibilityChange) {
       $(document).on('visibilitychange', function(e) {
         if (document.visibilityState === 'hidden') {
+          hasHiddenTab = true
+
           if (isPlayback) pauseH5Stream()
           else stopH5Stream()
-        } else playH5Stream()
+        } else {
+          hasHiddenTab = false
+
+          if (isPlaying) playH5Stream()
+        }
       })
     }
 
@@ -108,6 +117,8 @@ $(function() {
         else stopH5Stream()
       })
       .on('play', function(e) {
+        isPlaying = true
+
         clearTimeout(timerId)
         $h5streamVideoPaused.fadeOut()
 
@@ -118,16 +129,22 @@ $(function() {
         startFaceTrack(h5streamVideoDom)
       })
       .on('pause', function(e) {
+        isPlaying = hasHiddenTab
+
         if (isPlayback) pauseH5Stream()
         else stopH5Stream()
 
         stopFaceTrack()
       })
       .on('ended', function(e) {
+        isPlaying = false
+
         stopH5Stream()
         stopFaceTrack()
       })
       .on('error', function(e) {
+        isPlaying = false
+
         stopH5Stream()
         stopFaceTrack()
       })
@@ -152,6 +169,8 @@ $(function() {
     if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
     else h5streamPlayer = new H5sPlayerWS(config)
 
+    if (isPlayback) h5streamPlayer.connect()
+
     return h5streamPlayer
   }
 
@@ -163,12 +182,10 @@ $(function() {
 
     if (!h5streamPlayer) createH5streamPlayer()
 
-    h5streamPlayer.connect()
-
     if (isPlayback) {
       h5streamPlayer.start()
       h5streamPlayer.resume()
-    }
+    } else h5streamPlayer.connect()
 
     try {
       if (needPlay) h5streamVideoDom.play()
@@ -233,13 +250,16 @@ $(function() {
     console.log(event)
 
     var type = event.type
+    var pbTime = event.pbTime
     var strTime = event.strTime
+
+    strTime = pbTime ? pbTime.strTime || strTime : strTime
 
     var pbSessionId = event.pbSessionId
     var strSession = pbSessionId ? pbSessionId.strSession : ''
 
-    if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
-    else if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+    if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
   }
 
   function dealProgress(currentDatetime) {

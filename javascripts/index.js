@@ -20,6 +20,8 @@ $(function() {
   var controls = queryString.controls
   var hasAudio = queryString.hasAudio
 
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
   if (TRUTH_REGEXP.test(autoplay)) autoplay = true
   else if (autoplay == null || FALSITY_REGEXP.test(autoplay)) autoplay = false
   else autoplay = 'any'
@@ -27,7 +29,11 @@ $(function() {
   controls = !FALSITY_REGEXP.test(controls)
   hasAudio = !FALSITY_REGEXP.test(hasAudio)
 
+  var player = null
   var source = { type: type, src: src }
+
+  var isPlaying = false
+  var hasHiddenTab = false
 
   var options = lodash.merge({}, DEFAULT_OPTIONS, {
     fluid: true,
@@ -50,27 +56,35 @@ $(function() {
     ]
   })
 
-  var player = videojs('video', options, function onPlayerReady() {
+  player = videojs('video', options, function onPlayerReady() {
     videojs.log('Your player is ready!')
 
     // In this context, `this` is the player that was created by Video.js.
     // this.play()
 
-    this.on('play', function() {
+    player.on('play', function() {
+      isPlaying = true
+
       startFaceTrack(getVideo())
     })
 
-    this.on('pause', function() {
+    player.on('pause', function() {
+      isPlaying = hasHiddenTab
+
       stopFaceTrack()
     })
 
-    this.on('error', function() {
+    player.on('error', function() {
+      isPlaying = false
+
       stopFaceTrack()
     })
 
     // How about an event listener?
-    this.on('ended', function() {
+    player.on('ended', function() {
       videojs.log('Awww...over so soon?!')
+
+      isPlaying = false
 
       stopFaceTrack()
     })
@@ -82,10 +96,25 @@ $(function() {
     if (!src) return
 
     player.src(source)
-    // player.play()
+
+    if (autoplay) player.play()
   }, 0)
 
   window.player = player
+
+  if (needCheckVisibilityChange) {
+    $(document).on('visibilitychange', function(e) {
+      if (document.visibilityState === 'hidden') {
+        hasHiddenTab = true
+
+        player.pause()
+      } else {
+        hasHiddenTab = false
+
+        if (isPlaying) player.play()
+      }
+    })
+  }
 
   function getVideo() {
     if (!player) return null

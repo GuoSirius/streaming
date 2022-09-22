@@ -17,11 +17,15 @@ $(function() {
   var rootpath = queryString.rootpath || '/live'
 
   var useVideoJs = queryString.useVideoJs != null && !FALSITY_REGEXP.test(queryString.useVideoJs)
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
-  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
+  var autoplay = queryString.autoplay
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
-  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  if (TRUTH_REGEXP.test(autoplay)) autoplay = true
+  else if (FALSITY_REGEXP.test(autoplay)) autoplay = false
+  else autoplay = 'any'
 
   var url = 'rtmp://' + host + rootpath + '/' + token
 
@@ -31,12 +35,25 @@ $(function() {
   var h5streamVideoDom = $h5streamVideo.get(0)
   var h5streamVideoJsDom = $h5streamVideoJs.get(0)
 
+  var player = null
+
   initializeH5streamPlayer()
 
   function initializeH5streamPlayer() {
     $h5streamVideo.hide()
     $h5streamVideoJs.hide()
 
+    createPlayer()
+
+    if (needCheckVisibilityChange) {
+      $(document).on('visibilitychange', function(e) {
+        if (document.visibilityState === 'hidden') pausePlay()
+        else if (autoplay) startPlay()
+      })
+    }
+  }
+
+  function createPlayer() {
     if (useVideoJs) createVideoPlayer()
     else createFlowerPlayer()
   }
@@ -44,10 +61,10 @@ $(function() {
   function createVideoPlayer() {
     $h5streamVideoJs.show()
 
-    var player = videojs(h5streamVideoJsDom, { autoplay: 'any' }).ready(function() {
-      this.src([{ src: url, type: 'rtmp/mp4' }])
+    player = videojs(h5streamVideoJsDom, { autoplay: autoplay }).ready(function() {
+      player.src([{ src: url, type: 'rtmp/mp4' }])
 
-      player.play()
+      if (autoplay) player.play()
     })
   }
 
@@ -58,11 +75,11 @@ $(function() {
     $h5streamVideo.data('rtmp', url)
     // $h5streamVideo.attr('data-rtmp', url)
 
-    flowplayer('h5streamVideo', 'h5splayer/swf/flowplayer-3.2.18.swf', {
+    player = flowplayer('h5streamVideo', 'h5splayer/swf/flowplayer-3.2.18.swf', {
       clip: {
         live: true,
         provider: 'rtmp',
-        autoPlay: autoplay,
+        autoPlay: !!autoplay,
         bufferLength: 0,
         bufferTime: 0
       },
@@ -73,5 +90,33 @@ $(function() {
         }
       }
     })
+  }
+
+  function startPlay() {
+    if (!player) {
+      createPlayer()
+
+      if (!useVideoJs && autoplay) player.play()
+
+      return
+    }
+
+    player.play()
+  }
+
+  function pausePlay() {
+    if (!player) return false
+
+    player.pause()
+
+    return true
+  }
+
+  function stopPlay() {
+    if (!player) return false
+
+    player.stop()
+
+    return true
   }
 })
