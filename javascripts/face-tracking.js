@@ -11,9 +11,11 @@ $(function() {
 
   var needFaceApi = queryString.needFaceApi
   var needTracking = queryString.needTracking
+  var keepLastestFace = queryString.keepLastestFace
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
+  keepLastestFace = TRUTH_REGEXP.test(keepLastestFace)
 
   var faceApiInstance = new FaceApi.FaceApi('face-model')
   // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
@@ -89,7 +91,7 @@ $(function() {
 
     if (parentDom) erdUltraFast.removeAllListeners(parentDom)
 
-    // destroyCanvas()
+    if (!keepLastestFace) destroyCanvas()
 
     if (needFaceApi) return faceApiInstance.stopRecognize()
     else if (needTracking) return faceApiInstance.stopTracking()
