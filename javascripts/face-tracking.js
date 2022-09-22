@@ -124,6 +124,12 @@ $(function() {
 
     $faceVideo.after($canvas)
 
+    if (needFaceApi || needTracking) {
+      $faceVideo.css({
+        objectFit: 'cover'
+      })
+    }
+
     // erdUltraFast.listenTo(videoDom, function() {
     erdUltraFast.listenTo(parentDom, function() {
       initializeCnavas()
