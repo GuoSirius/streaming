@@ -4,6 +4,8 @@ $(function() {
 
   var PLAYER_URL = 'index.html'
 
+  var handshake = null
+
   var app = new Vue({
     el: '#app',
     data: function() {
@@ -45,6 +47,19 @@ $(function() {
         var datetimeLists = formModel.datetimeLists
 
         return !!datetimeLists && !lodash.isEmpty(datetimeLists)
+      }
+    },
+    watch: {
+      iframeSrc: function(val, oldVal) {
+        if (!val) {
+          handshake = null
+
+          return
+        }
+
+        this.$nextTick(function() {
+          initializePostmate(val)
+        })
       }
     },
     created: function() {
@@ -279,4 +294,22 @@ $(function() {
       }
     }
   })
+
+  function initializePostmate(src) {
+    if (handshake) return handshake
+
+    src = src || PLAYER_URL
+
+    var $streamPlayerIframe = $('#streamPlayerIframe')
+    var streamPlayerIframeDom = $streamPlayerIframe.get(0)
+
+    handshake = new PostmateIframe({
+      container: streamPlayerIframeDom,
+      url: src
+    })
+
+    handshake.then(function(child) {
+      console.log(child)
+    })
+  }
 })
