@@ -309,7 +309,7 @@ $(function() {
     })
 
     handshake.then(function(child) {
-      console.log(child)
+      console.log('child', child)
     })
   }
 })

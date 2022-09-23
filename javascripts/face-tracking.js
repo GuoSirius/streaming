@@ -21,6 +21,8 @@ $(function() {
   // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
   window.faceApiInstance = faceApiInstance
 
+  var handshake = null
+
   var $parent = null
   var parentDom = null
 
@@ -30,6 +32,8 @@ $(function() {
   var videoDom = null
   var canvasDom = null
   var canvasContext = null
+
+  initializePostmate()
 
   faceApiInstance.on(FaceApi.FACE_API_FACE_DETECTION, function(result) {
     // console.log('FACE_API_FACE_DETECTION', result)
@@ -156,6 +160,17 @@ $(function() {
     if (!$canvas) return
 
     $canvas.remove()
+  }
+
+  function initializePostmate() {
+    if (handshake) return handshake
+
+
+    handshake = new PostmateIframe.Model({})
+
+    handshake.then(function(parent) {
+      console.log('parent', parent)
+    })
   }
 
   window.startFaceTrack = startFaceTrack
