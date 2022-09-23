@@ -1,5 +1,6 @@
 #app {
   overflow: hidden;
+  user-select: none;
 }
 
 #app .h5stream-video {
@@ -13,3 +14,142 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+#app:hover .gs-h5stream-play-action {
+  transform: translateY(0);
+  opacity: 1;
+  transition-duration: 0.5s;
+  transition-delay: 0s;
+}
+
+/* 播放控制 start */
+.gs-h5stream-play-action {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 6px 18px 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateY(100%);
+  opacity: 0;
+  color: #FFF;
+  background-color: rgba(43, 51, 63, 0.72);
+  transition-property: opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: linear;
+  transition-delay: 6s;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 左侧 start */
+.gs-h5stream-play-action .gs-h5stream-action-left {
+  overflow: hidden;
+}
+
+/* 播放 控制 start */
+.gs-h5stream-play-action .gs-h5stream-action-play-pause {
+  margin-right: 16px;
+  float: left;
+  cursor: pointer;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-play-pause i {
+}
+
+/* 播放 控制 start */
+
+/* 进度条 start */
+.gs-h5stream-play-action .gs-h5stream-action-progress {
+  padding: 0 72px;
+  overflow: hidden;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-total-duration {
+  margin-left: -72px;
+  float: left;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-progress-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 8px;
+  position: relative;
+  border-radius: 3px;
+  background-color: rgba(115, 133, 159, 0.50);
+  cursor: pointer;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-percent-bar {
+  display: block;
+  width: 0;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 3px;
+  background-color: #fff;
+  pointer-events: none;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-progress-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background-color: #fff;
+  pointer-events: none;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-elapsed-duration {
+  margin-right: -72px;
+  float: right;
+}
+
+/* 进度条 end */
+
+/* 左侧 end */
+
+/* 右侧 start */
+.gs-h5stream-play-action .gs-h5stream-action-right {
+  margin-left: 16px;
+  float: right;
+  vertical-align: middle;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-right > * {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.gs-h5stream-play-action .gs-h5stream-action-right > *:not(:last-child) {
+  margin-right: 8px;
+}
+
+/* 倍速 start */
+.gs-h5stream-play-action .gs-h5stream-action-speed {
+}
+
+.gs-h5stream-play-action .gs-h5stream-select {
+  display: block;
+  outline: none;
+}
+
+/* 倍速 end */
+.gs-h5stream-play-action .gs-h5stream-control-button {
+  cursor: pointer;
+}
+
+.gs-h5stream-play-action .gs-h5stream-control-button i {
+}
+
+/* 右侧 end */
+
+/* 播放控制 end */

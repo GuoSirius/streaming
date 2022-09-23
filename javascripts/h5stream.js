@@ -36,10 +36,13 @@ $(function() {
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
+  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
   startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var totalDuration = dayjs.duration(deltaDatetime, 'second').format('HH:mm:ss')
+
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
   var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
@@ -52,10 +55,27 @@ $(function() {
   var playbackSessionId = ''
 
   var isPlaying = false
+  var isMouseDown = false
   var hasHiddenTab = false
 
+  var $document = $(document)
   var $h5streamVideo = $('#h5streamVideo')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
+
+  var $gsH5streamPlayAction = $('#gsH5streamPlayAction')
+
+  var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
+  var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+
+  var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
+  var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
+
+  var $gsH5streamActionTotalDuration = $('#gsH5streamActionTotalDuration')
+  var $gsH5streamActionElapsedDuration = $('#gsH5streamActionElapsedDuration')
+
+  var $gsH5streamActionProgressBar = $('#gsH5streamActionProgressBar')
+  var $gsH5streamActionPercentBar = $('#gsH5streamActionPercentBar')
+  var $gsH5streamActionProgressDot = $('#gsH5streamActionProgressDot')
 
   var h5streamVideoDom = $h5streamVideo.get(0)
 
@@ -89,12 +109,27 @@ $(function() {
 
   function initializeH5streamPlayer() {
     $h5streamVideo.prop('muted', 'muted')
-    $h5streamVideoPaused.show()
+    $gsH5streamPlayAction.hide()
 
+    dealPauseIcon(true)
     createH5streamPlayer()
 
+    if (isPlayback) {
+      controls = false
+
+      if (isValidDatetime) {
+        bindProgressDrag()
+        updateProgressTime(0)
+
+        $gsH5streamPlayAction.show()
+        $gsH5streamActionTotalDuration.text(totalDuration)
+      } else controls = true
+    }
+
+    if (controls) $h5streamVideo.prop('controls', 'controls')
+
     if (needCheckVisibilityChange) {
-      $(document).on('visibilitychange', function(e) {
+      $document.on('visibilitychange', function(e) {
         if (document.visibilityState === 'hidden') {
           hasHiddenTab = true
 
@@ -108,6 +143,20 @@ $(function() {
       })
     }
 
+    $gsH5streamActionPlayPause.on('click', function(e) {
+      $h5streamVideo.triggerHandler('click')
+    })
+
+    $gsH5streamSelectSpeed.on('change', function(e) {
+      var speed = $gsH5streamSelectSpeed.val()
+
+      updateSpeed(speed)
+    })
+
+    $gsH5streamControlButtonFullscreen.on('click', function(e) {
+      fullscreenHandler()
+    })
+
     $h5streamVideo
       .on('click', function(e) {
         var paused = h5streamVideoDom.paused
@@ -120,9 +169,9 @@ $(function() {
         isPlaying = true
 
         clearTimeout(timerId)
-        $h5streamVideoPaused.fadeOut()
+        dealPlayIcon()
 
-        if (!h5streamPlayer) playH5Stream(false)
+        if (!h5streamPlayer || isPlayback) playH5Stream(false)
 
         if (!muted) $h5streamVideo.removeProp('muted')
 
@@ -149,8 +198,6 @@ $(function() {
         stopFaceTrack()
       })
 
-    if (controls && !isPlayback) $h5streamVideo.prop('controls', 'controls')
-
     if (autoplay) {
       $h5streamVideo.prop('autoplay', 'autoplay')
 
@@ -176,7 +223,8 @@ $(function() {
 
   function playH5Stream(needPlay) {
     $h5streamVideo.prop('muted', 'muted')
-    $h5streamVideoPaused.fadeOut()
+
+    dealPlayIcon()
 
     if (needPlay !== false && !isPlayback) stopH5Stream()
 
@@ -185,6 +233,8 @@ $(function() {
     if (isPlayback) {
       h5streamPlayer.start()
       h5streamPlayer.resume()
+
+      updateSpeed($gsH5streamSelectSpeed.val())
     } else h5streamPlayer.connect()
 
     try {
@@ -201,7 +251,8 @@ $(function() {
 
   function pauseH5Stream(needStop) {
     clearTimeout(timerId)
-    $h5streamVideoPaused.fadeIn()
+
+    dealPauseIcon()
 
     try {
       h5streamVideoDom.pause()
@@ -221,16 +272,96 @@ $(function() {
     return pauseH5Stream(true)
   }
 
+  function dealPlayIcon() {
+    $h5streamVideoPaused.fadeOut()
+
+    $gsH5streamActionPlayPauseIcon.removeClass('fa-play').addClass('fa-pause')
+  }
+
+  function dealPauseIcon(needShow) {
+    if (needShow) $h5streamVideoPaused.show()
+    else $h5streamVideoPaused.fadeIn()
+
+    $gsH5streamActionPlayPauseIcon.removeClass('fa-pause').addClass('fa-play')
+  }
+
+  function fullscreenHandler() {
+    if (!screenfull.isEnabled || !h5streamVideoDom) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else screenfull.request(h5streamVideoDom)
+  }
+
+  function bindProgressDrag() {
+    $gsH5streamActionProgressBar.on('mousedown', mouseDownHandler)
+  }
+
+  function mouseDownHandler(e) {
+    isMouseDown = true
+
+    mouseMoveHandler(e)
+
+    $gsH5streamPlayAction.on('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.one('mouseleave', mouseUpHandler)
+
+    $document.one('mouseup', mouseUpHandler)
+  }
+
+  function mouseMoveHandler(e) {
+    if (!isMouseDown) return
+
+    var width = $gsH5streamActionProgressBar.width()
+    var position = $gsH5streamActionProgressBar.position()
+
+    var clientX = e.clientX
+    var positionLeft = position.left
+
+    var deltaX = clientX - positionLeft
+    deltaX = +deltaX || 0
+
+    deltaX = Math.min(deltaX, width)
+    deltaX = Math.max(deltaX, 0)
+
+    var progressPercent = width ? deltaX / width : 0
+    var deltaTime = deltaDatetime * progressPercent
+
+    deltaTime = Math.floor(deltaTime)
+
+    updateSeek(deltaTime)
+    dealProgressBar(deltaTime)
+  }
+
+  function mouseUpHandler(e) {
+    isMouseDown = false
+
+    $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
+
+    $document.off('mouseup', mouseUpHandler)
+  }
+
   function updateSeek(deltaTime) {
-    if (!h5streamPlayer || !isValidDatetime) return false
+    if (!isValidDatetime) return false
 
     deltaTime = +deltaTime
 
     if (Number.isNaN(deltaTime)) return false
 
-    deltaTime = Math.min(deltaTime, deltaDatetime)
+    var hasH5streamPlayer = !!h5streamPlayer
 
-    h5streamPlayer.seek(deltaTime)
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+    deltaTime = Math.floor(deltaTime)
+
+    if (hasH5streamPlayer) h5streamPlayer.seek(deltaTime)
+    else {
+      setTimeout(function(e) {
+        if (!h5streamPlayer) return
+
+        h5streamPlayer.seek(deltaTime)
+      }, 1000)
+    }
 
     return true
   }
@@ -250,15 +381,18 @@ $(function() {
     console.log(event)
 
     var type = event.type
+    var pbEnd = event.pbEnd
     var pbTime = event.pbTime
     var strTime = event.strTime
 
-    strTime = pbTime ? pbTime.strTime || strTime : strTime
+    if (pbTime) strTime = pbTime.strTime || strTime
+    else if (pbEnd) strTime = pbEnd.strTime || strTime
 
     var pbSessionId = event.pbSessionId
     var strSession = pbSessionId ? pbSessionId.strSession : ''
 
     if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_END') dealProgress(strTime)
     else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
   }
 
@@ -267,7 +401,7 @@ $(function() {
 
     currentDatetime = dayjs(currentDatetime)
 
-    var deltaTime = currentDatetime.diff(startDatetime, 'second') + 1
+    var deltaTime = currentDatetime.diff(startDatetime, 'second')
 
     dealProgressBar(deltaTime)
   }
@@ -284,7 +418,24 @@ $(function() {
     updateProgressTime(deltaTime)
   }
 
-  function updateProgressBar(deltaTime) {}
+  function updateProgressBar(deltaTime) {
+    deltaTime = +deltaTime || 0
 
-  function updateProgressTime(deltaTime) {}
+    var deltaTotal = deltaDatetime || 1
+
+    var progressPercent = deltaTime / deltaTotal * 100
+
+    progressPercent += '%'
+
+    $gsH5streamActionPercentBar.css('width', progressPercent)
+    $gsH5streamActionProgressDot.css('left', progressPercent)
+  }
+
+  function updateProgressTime(deltaTime) {
+    deltaTime = +deltaTime || 0
+
+    deltaTime = dayjs.duration(deltaTime, 'second').format('HH:mm:ss')
+
+    $gsH5streamActionElapsedDuration.text(deltaTime)
+  }
 })
