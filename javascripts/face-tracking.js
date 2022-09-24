@@ -10,9 +10,15 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
+  var objectFit = queryString.objectFit
   var needFaceApi = queryString.needFaceApi
   var needTracking = queryString.needTracking
   var keepLastestFace = queryString.keepLastestFace
+
+  if (objectFit == null || TRUTH_REGEXP.test(objectFit)) objectFit = 'cover'
+  else if (FALSITY_REGEXP.test(objectFit)) objectFit = 'fill'
+  else if (objectFit === '') objectFit = 'contain'
+  else if (objectFit !== 'fill') objectFit = 'cover'
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
@@ -138,7 +144,7 @@ $(function() {
 
     if (needFaceApi || needTracking) {
       $faceVideo.css({
-        objectFit: 'cover'
+        objectFit: objectFit
       })
     }
 
