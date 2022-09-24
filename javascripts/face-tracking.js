@@ -19,8 +19,8 @@ $(function() {
   keepLastestFace = keepLastestFace != null && !FALSITY_REGEXP.test(keepLastestFace)
 
   if (platform.name === IE_NAME) {
-    window.startFaceTrack = lodash.noop()
-    window.stopFaceTrack = lodash.noop()
+    window.startFaceTrack = lodash.noop
+    window.stopFaceTrack = lodash.noop
 
     return
   }
