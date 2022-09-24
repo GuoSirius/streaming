@@ -163,14 +163,20 @@ $(function() {
   }
 
   function initializePostmate() {
-    if (handshake) return handshake
+    if (handshake || !window.PostmateIframe) return handshake
 
+    var PostmateIframe = window.PostmateIframe
+    PostmateIframe = PostmateIframe.PostmateIframe || PostmateIframe
 
-    handshake = new PostmateIframe.Model({})
+    handshake = new PostmateIframe.Model({
+      FaceApi: 'FaceApi'
+    })
 
     handshake.then(function(parent) {
       console.log('parent', parent)
     })
+
+    window.handshake = handshake
   }
 
   window.startFaceTrack = startFaceTrack

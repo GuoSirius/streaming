@@ -296,7 +296,10 @@ $(function() {
   })
 
   function initializePostmate(src) {
-    if (handshake) return handshake
+    if (handshake || !window.PostmateIframe) return handshake
+
+    var PostmateIframe = window.PostmateIframe
+    PostmateIframe = PostmateIframe.PostmateIframe || PostmateIframe
 
     src = src || PLAYER_URL
 
@@ -311,5 +314,7 @@ $(function() {
     handshake.then(function(child) {
       console.log('child', child)
     })
+
+    window.handshake = handshake
   }
 })
