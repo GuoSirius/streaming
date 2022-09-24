@@ -92,6 +92,10 @@
   left: 0;
   border-radius: 3px;
   background-color: #fff;
+  transition-property: width;
+  transition-duration: 1s;
+  transition-timing-function: linear;
+  transition-delay: 0s;
   pointer-events: none;
 }
 
@@ -105,6 +109,10 @@
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background-color: #fff;
+  transition-property: left;
+  transition-duration: 1s;
+  transition-timing-function: linear;
+  transition-delay: 0s;
   pointer-events: none;
 }
 

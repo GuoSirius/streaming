@@ -41,7 +41,8 @@ $(function() {
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
-  var totalDuration = dayjs.duration(deltaDatetime, 'second').format('HH:mm:ss')
+  var deltaDatetimeFormat = deltaDatetime < 60 * 60 ? 'mm:ss' : 'HH:mm:ss'
+  var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
@@ -149,8 +150,10 @@ $(function() {
 
     $gsH5streamSelectSpeed.on('change', function(e) {
       var speed = $gsH5streamSelectSpeed.val()
+      var transitionDuration = +speed ? 1 / speed : 0
 
       updateSpeed(speed)
+      updateTransitionDuration(transitionDuration)
     })
 
     $gsH5streamControlButtonFullscreen.on('click', function(e) {
@@ -204,7 +207,7 @@ $(function() {
       playH5Stream()
 
       setTimeout(function(e) {
-        if (useWebRTC) $h5streamVideo.triggerHandler('click')
+        if (useWebRTC && !isPlayback) $h5streamVideo.triggerHandler('click')
       }, 1000)
     }
   }
@@ -234,7 +237,10 @@ $(function() {
       h5streamPlayer.start()
       h5streamPlayer.resume()
 
-      updateSpeed($gsH5streamSelectSpeed.val())
+      if (isValidDatetime) {
+        updateSpeed()
+        updateTransitionDuration()
+      }
     } else h5streamPlayer.connect()
 
     try {
@@ -260,9 +266,15 @@ $(function() {
       // TODO 暂停异常
     }
 
-    if (h5streamPlayer && isPlayback) h5streamPlayer.pause()
+    if (isPlayback) {
+      if (isValidDatetime) updateTransitionDuration(0)
 
-    if (!h5streamPlayer || (isPlayback && !needStop)) return
+      if (h5streamPlayer) h5streamPlayer.pause()
+
+      if (!needStop) return
+    }
+
+    if (!h5streamPlayer) return
 
     h5streamPlayer.disconnect()
     h5streamPlayer = null
@@ -296,9 +308,22 @@ $(function() {
     $gsH5streamActionProgressBar.on('mousedown', mouseDownHandler)
   }
 
+  function updateTransitionDuration(transitionDuration) {
+    if (transitionDuration == null) {
+      transitionDuration = $gsH5streamSelectSpeed.val()
+      transitionDuration = +transitionDuration ? 1 / transitionDuration : 0
+    } else transitionDuration = +transitionDuration || 0
+
+    transitionDuration += 's'
+
+    $gsH5streamActionPercentBar.css('transition-duration', transitionDuration)
+    $gsH5streamActionProgressDot.css('transition-duration', transitionDuration)
+  }
+
   function mouseDownHandler(e) {
     isMouseDown = true
 
+    pauseH5Stream()
     mouseMoveHandler(e)
 
     $gsH5streamPlayAction.on('mousemove', mouseMoveHandler)
@@ -307,8 +332,8 @@ $(function() {
     $document.one('mouseup', mouseUpHandler)
   }
 
-  function mouseMoveHandler(e) {
-    if (!isMouseDown) return
+  function mouseMoveHandler(e, needUpdateSeek) {
+    if (!isMouseDown && !needUpdateSeek) return
 
     var width = $gsH5streamActionProgressBar.width()
     var position = $gsH5streamActionProgressBar.position()
@@ -327,12 +352,15 @@ $(function() {
 
     deltaTime = Math.floor(deltaTime)
 
-    updateSeek(deltaTime)
+    if (needUpdateSeek) updateSeek(deltaTime)
+
     dealProgressBar(deltaTime)
   }
 
   function mouseUpHandler(e) {
     isMouseDown = false
+
+    mouseMoveHandler(e, true)
 
     $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
     $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
@@ -368,6 +396,8 @@ $(function() {
 
   function updateSpeed(speed) {
     if (!h5streamPlayer || !isValidDatetime) return false
+
+    if (speed == null) speed = $gsH5streamSelectSpeed.val()
 
     speed = +speed || 1
 
@@ -425,6 +455,14 @@ $(function() {
 
     var progressPercent = deltaTime / deltaTotal * 100
 
+    if (!progressPercent) {
+      updateTransitionDuration(0)
+
+      setTimeout(function(e) {
+        updateTransitionDuration()
+      }, 50)
+    }
+
     progressPercent += '%'
 
     $gsH5streamActionPercentBar.css('width', progressPercent)
@@ -434,7 +472,7 @@ $(function() {
   function updateProgressTime(deltaTime) {
     deltaTime = +deltaTime || 0
 
-    deltaTime = dayjs.duration(deltaTime, 'second').format('HH:mm:ss')
+    deltaTime = dayjs.duration(deltaTime, 'second').format(deltaDatetimeFormat)
 
     $gsH5streamActionElapsedDuration.text(deltaTime)
   }
