@@ -4,6 +4,7 @@ $(function() {
 
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
+  var IE_NAME = DSW_CONSTANT.IE_NAME
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
 
@@ -16,6 +17,13 @@ $(function() {
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
   keepLastestFace = keepLastestFace != null && !FALSITY_REGEXP.test(keepLastestFace)
+
+  if (platform.name === IE_NAME) {
+    window.startFaceTrack = lodash.noop()
+    window.stopFaceTrack = lodash.noop()
+
+    return
+  }
 
   var faceApiInstance = new FaceApi.FaceApi('face-model')
   // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')

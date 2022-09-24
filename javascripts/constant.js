@@ -1,5 +1,6 @@
 $(function() {
   var DSW_CONSTANT = {
+    IE_NAME: 'IE',
     h5streamIP: '10.74.3.9',
     h5streamPort: '8080',
     h5streamToken: 'device3--35',

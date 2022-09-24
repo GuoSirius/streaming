@@ -5,6 +5,7 @@ $(function() {
 
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
+  var IE_NAME = DSW_CONSTANT.IE_NAME
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
@@ -111,6 +112,12 @@ $(function() {
   function initializeH5streamPlayer() {
     $h5streamVideo.prop('muted', 'muted')
     $gsH5streamPlayAction.hide()
+
+    if (platform.name === IE_NAME) {
+      location.href = location.href.replace('/h5stream.html', '/rtmp.html')
+
+      return
+    }
 
     dealPauseIcon(true)
     createH5streamPlayer()

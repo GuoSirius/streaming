@@ -3,6 +3,7 @@ $(function() {
 
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
+  var IE_NAME = DSW_CONSTANT.IE_NAME
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
 
@@ -42,6 +43,12 @@ $(function() {
   function initializeH5streamPlayer() {
     $h5streamVideo.hide()
     $h5streamVideoJs.hide()
+
+    if (platform.name !== IE_NAME) {
+      location.href = location.href.replace('/rtmp.html', '/h5stream.html')
+
+      return
+    }
 
     createPlayer()
 
