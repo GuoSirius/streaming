@@ -15,10 +15,10 @@ $(function() {
   var needTracking = queryString.needTracking
   var keepLastestFace = queryString.keepLastestFace
 
-  if (objectFit == null || TRUTH_REGEXP.test(objectFit)) objectFit = 'cover'
-  else if (FALSITY_REGEXP.test(objectFit)) objectFit = 'fill'
+  if (objectFit == null || TRUTH_REGEXP.test(objectFit)) objectFit = 'fill'
+  else if (FALSITY_REGEXP.test(objectFit)) objectFit = 'cover'
   else if (objectFit === '') objectFit = 'contain'
-  else if (objectFit !== 'fill') objectFit = 'cover'
+  else if (objectFit !== 'cover') objectFit = 'fill'
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
