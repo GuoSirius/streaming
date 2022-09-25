@@ -65,7 +65,6 @@ $(function() {
   function startFaceTrack(options) {
     console.log('prepareToStopFaceTrack')
     stopFaceTrack()
-    console.log('startFaceTrack')
 
     var input = null
 
@@ -95,7 +94,7 @@ $(function() {
       needGenderRecognition: false
     }, options)
 
-
+    console.log('startFaceTrack')
     options.output = options.output instanceof HTMLCanvasElement ? options.output : canvasDom
 
     if (needFaceApi) return faceApiInstance.startRecognize(options)
