@@ -447,7 +447,8 @@ $(function() {
 
   function playbackCallback(e, userdata) {
     var event = JSON.parse(e)
-    console.log(event)
+
+    if (consolelog === 'true') console.log(event)
 
     var type = event.type
     var pbEnd = event.pbEnd
