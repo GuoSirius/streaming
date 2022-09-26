@@ -85,6 +85,7 @@ $(function() {
       needDetectAllFace: true,
       useTinyModel: true,
       // useTinyFaceDetector: true,
+      // useTinyFaceDetector: 0.9,
       // useTinyFaceDetector: new FaceApi.defaultFaceApi.SsdMobilenetv1Options({ minConfidence: 0.15 }),
       // useTinyFaceDetector: new FaceApi.defaultFaceApi.TinyFaceDetectorOptions({ scoreThreshold: 0.1 }),
       needFaceLandmark: true,
