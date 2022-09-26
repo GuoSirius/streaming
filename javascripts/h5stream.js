@@ -24,11 +24,16 @@ $(function() {
   var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
   var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
 
+  var keepWatch = queryString.keepWatch
+  keepWatch = keepWatch == null ? false : dayjs(keepWatch)
+
+  if (keepWatch && !keepWatch.isValid()) keepWatch = dayjs()
+
   var filename = queryString.filename
   var serverpb = TRUTH_REGEXP.test(queryString.serverpb) || !!filename // false=NVR true=h5s
   var showposter = !FALSITY_REGEXP.test(queryString.showposter)
-  var startDatetime = queryString.startDatetime || ''
-  var endDatetime = queryString.endDatetime || ''
+  var startDatetime = filename ? '' : queryString.startDatetime || ''
+  var endDatetime = filename ? '' : queryString.endDatetime || ''
 
   var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
@@ -64,6 +69,7 @@ $(function() {
   var $h5streamVideo = $('#h5streamVideo')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
 
+  // 播放控制 start
   var $gsH5streamPlayAction = $('#gsH5streamPlayAction')
 
   var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
@@ -78,6 +84,28 @@ $(function() {
   var $gsH5streamActionProgressBar = $('#gsH5streamActionProgressBar')
   var $gsH5streamActionPercentBar = $('#gsH5streamActionPercentBar')
   var $gsH5streamActionProgressDot = $('#gsH5streamActionProgressDot')
+  // 播放控制 end
+
+  // 流媒体控制 start
+  var $gsH5streamControlAction = $('#gsH5streamControlAction')
+
+  var $gsH5streamControlMuted = $('#gsH5streamControlMuted')
+  var $gsH5streamControlMutedIcon = $('#gsH5streamControlMutedIcon')
+
+  var $gsH5streamControlSnapshot = $('#gsH5streamControlSnapshot')
+  var $gsH5streamControlCamera = $('#gsH5streamControlCamera')
+
+  var $gsH5streamControlRecord = $('#gsH5streamControlRecord')
+  var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
+
+  var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+
+  var $gsH5streamControlProfile = $('#gsH5streamControlProfile')
+  var $gsH5streamControlProfileIcon = $('#gsH5streamControlProfileIcon')
+
+  var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlClose = $('#gsH5streamControlClose')
+  // 流媒体控制 end
 
   var h5streamVideoDom = $h5streamVideo.get(0)
 
@@ -121,13 +149,14 @@ $(function() {
 
     dealPauseIcon(true)
     createH5streamPlayer()
+    initializeControlAction()
 
     if (isPlayback) {
       controls = false
 
       if (isValidDatetime) {
+        dealProgressBar(0)
         bindProgressDrag()
-        updateProgressTime(0)
 
         $gsH5streamPlayAction.show()
         $gsH5streamActionTotalDuration.text(totalDuration)
@@ -183,7 +212,10 @@ $(function() {
 
         if (!h5streamPlayer || isPlayback) playH5Stream(false)
 
-        if (!muted) $h5streamVideo.removeProp('muted')
+        if (!muted) {
+          $h5streamVideo.removeProp('muted')
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
 
         startFaceTrack(h5streamVideoDom)
       })
@@ -482,5 +514,87 @@ $(function() {
     deltaTime = dayjs.duration(deltaTime, 'second').format(deltaDatetimeFormat)
 
     $gsH5streamActionElapsedDuration.text(deltaTime)
+  }
+
+  function initializeControlAction() {
+    // 静音、截图、拍照、录像、云台、码流、全屏、关闭
+    $gsH5streamControlAction.on('click', function(e) {
+      e.stopPropagation()
+    })
+
+    $gsH5streamControlMuted.on('click', function(e, needUpdate) {
+      needUpdate = needUpdate !== false
+
+      var isMuted = $h5streamVideo.prop('muted')
+
+      if (needUpdate) {
+        if (isMuted) $h5streamVideo.removeProp('muted')
+        else $h5streamVideo.prop('muted', 'muted')
+      }
+
+      isMuted = $h5streamVideo.prop('muted')
+
+      if (isMuted) {
+        $gsH5streamControlMuted.attr('title', '关闭静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-microphone').addClass('fa-microphone-slash')
+      } else {
+        $gsH5streamControlMuted.attr('title', '开启静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-microphone-slash').addClass('fa-microphone')
+      }
+    })
+    $gsH5streamControlMuted.triggerHandler('click', false)
+
+    $gsH5streamControlSnapshot.on('click', function(e) {
+      H5sSnapshot(h5streamVideoDom, dayjs().format())
+    })
+
+    $gsH5streamControlCamera.on('click', function(e) {
+      // TODO
+    })
+
+    if (isPlayback) {
+      $gsH5streamControlPTZ.remove()
+      $gsH5streamControlRecord.remove()
+    } else {
+      // $gsH5streamControlPTZ
+      // $gsH5streamControlRecord
+      // $gsH5streamControlRecordIcon
+    }
+
+    $gsH5streamControlProfile.on('click', function(e, needCheck) {
+      needCheck = needCheck !== false
+
+      if (needCheck) {
+        if (config.streamprofile === 'main') config.streamprofile = 'sub'
+        else config.streamprofile = 'main'
+      }
+
+      if (config.streamprofile === 'main') {
+        $gsH5streamControlProfile.attr('title', '主码流')
+        $gsH5streamControlProfileIcon.removeClass('fa-chain-broken').addClass('fa-chain')
+      } else {
+        $gsH5streamControlProfile.attr('title', '辅码流')
+        $gsH5streamControlProfileIcon.removeClass('fa-chain').addClass('fa-chain-broken')
+      }
+
+      if (!needCheck) return
+
+      stopH5Stream()
+
+      setTimeout(function(e) {
+        playH5Stream()
+      }, 100)
+    })
+    $gsH5streamControlProfile.triggerHandler('click', false)
+
+    $gsH5streamControlFullscreen.on('click', function(e) {
+      fullscreenHandler()
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stopH5Stream()
+
+      if (isValidDatetime) dealProgressBar(0)
+    })
   }
 })

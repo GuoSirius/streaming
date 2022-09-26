@@ -22,6 +22,31 @@
   transition-delay: 0s;
 }
 
+#app:hover .gs-h5stream-control-action {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.gs-h5stream-control-button {
+  display: inline-block;
+  color: #fff;
+  vertical-align: middle;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.gs-h5stream-control-button:not(:last-child) {
+  margin-right: 8px;
+}
+
+.gs-h5stream-control-button i, .gs-h5stream-control-button img {
+  cursor: pointer;
+}
+
+.gs-h5stream-control-button img {
+  height: 16px;
+}
+
 /* 播放控制 start */
 .gs-h5stream-play-action {
   display: block;
@@ -152,7 +177,6 @@
 
 /* 倍速 end */
 .gs-h5stream-play-action .gs-h5stream-control-button {
-  cursor: pointer;
 }
 
 .gs-h5stream-play-action .gs-h5stream-control-button i {
@@ -161,3 +185,35 @@
 /* 右侧 end */
 
 /* 播放控制 end */
+
+/* 流媒体控制 start  */
+.gs-h5stream-control-action {
+  display: block;
+  height: 32px;
+  min-width: 180px;
+  padding: 2px 12px 0 36px;
+  position: absolute;
+  top: 0;
+  right: 3px;
+  z-index: 1;
+  transform: translateY(-100%);
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: linear;
+  transition-delay: 0s;
+  background: url(../h5splayer/images/toolkit-bg.png) no-repeat scroll 0 0 / 100% 100%;
+}
+
+.gs-h5stream-control-action .gs-h5stream-control-button {
+  color: #fff;
+  background-color: transparent;
+}
+
+.gs-h5stream-control-action .gs-h5stream-control-button i {
+}
+
+.gs-h5stream-control-action .gs-h5stream-control-button img {
+}
+
+/* 流媒体控制 end  */
