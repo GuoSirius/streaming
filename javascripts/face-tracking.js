@@ -33,7 +33,7 @@ $(function() {
 
   // var faceApiInstance = new FaceApi.FaceApi('face-model')
   // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
-  var faceApiInstance = new FaceApi.FaceApi({ baseModelUrl: 'face-model/vladmandic', useVladmandic: true }, faceapi)
+  var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic', faceapi)
   window.faceApiInstance = faceApiInstance
 
   var handshake = null
