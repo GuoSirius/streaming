@@ -13,7 +13,7 @@ $(function() {
   var objectFit = queryString.objectFit
   var needFaceApi = queryString.needFaceApi
   var needTracking = queryString.needTracking
-  var keepLastestFace = queryString.keepLastestFace
+  var keepLatestFace = queryString.keepLatestFace
 
   if (objectFit == null || TRUTH_REGEXP.test(objectFit)) objectFit = 'fill'
   else if (FALSITY_REGEXP.test(objectFit)) objectFit = 'cover'
@@ -22,7 +22,7 @@ $(function() {
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
   needTracking = TRUTH_REGEXP.test(needTracking)
-  keepLastestFace = keepLastestFace != null && !FALSITY_REGEXP.test(keepLastestFace)
+  keepLatestFace = keepLatestFace != null && !FALSITY_REGEXP.test(keepLatestFace)
 
   if (platform.name === IE_NAME) {
     window.startFaceTrack = lodash.noop
@@ -51,10 +51,12 @@ $(function() {
 
   faceApiInstance.on(FaceApi.FACE_API_FACE_DETECTION, function(result) {
     // console.log('FACE_API_FACE_DETECTION', result)
-    // window.result = result
+    window.result123 = result
+
+    result = FaceApi.resizeDetectionBox(result)
 
     faceApiInstance.extractFaces(result, false).then(function(result) {
-      // window.result = result
+      window.result = result
     })
   })
 
@@ -106,7 +108,7 @@ $(function() {
 
     if (parentDom) erdUltraFast.removeAllListeners(parentDom)
 
-    if (!keepLastestFace) destroyCanvas()
+    if (!keepLatestFace) destroyCanvas()
 
     if (needFaceApi) return faceApiInstance.stopRecognize()
     else if (needTracking) return faceApiInstance.stopTracking()
