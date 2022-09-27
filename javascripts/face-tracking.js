@@ -31,9 +31,8 @@ $(function() {
     return
   }
 
-  // var faceApiInstance = new FaceApi.FaceApi('face-model')
-  // var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
-  var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic', faceapi)
+  // var faceApiInstance = new FaceApi.FaceApi('face-model', false)
+  var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
   window.faceApiInstance = faceApiInstance
 
   var handshake = null
