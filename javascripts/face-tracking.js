@@ -51,12 +51,12 @@ $(function() {
 
   faceApiInstance.on(FaceApi.FACE_API_FACE_DETECTION, function(result) {
     // console.log('FACE_API_FACE_DETECTION', result)
-    window.result123 = result
+    window.detectionResult = result
 
     result = FaceApi.resizeDetectionBox(result)
 
     faceApiInstance.extractFaces(result, false).then(function(result) {
-      window.result = result
+      window.extractResult = result
     })
   })
 
