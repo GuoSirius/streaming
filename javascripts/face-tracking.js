@@ -62,6 +62,7 @@ $(function() {
 
   faceApiInstance.on(FaceApi.TRACKER_FACE_DETECTION, function(result) {
     // console.log('TRACKER_FACE_DETECTION', result.data)
+    window.trackingResult = result
   })
 
   function startFaceTrack(options) {
@@ -97,8 +98,13 @@ $(function() {
     console.log('startFaceTrack')
     options.output = options.output instanceof HTMLCanvasElement ? options.output : canvasDom
 
-    if (needFaceApi) return faceApiInstance.startRecognize(options)
-    else if (needTracking) return faceApiInstance.startTracking(options)
+    if (needFaceApi) {
+      faceApiInstance.stopTracking()
+      return faceApiInstance.startRecognize(options)
+    } else if (needTracking) {
+      faceApiInstance.stopRecognize()
+      return faceApiInstance.startTracking(options)
+    }
 
     return Promise.resolve()
   }
