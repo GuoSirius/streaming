@@ -51,7 +51,7 @@ $(function() {
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var $app = $('#app')
-  var $kmControls = null
+  var $kmAppContainer = null
 
   var kmediaVideo = null
   var kmediaInstance = null
@@ -135,15 +135,25 @@ $(function() {
     // 在切换 src 播放资源的时候会被重新加载
     kmediaInstance.onload(function() {
       // console.log('onload')
+
+      try {
+        kmediaInstance.unlockControl()
+      } catch (error) {
+        // TODO 调用异常
+      }
     })
 
     // 只会在初次加载结束后触发一次，后续切换资源不会触发
     kmediaInstance.mounted(function() {
       // console.log('mounted')
       kmediaVideo = $app.find('video')
-      $kmControls = $app.find('.km-player > .km-controls')
+      $kmAppContainer = $app.children('.km-app-container')
 
-      $kmControls.on('click', function(e) {
+      $kmAppContainer.on('click', function(e) {
+        var $target = $(e.target)
+
+        if ($target.is('.km-player-wrapper, .km-media-player')) return
+
         e.stopPropagation()
       })
     })
@@ -152,6 +162,8 @@ $(function() {
       // console.log('onPlay')
 
       isPlaying = true
+      kmediaVideo = $app.find('video')
+
       startFaceTrack(kmediaVideo)
     })
 
@@ -180,6 +192,8 @@ $(function() {
       // console.log('play==')
 
       isPlaying = true
+      kmediaVideo = $app.find('video')
+
       startFaceTrack(kmediaVideo)
     })
 
