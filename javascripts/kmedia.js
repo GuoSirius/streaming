@@ -1,0 +1,279 @@
+$(function() {
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var IE_NAME = DSW_CONSTANT.IE_NAME
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var queryString = parse(location.search.slice(1))
+
+  var src = queryString.src
+  var type = queryString.type || 'file'
+  var mode = queryString.mode || 'normal'
+  var theme = queryString.theme || 'blue'
+  var timeout = +queryString.timeout || 0
+  var nmediaId = queryString.nmediaId || 0
+  var querySite = +queryString.nmediaId || 3
+  var preferredPath = +queryString.preferredPath
+
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
+
+  var websocketUrl = queryString.websocketUrl
+  var stunService = queryString.stunService
+  var turnService = queryString.turnService
+
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var webrtcReport = queryString.webrtcReport != null && !FALSITY_REGEXP.test(queryString.webrtcReport)
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
+  var controls = queryString.controls == null ? 'isAlive' : !!FALSITY_REGEXP.test(queryString.controls)
+
+  // device3--38 2022-08-25 16:41:28 2022-08-25 16:42:09
+  startDatetime = dayjs(startDatetime) // 2022-08-25 16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25 16:42:19
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var deltaDatetimeFormat = deltaDatetime < 60 * 60 ? 'mm:ss' : 'HH:mm:ss'
+  var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
+
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var startTime = isValidDatetime ? startDatetime.format() : ''
+  var endTime = isValidDatetime ? endDatetime.format() : ''
+
+  var isPlayback = isValidDatetime
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var $app = $('#app')
+  var $kmControls = null
+
+  var kmediaVideo = null
+  var kmediaInstance = null
+
+  var isPlaying = false
+  var hasHiddenTab = false
+
+  var config = {
+    selector: '#app',
+    mediaUrl: src,
+    muted: muted,
+    autoplay: autoplay,
+    playType: type, // hls flv file liveStreaming nonLiveStreaming
+    mediaType: 'video', // video audio
+    hideControlsBar: controls, // true false isAlive
+    videoFit: 'auto', // auto cover horizontally vertically
+    // loading: 'rotate', // rotate fleet shrink
+    loading: {
+      beforeStream: '码流拉取中……',
+      beforePicture: '视频加载中……',
+      timeout: '视频加载已超时'
+    },
+    restore: true, // boolean number
+    theme: theme, // red blue yellow color
+    timeout: timeout,
+    webrtcReport: webrtcReport,
+    constraintConvert: false,
+    progressDisplayTime: true,
+    // play stop volume timings requestFullscreen playbackRate loop screenSplit imgControl snapshot backward forward
+    // multiShot record digitalZoom ptz videoClip videoRecorder rewind fastForward drawArea definition
+    // tools: { slotLeft: [], slotCenter: [], slotRight: [] },
+    tools: ['play', 'stop', 'volume', 'timings', 'requestFullscreen', 'playbackRate', 'loop', 'screenSplit', 'imgControl', 'snapshot', 'backward', 'forward', 'multiShot', 'record', 'digitalZoom', 'ptz', 'videoClip', 'videoRecorder', 'rewind', 'fastForward', 'drawArea', 'definition'],
+    mediaInfo: {
+      flv: {
+        mediaUrl: src,
+        // mseDiff: 0
+      },
+      file: {
+        mode: mode, // normal merge
+        videoUrls: [
+          { url: src, duration: deltaDatetime }
+        ]
+      },
+      liveStreaming: {
+        devId: src,
+        websocketUrl: websocketUrl,
+        stunService: stunService,
+        turnService: turnService,
+        callerIdList: [],
+        preferredPath: preferredPath,
+        nmediaId: nmediaId, // 110 110/119/120
+        definition: 'sd' // hd sd ld
+      },
+      nonLiveStreaming: {
+        devId: src,
+        startTime: startTime, // 2022-10-09 09:41:00
+        endTime: endTime, // 2022-10-09 09:42:00
+        websocketUrl: websocketUrl,
+        stunService: stunService,
+        turnService: turnService,
+        nmediaId: nmediaId, // 110 110/119/120
+        querySite: querySite // 1 2 3 4
+      }
+    },
+    serviceUrl: '',
+    fileEncrypt: '', // aes128
+  }
+
+  initializeKMediaPlayer()
+
+  function initializeKMediaPlayer() {
+    var preCreated = !src
+
+    window.Kservice = { websocketUrl: websocketUrl, stunService: stunService, turnService: turnService }
+
+    KMedia.debug = consolelog
+
+    kmediaInstance = new KMedia(config, preCreated)
+    window.kmediaInstance = kmediaInstance
+
+    // 在切换 src 播放资源的时候会被重新加载
+    kmediaInstance.onload(function() {
+      // console.log('onload')
+    })
+
+    // 只会在初次加载结束后触发一次，后续切换资源不会触发
+    kmediaInstance.mounted(function() {
+      // console.log('mounted')
+      kmediaVideo = $app.find('video')
+      $kmControls = $app.find('.km-player > .km-controls')
+
+      $kmControls.on('click', function(e) {
+        e.stopPropagation()
+      })
+    })
+
+    kmediaInstance.onPlay(function() {
+      // console.log('onPlay')
+
+      isPlaying = true
+      startFaceTrack(kmediaVideo)
+    })
+
+    kmediaInstance.onPause(function() {
+      // console.log('onPause')
+
+      isPlaying = hasHiddenTab
+      stopFaceTrack()
+    })
+
+    kmediaInstance.ended(function() {
+      // console.log('ended')
+
+      isPlaying = false
+      stopFaceTrack()
+    })
+
+    kmediaInstance.error(function(error) {
+      // console.log('error', error)
+
+      isPlaying = false
+      stopFaceTrack()
+    })
+
+    kmediaInstance.on('play', function() {
+      // console.log('play==')
+
+      isPlaying = true
+      startFaceTrack(kmediaVideo)
+    })
+
+    kmediaInstance.on('pause', function() {
+      // console.log('pause==')
+
+      isPlaying = hasHiddenTab
+      stopFaceTrack()
+    })
+
+    kmediaInstance.on('ended', function() {
+      // console.log('ended==')
+
+      isPlaying = false
+      stopFaceTrack()
+    })
+
+    kmediaInstance.on('error', function(error) {
+      // console.log('error==', error)
+
+      isPlaying = false
+      stopFaceTrack()
+    })
+
+    kmediaInstance.on('definitionloaded', function(result) {
+      // console.log('definitionloaded', result)
+      var definition = result && result[0]
+
+      if (!definition) return
+
+      kmediaInstance.definition(definition)
+    })
+
+    $app.on('click', function(e) {
+      if (!kmediaInstance) return
+
+      if (kmediaInstance.paused()) play()
+      else pause()
+    })
+
+    if (needCheckVisibilityChange) {
+      $(document).on('visibilitychange', function(e) {
+        if (document.visibilityState === 'hidden') {
+          hasHiddenTab = true
+
+          pause()
+        } else {
+          hasHiddenTab = false
+
+          if (isPlaying) play()
+        }
+      })
+    }
+  }
+
+  function switchMedia() {
+    if (!kmediaInstance) return
+
+    kmediaInstance.src({
+      src: src,
+      type: type, // hls flv file liveStreaming nonLiveStreaming
+      mode: mode,
+      startTime: startTime,
+      endTime: endTime,
+      nmediaId: nmediaId,
+      querySite: querySite,
+      preferredPath: preferredPath,
+      websocketUrl: websocketUrl,
+      stunService: stunService,
+      turnService: turnService
+    })
+  }
+
+  function play() {
+    if (!kmediaInstance) return
+
+    kmediaInstance.play()
+  }
+
+  function pause(needStop) {
+    if (!kmediaInstance) return
+
+    if (needStop) kmediaInstance.stop()
+    else kmediaInstance.pause()
+  }
+
+  function stop() {
+    return pause(true)
+  }
+
+  function fullscreenHandler() {
+    if (!kmediaInstance) return
+
+    if (kmediaInstance.isFullscreen) kmediaInstance.exitFullscreen()
+    else kmediaInstance.requestFullscreen()
+  }
+})

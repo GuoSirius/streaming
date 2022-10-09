@@ -149,6 +149,8 @@ $(function() {
 
     if (needFaceApi || needTracking) {
       $faceVideo.css({
+        width: '100%',
+        height: '100%',
         objectFit: objectFit
       })
     }
