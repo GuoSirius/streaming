@@ -222,7 +222,7 @@ $(function() {
       // console.log('definitionloaded', result)
       var definition = result && result[0]
 
-      if (!definition) return
+      if (!definition || (type !== 'liveStreaming' && type !== 'nonLiveStreaming')) return
 
       kmediaInstance.definition(definition)
     })
