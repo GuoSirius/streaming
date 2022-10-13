@@ -134,8 +134,6 @@ $(function() {
 
     // 在切换 src 播放资源的时候会被重新加载
     kmediaInstance.onload(function() {
-      // console.log('onload')
-
       try {
         kmediaInstance.unlockControl()
       } catch (error) {
@@ -145,7 +143,6 @@ $(function() {
 
     // 只会在初次加载结束后触发一次，后续切换资源不会触发
     kmediaInstance.mounted(function() {
-      // console.log('mounted')
       kmediaVideo = $app.find('video')
       $kmAppContainer = $app.children('.km-app-container')
 
@@ -159,8 +156,6 @@ $(function() {
     })
 
     kmediaInstance.onPlay(function() {
-      // console.log('onPlay')
-
       isPlaying = true
       kmediaVideo = $app.find('video')
 
@@ -168,29 +163,21 @@ $(function() {
     })
 
     kmediaInstance.onPause(function() {
-      // console.log('onPause')
-
       isPlaying = hasHiddenTab
       stopFaceTrack()
     })
 
     kmediaInstance.ended(function() {
-      // console.log('ended')
-
       isPlaying = false
       stopFaceTrack()
     })
 
     kmediaInstance.error(function(error) {
-      // console.log('error', error)
-
       isPlaying = false
       stopFaceTrack()
     })
 
     kmediaInstance.on('play', function() {
-      // console.log('play==')
-
       isPlaying = true
       kmediaVideo = $app.find('video')
 
@@ -198,28 +185,21 @@ $(function() {
     })
 
     kmediaInstance.on('pause', function() {
-      // console.log('pause==')
-
       isPlaying = hasHiddenTab
       stopFaceTrack()
     })
 
     kmediaInstance.on('ended', function() {
-      // console.log('ended==')
-
       isPlaying = false
       stopFaceTrack()
     })
 
     kmediaInstance.on('error', function(error) {
-      // console.log('error==', error)
-
       isPlaying = false
       stopFaceTrack()
     })
 
     kmediaInstance.on('definitionloaded', function(result) {
-      // console.log('definitionloaded', result)
       var definition = result && result[0]
 
       if (!definition || (type !== 'liveStreaming' && type !== 'nonLiveStreaming')) return
