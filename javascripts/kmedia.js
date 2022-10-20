@@ -13,7 +13,7 @@ $(function() {
   var queryString = parse(location.search.slice(1))
 
   var src = queryString.src
-  var type = queryString.type || 'file'
+  var type = queryString.type
   var mode = queryString.mode || 'normal'
   var theme = queryString.theme || 'blue'
   var timeout = +queryString.timeout || 0
@@ -48,6 +48,7 @@ $(function() {
   var endTime = isValidDatetime ? endDatetime.format() : ''
 
   var isPlayback = isValidDatetime
+  var isLiving = !isPlayback && !!websocketUrl
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var $app = $('#app')
@@ -59,10 +60,12 @@ $(function() {
   var isPlaying = false
   var hasHiddenTab = false
 
+  type = type || (isPlayback ? 'nonLiveStreaming' : (isLiving ? 'liveStreaming' : 'file'))
+
   var config = {
     selector: '#app',
     mediaUrl: src,
-    muted: muted,
+    muted: muted || autoplay,
     autoplay: autoplay,
     playType: type, // hls flv file liveStreaming nonLiveStreaming
     mediaType: 'video', // video audio
@@ -135,6 +138,8 @@ $(function() {
     // 在切换 src 播放资源的时候会被重新加载
     kmediaInstance.onload(function() {
       try {
+        if (autoplay) play()
+
         kmediaInstance.unlockControl()
       } catch (error) {
         // TODO 调用异常
@@ -159,6 +164,7 @@ $(function() {
       isPlaying = true
       kmediaVideo = $app.find('video')
 
+      // mutePlayer(muted)
       startFaceTrack(kmediaVideo)
     })
 
@@ -181,6 +187,7 @@ $(function() {
       isPlaying = true
       kmediaVideo = $app.find('video')
 
+      // mutePlayer(muted)
       startFaceTrack(kmediaVideo)
     })
 
@@ -250,6 +257,7 @@ $(function() {
   function play() {
     if (!kmediaInstance) return
 
+    mutePlayer(true)
     kmediaInstance.play()
   }
 
@@ -262,6 +270,25 @@ $(function() {
 
   function stop() {
     return pause(true)
+  }
+
+  function volume(volume) {
+    if (!kmediaInstance) return 0
+
+    if (volume === true) volume = 80
+    else if (volume === false) volume = 0
+    else if (volume == null) volume = void 0
+    else volume = +volume || 0
+
+    return kmediaInstance.volume(volume)
+  }
+
+  function mutePlayer(muted) {
+    if (!kmediaInstance) return true
+
+    muted = muted == null ? void 0 : !!muted
+
+    return kmediaInstance.muted(muted)
   }
 
   function fullscreenHandler() {
