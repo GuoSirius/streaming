@@ -54,7 +54,7 @@ $(function() {
   var $app = $('#app')
   var $kmAppContainer = null
 
-  var kmediaVideo = null
+  var $kmediaVideo = null
   var kmediaInstance = null
 
   var isPlaying = false
@@ -148,7 +148,7 @@ $(function() {
 
     // 只会在初次加载结束后触发一次，后续切换资源不会触发
     kmediaInstance.mounted(function() {
-      kmediaVideo = $app.find('video')
+      $kmediaVideo = $app.find('video')
       $kmAppContainer = $app.children('.km-app-container')
 
       $kmAppContainer.on('click', function(e) {
@@ -162,10 +162,10 @@ $(function() {
 
     kmediaInstance.onPlay(function() {
       isPlaying = true
-      kmediaVideo = $app.find('video')
+      $kmediaVideo = $app.find('video')
 
       // mutePlayer(muted)
-      startFaceTrack(kmediaVideo)
+      startFaceTrack($kmediaVideo)
     })
 
     kmediaInstance.onPause(function() {
@@ -185,10 +185,10 @@ $(function() {
 
     kmediaInstance.on('play', function() {
       isPlaying = true
-      kmediaVideo = $app.find('video')
+      $kmediaVideo = $app.find('video')
 
       // mutePlayer(muted)
-      startFaceTrack(kmediaVideo)
+      startFaceTrack($kmediaVideo)
     })
 
     kmediaInstance.on('pause', function() {
