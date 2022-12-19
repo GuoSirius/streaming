@@ -1,4 +1,5 @@
 $(function() {
+  var stringify = Vendors.Qs.stringify
   var parse = Vendors.Qs.parse
   var lodash = Vendors.lodash
   var dayjs = Vendors.dayjs
@@ -6,37 +7,24 @@ $(function() {
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
+  var ZLM_WVP_API_URL = DSW_CONSTANT.ZLM_WVP_API_URL
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var queryString = parse(location.search.slice(1))
 
-  var protocol = queryString.protocol || location.protocol
-  var ip = queryString.ip || DSW_CONSTANT.h5streamIP
-  var port = queryString.port || DSW_CONSTANT.h5streamPort
-  var host = queryString.host || ip + ':' + port
-  var token = queryString.token || DSW_CONSTANT.h5streamToken
-  var session = queryString.session || DSW_CONSTANT.h5streamSession
+  var deviceId = queryString.deviceId || '' || '34020000001110000001'
+  var channelId = queryString.channelId || '' || '34020000001320000002'
+  var streamId = queryString.streamId
 
-  var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
-  var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
-  var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
-  var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
 
-  var keepWatch = queryString.keepWatch
-  keepWatch = keepWatch == null ? false : dayjs(keepWatch)
-
-  if (keepWatch && !keepWatch.isValid()) keepWatch = dayjs()
-
-  var filename = queryString.filename
-  var serverpb = TRUTH_REGEXP.test(queryString.serverpb) || !!filename // false=NVR true=h5s
-  var showposter = !FALSITY_REGEXP.test(queryString.showposter)
-  var startDatetime = filename ? '' : queryString.startDatetime || ''
-  var endDatetime = filename ? '' : queryString.endDatetime || ''
-
+  var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
-  var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var useZLMRTCClient = !FALSITY_REGEXP.test(queryString.useZLMRTCClient)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
@@ -51,15 +39,14 @@ $(function() {
   var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
-  var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
-  var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+  var begintime = isValidDatetime ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '' // 必须 ISO8601 格式
+  var endtime = isValidDatetime ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '' // 必须 ISO8601 格式
 
-  var isPlayback = isValidDatetime || serverpb
+  var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var player = null
   var timerId = 0
-  var h5streamPlayer = null
-  var playbackSessionId = ''
 
   var isPlaying = false
   var isMouseDown = false
@@ -67,6 +54,7 @@ $(function() {
 
   var $document = $(document)
   var $h5streamVideo = $('#h5streamVideo')
+  var $h5streamVideoBox = $('#h5streamVideoBox')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
 
   // 播放控制 start
@@ -108,36 +96,37 @@ $(function() {
   // 流媒体控制 end
 
   var h5streamVideoDom = $h5streamVideo.get(0)
+  var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
 
-  var pbConfig = {
-    begintime: begintime,
-    endtime: endtime,
-    autoplay: String(autoplay),
-    serverpb: String(serverpb),
-    showposter: String(showposter),
-    filename: filename,
-    // userdata: '0',
-    userdata: { data: [1, 2, 3] },
-    callback: playbackCallback
-  }
+  initializePlayer()
 
-  var config = {
-    videoid: 'h5streamVideo',
-    // videodom: h5streamVideoDom,
-    consolelog: consolelog,
-    protocol: protocol,
-    host: host,
-    rootpath: rootpath,
-    token: token,
-    session: session,
-    hlsver: hlsver,
-    rtcengine: rtcengine,
-    streamprofile: streamprofile
-  }
+  function initializePlayer() {
+    // http://10.74.4.9:18080/api/play/stop/34020000001110000001/34020000001320000002
+    // http://10.74.4.9:18080/api/play/start/34020000001110000001/34020000001320000002
+    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=34020000001110000001_34020000001320000002&type=play
 
-  initializeH5streamPlayer()
+    // http://10.74.4.9:18080/api/playback/stop/34020000001110000001/34020000001320000002/34020000001110000001_34020000001320000002
+    // http://10.74.4.9:18080/api/playback/start/34020000001110000001/34020000001320000002?startTime=2022-12-17%2022:31:39&endTime=2022-12-18%2001:11:37
+    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
 
-  function initializeH5streamPlayer() {
+    // http://10.74.4.9:18080/api/playback/pause/4003F1E9
+    // http://10.74.4.9:18080/api/playback/resume/4003F1E9
+    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+    // http://10.74.4.9:18080/api/playback/speed/4003F1E9/2.0
+    // http://10.74.4.9:18080/api/playback/seek/4003F1E9/1727
+    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+    consolelog = true
+
+    $h5streamVideo.hide()
+    $h5streamVideoBox.hide()
+
+    if (useZLMRTCClient) createZLMRTCClient()
+    else createJessibucaPlayer()
+
+    if (!lodash.isFunction(player)) return
+
     $h5streamVideo.prop('muted', 'muted')
     $gsH5streamPlayAction.hide()
 
@@ -210,7 +199,7 @@ $(function() {
         clearTimeout(timerId)
         dealPlayIcon()
 
-        if (!h5streamPlayer || isPlayback) playH5Stream(false)
+        if (!player || isPlayback) playH5Stream(false)
 
         if (!muted) {
           $h5streamVideo.removeProp('muted')
@@ -251,16 +240,253 @@ $(function() {
     }
   }
 
-  function createH5streamPlayer() {
-    if (isPlayback) config.pbconf = pbConfig
-    else delete config.pbconf
+  // 开始 播放
+  function startPlay() {
+    return request({
+      method: 'GET',
+      url: '/play/start/' + deviceId + '/' + channelId
+    }).then(function(result) {
+      var data = result.data
 
-    if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
-    else h5streamPlayer = new H5sPlayerWS(config)
+      streamId = lodash.get(data, 'stream')
 
-    if (isPlayback) h5streamPlayer.connect()
+      return result
+    })
+  }
 
-    return h5streamPlayer
+  // 停止 播放
+  function stopPlay() {
+    return request({
+      method: 'GET',
+      url: '/play/stop/' + deviceId + '/' + channelId
+    })
+  }
+
+  // 更好的 播放
+  function betterPlay(isForce) {
+    var playRequest = null
+
+    if (isPlayback) playRequest = startPlayback()
+    else playRequest = startPlay()
+
+    return playRequest.then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+
+      return result
+    })
+  }
+
+  // 开始 回放
+  function startPlayback() {
+    return request({
+      method: 'GET',
+      url: '/playback/start/' + deviceId + '/' + channelId,
+      params: { startTime: begintime, endTime: endtime }
+    }).then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+
+      return result
+    })
+  }
+
+  // 停止 回放
+  function stopPlayback(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+    })
+  }
+
+  // 暂停 回放
+  function pausePlayback(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: '/playback/pause/' + stream
+    })
+  }
+
+  // 重启 回放
+  function resumePlayback(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: '/playback/resume/' + stream
+    })
+  }
+
+  // 倍速
+  function speed(speedRate, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: '/playback/speed/' + stream + '/' + speedRate
+    })
+  }
+
+  // 寻找
+  function seek(seekSecond, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: '/playback/seek/' + stream + '/' + seekSecond
+    })
+  }
+
+  // 获取 流 ID
+  function getStreamId(stream) {
+    stream = stream || streamId
+
+    if (!stream && deviceId && channelId) stream = deviceId + '_' + channelId
+
+    return stream
+  }
+
+  function createZLMRTCClient() {
+    $h5streamVideo.show()
+    $h5streamVideoBox.hide()
+
+    return betterPlay().then(function(result) {
+      var data = result.data
+
+      var url = lodash.get(data, 'rtc.url')
+      url = url || lodash.get(data, 'rtcs.url')
+
+      var options = {
+        debug: consolelog,
+        element: h5streamVideoDom,
+        zlmsdpUrl: url,
+        recvOnly: true,
+        simulcast: false,
+        useCamera: false,
+        audioEnable: false,
+        videoEnable: false,
+        usedatachannel: false,
+        resolution: { w: 0, h: 0 }
+      }
+
+      player = new ZLMRTCClient.Endpoint(options)
+
+      player.result = result
+
+      player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
+        console.log('WEBRTC_NOT_SUPPORT', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
+        console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
+        console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function() {
+        console.log('WEBRTC_ON_REMOTE_STREAMS', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_LOCAL_STREAM, function() {
+        console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function() {
+        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
+        console.log('WEBRTC_ON_DATA_CHANNEL_OPEN', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_CLOSE, function() {
+        console.log('WEBRTC_ON_DATA_CHANNEL_CLOSE', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_ERR, function() {
+        console.log('WEBRTC_ON_DATA_CHANNEL_ERR', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_MSG, function() {
+        console.log('WEBRTC_ON_DATA_CHANNEL_MSG', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.CAPTURE_STREAM_FAILED, function() {
+        console.log('CAPTURE_STREAM_FAILED', arguments)
+      })
+
+      return player
+    })
+  }
+
+  function createJessibucaPlayer() {
+    $h5streamVideo.hide()
+    $h5streamVideoBox.show()
+
+    betterPlay().then(function(result) {
+      var data = result.data
+
+      var url = lodash.get(data, 'ws_flv.url')
+      url = url || lodash.get(data, 'wss_flv.url')
+
+      player.result = result
+
+      if (player.hasLoaded()) player.play(url)
+      else {
+        player.on('load', function() {
+          console.log('load', arguments)
+          player.play(url)
+        })
+      }
+    })
+
+    var options = {
+      debug: consolelog,
+      hasAudio: hasAudio,
+      container: h5streamVideoBoxDom,
+      videoBuffer: 0.2,
+      decoder: 'vendors/jessibuca/decoder.js',
+      rotate: 0,
+      isFlv: false,
+      hotKey: true,
+      useWCS: false,
+      useMSE: true,
+      autoWasm: true,
+      isResize: true,
+      isFullResize: false,
+      forceNoOffscreen: true,
+      wcsUseVideoRender: true,
+      timeout: 60,
+      loadingTimeout: 30,
+      loadingTimeoutReplay: true,
+      loadingTimeoutReplayTimes: 3,
+      heartTimeout: 30,
+      heartTimeoutReplay: true,
+      heartTimeoutReplayTimes: 3,
+      hiddenAutoPause: needCheckVisibilityChange,
+      loadingText: '视频加载中……',
+      // background: '',
+      recordType: 'webm', // webm mp4
+      isNotMute: !muted,
+      keepScreenOn: true,
+      showBandwidth: true,
+      controlAutoHide: true,
+      wasmDecodeErrorReplay: true,
+      supportDblclickFullscreen: true,
+      operateBtns: { fullscreen: true, screenshot: true, play: true, audio: true, record: true }
+    }
+
+    player = new Jessibuca(options)
+
+    return player
   }
 
   function playH5Stream(needPlay) {
@@ -270,17 +496,17 @@ $(function() {
 
     if (needPlay !== false && !isPlayback) stopH5Stream()
 
-    if (!h5streamPlayer) createH5streamPlayer()
+    if (!player) createH5streamPlayer()
 
     if (isPlayback) {
-      h5streamPlayer.start()
-      h5streamPlayer.resume()
+      player.start()
+      player.resume()
 
       if (isValidDatetime) {
         updateSpeed()
         updateTransitionDuration()
       }
-    } else h5streamPlayer.connect()
+    } else player.connect()
 
     try {
       if (needPlay) h5streamVideoDom.play()
@@ -308,15 +534,15 @@ $(function() {
     if (isPlayback) {
       if (isValidDatetime) updateTransitionDuration(0)
 
-      if (h5streamPlayer) h5streamPlayer.pause()
+      if (player) player.pause()
 
       if (!needStop) return
     }
 
-    if (!h5streamPlayer) return
+    if (!player) return
 
-    h5streamPlayer.disconnect()
-    h5streamPlayer = null
+    player.disconnect()
+    player = null
   }
 
   function stopH5Stream() {
@@ -414,19 +640,19 @@ $(function() {
 
     if (Number.isNaN(deltaTime)) return false
 
-    var hasH5streamPlayer = !!h5streamPlayer
+    var hasH5streamPlayer = !!player
 
     if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
-    if (hasH5streamPlayer) h5streamPlayer.seek(deltaTime)
+    if (hasH5streamPlayer) player.seek(deltaTime)
     else {
       setTimeout(function(e) {
-        if (!h5streamPlayer) return
+        if (!player) return
 
-        h5streamPlayer.seek(deltaTime)
+        player.seek(deltaTime)
       }, 1000)
     }
 
@@ -434,13 +660,13 @@ $(function() {
   }
 
   function updateSpeed(speed) {
-    if (!h5streamPlayer || !isValidDatetime) return false
+    if (!player || !isValidDatetime) return false
 
     if (speed == null) speed = $gsH5streamSelectSpeed.val()
 
     speed = +speed || 1
 
-    h5streamPlayer.speed(speed)
+    player.speed(speed)
 
     return true
   }

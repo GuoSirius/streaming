@@ -1,6 +1,7 @@
 $(function() {
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
+    ZLM_WVP_API_URL: 'http://10.74.4.9:18080/api',
     h5streamIP: '10.74.3.9',
     h5streamPort: '8080',
     h5streamToken: 'device3--35',

@@ -1,6 +1,6 @@
 $(function() {
-  var qs = VideoFlvJS.qs
-  var lodash = VideoFlvJS.lodash
+  var qs = Vendors.qs
+  var lodash = Vendors.lodash
 
   var HOST = '10.74.1.18:8081'
   var BASE_URL = 'http://' + HOST // + '/prod-api'

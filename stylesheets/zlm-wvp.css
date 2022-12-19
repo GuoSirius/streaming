@@ -1,2 +1,6 @@
 #app {
 }
+
+#app .h5stream-video-box {
+  display: none;
+}
