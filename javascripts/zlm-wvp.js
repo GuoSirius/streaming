@@ -21,7 +21,7 @@ $(function() {
   var queryString = parse(location.search.slice(1))
 
   var deviceId = queryString.deviceId || '' || '34020000001110000001'
-  var channelId = queryString.channelId || '' || '34020000001320000002'
+  var channelId = queryString.channelId || '' || '34020000001320000003' || '34020000001320000002'
   var streamId = queryString.streamId
 
   var startDatetime = queryString.startDatetime || ''
@@ -52,6 +52,8 @@ $(function() {
 
   var player = null
   var timerId = 0
+  var needPausePlay = true
+  var createPlayerPromise = null
   var betterStartPlayPromise = null
 
   var isPlaying = false
@@ -101,25 +103,25 @@ $(function() {
   var h5streamVideoDom = $h5streamVideo.get(0)
   var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
 
+  // http://10.74.4.9:18080/api/play/stop/34020000001110000001/34020000001320000002
+  // http://10.74.4.9:18080/api/play/start/34020000001110000001/34020000001320000002
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=34020000001110000001_34020000001320000002&type=play
+
+  // http://10.74.4.9:18080/api/playback/stop/34020000001110000001/34020000001320000002/34020000001110000001_34020000001320000002
+  // http://10.74.4.9:18080/api/playback/start/34020000001110000001/34020000001320000002?startTime=2022-12-17%2022:31:39&endTime=2022-12-18%2001:11:37
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+  // http://10.74.4.9:18080/api/playback/pause/4003F1E9
+  // http://10.74.4.9:18080/api/playback/resume/4003F1E9
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+  // http://10.74.4.9:18080/api/playback/speed/4003F1E9/2.0
+  // http://10.74.4.9:18080/api/playback/seek/4003F1E9/1727
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
   initializePlayer()
 
   function initializePlayer() {
-    // http://10.74.4.9:18080/api/play/stop/34020000001110000001/34020000001320000002
-    // http://10.74.4.9:18080/api/play/start/34020000001110000001/34020000001320000002
-    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=34020000001110000001_34020000001320000002&type=play
-
-    // http://10.74.4.9:18080/api/playback/stop/34020000001110000001/34020000001320000002/34020000001110000001_34020000001320000002
-    // http://10.74.4.9:18080/api/playback/start/34020000001110000001/34020000001320000002?startTime=2022-12-17%2022:31:39&endTime=2022-12-18%2001:11:37
-    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
-
-    // http://10.74.4.9:18080/api/playback/pause/4003F1E9
-    // http://10.74.4.9:18080/api/playback/resume/4003F1E9
-    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
-
-    // http://10.74.4.9:18080/api/playback/speed/4003F1E9/2.0
-    // http://10.74.4.9:18080/api/playback/seek/4003F1E9/1727
-    // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
-
     $h5streamVideo.hide()
     $h5streamVideoBox.hide()
 
@@ -129,116 +131,75 @@ $(function() {
       return
     }
 
-    createPlayer()
+    createPlayer().then(function(playerInstance) {
+      $h5streamVideo.prop('muted', 'muted')
+      $gsH5streamPlayAction.hide()
 
-    $h5streamVideo.prop('muted', 'muted')
-    $gsH5streamPlayAction.hide()
+      dealPauseIcon(true)
+      initializeControlAction()
 
-    dealPauseIcon(true)
-    initializeControlAction()
+      if (isPlayback) {
+        controls = false
 
-    if (isPlayback) {
-      controls = false
+        if (isValidDatetime) {
+          dealProgressBar(0)
+          bindProgressDrag()
 
-      if (isValidDatetime) {
-        dealProgressBar(0)
-        bindProgressDrag()
-
-        $gsH5streamPlayAction.show()
-        $gsH5streamActionTotalDuration.text(totalDuration)
+          $gsH5streamPlayAction.show()
+          $gsH5streamActionTotalDuration.text(totalDuration)
+        }
       }
-    }
 
-    if (controls) $h5streamVideo.prop('controls', 'controls')
+      if (controls) $h5streamVideo.prop('controls', 'controls')
+      else $h5streamVideo.removeProp('controls')
 
-    // if (!lodash.isFunction(player)) return
+      $h5streamVideoBox.on('click', function(e) {
+        console.log('h5streamVideoBox click')
+        e.stopPropagation()
 
-    if (needCheckVisibilityChange) {
-      $document.on('visibilitychange', function(e) {
-        if (document.visibilityState === 'hidden') {
-          hasHiddenTab = true
-
-          if (isPlayback) pauseH5Stream()
-          else stopH5Stream()
-        } else {
-          hasHiddenTab = false
-
-          if (isPlaying) playH5Stream()
-        }
+        togglePlay()
       })
-    }
 
-    $gsH5streamActionPlayPause.on('click', function(e) {
-      $h5streamVideo.triggerHandler('click')
+      $gsH5streamActionPlayPause.on('click', function(e) {
+        $h5streamVideo.triggerHandler('click')
+      })
+
+      $gsH5streamSelectSpeed.on('change', function(e) {
+        var speed = $gsH5streamSelectSpeed.val()
+        var transitionDuration = +speed ? 1 / speed : 0
+
+        updateSpeed(speed)
+        updateTransitionDuration(transitionDuration)
+      })
+
+      $gsH5streamControlButtonFullscreen.on('click', function(e) {
+        fullscreenHandler()
+      })
+
+      $(window).on('beforeunload', function(e) {
+        betterStopPlay().finally(function() {
+          stopH5Stream()
+        })
+      })
+
+      if (needCheckVisibilityChange) {
+        $document.on('visibilitychange', function(e) {
+          if (document.visibilityState === 'hidden') {
+            hasHiddenTab = true
+
+            if (!useWebRTC) return
+
+            pauseH5Stream()
+          } else {
+            hasHiddenTab = false
+
+            if (!useWebRTC) return
+
+            if (isPlaying) playH5Stream()
+          }
+        })
+      }
     })
-
-    $gsH5streamSelectSpeed.on('change', function(e) {
-      var speed = $gsH5streamSelectSpeed.val()
-      var transitionDuration = +speed ? 1 / speed : 0
-
-      updateSpeed(speed)
-      updateTransitionDuration(transitionDuration)
-    })
-
-    $gsH5streamControlButtonFullscreen.on('click', function(e) {
-      fullscreenHandler()
-    })
-
-    $h5streamVideo
-      .on('click', function(e) {
-        console.log('h5streamVideo click')
-        var paused = h5streamVideoDom.paused
-
-        if (paused) playH5Stream()
-        else pauseH5Stream()
-      })
-      .on('play', function(e) {
-        console.log('h5streamVideo play')
-        isPlaying = true
-
-        clearTimeout(timerId)
-        dealPlayIcon()
-
-        if (!player) playH5Stream(false)
-
-        if (!muted) {
-          $h5streamVideo.removeProp('muted')
-          $gsH5streamControlMuted.triggerHandler('click', false)
-        }
-
-        startFaceTrack(h5streamVideoDom)
-      })
-      .on('pause', function(e) {
-        console.log('h5streamVideo pause')
-        isPlaying = hasHiddenTab
-
-        pauseH5Stream()
-        stopFaceTrack()
-      })
-      .on('ended', function(e) {
-        console.log('h5streamVideo ended')
-        isPlaying = false
-
-        stopH5Stream()
-        stopFaceTrack()
-      })
-      .on('error', function(e) {
-        console.log('h5streamVideo error')
-        isPlaying = false
-
-        stopH5Stream()
-        stopFaceTrack()
-      })
-
-    if (autoplay) {
-      $h5streamVideo.prop('autoplay', 'autoplay')
-
-      // playH5Stream()
-
-      setTimeout(function(e) {
-        // if (useWebRTC && !isPlayback) $h5streamVideo.triggerHandler('click')
-      }, 1000)
-    } else stopH5Stream()
   }
 
   // 开始 播放
@@ -382,13 +343,91 @@ $(function() {
     return stream
   }
 
-  function createPlayer() {
+  function createPlayer(isForce) {
     var playerPromise = null
+
+    if (!isForce && createPlayerPromise) return createPlayerPromise
 
     if (useWebRTC) playerPromise = createZLMRTCClient()
     else playerPromise = createJessibucaPlayer()
 
-    return playerPromise
+    createPlayerPromise = playerPromise.then(function(playerInstance) {
+      window.playerInstance = playerInstance
+
+      $h5streamVideo.off('click').off('play').off('pause').off('ended').off('error')
+
+      $h5streamVideo
+        .on('click', function(e) {
+          console.log('h5streamVideo click')
+          e.stopPropagation()
+
+          togglePlay()
+        })
+        .on('play', function(e) {
+          console.log('h5streamVideo play', player)
+          isPlaying = true
+
+          clearTimeout(timerId)
+          dealPlayIcon()
+
+          if (!player) playH5Stream(false)
+
+          if (!muted && (useWebRTC || hasAudio)) {
+            $h5streamVideo.removeProp('muted')
+            $gsH5streamControlMuted.triggerHandler('click', false)
+          }
+
+          if (!useWebRTC) return
+
+          startFaceTrack(h5streamVideoDom)
+        })
+        .on('pause', function(e) {
+          console.log('h5streamVideo pause')
+          isPlaying = hasHiddenTab
+
+          pauseH5Stream()
+          stopFaceTrack()
+        })
+        .on('ended', function(e) {
+          console.log('h5streamVideo ended')
+
+          if (!useWebRTC) return
+
+          isPlaying = false
+
+          stopH5Stream()
+          stopFaceTrack()
+        })
+        .on('error', function(e) {
+          console.log('h5streamVideo error')
+
+          if (!useWebRTC) return
+
+          isPlaying = false
+
+          // stopH5Stream()
+          stopFaceTrack()
+        })
+
+      $h5streamVideo.prop('muted', 'muted')
+
+      if (controls) $h5streamVideo.prop('controls', 'controls')
+      else $h5streamVideo.removeProp('controls')
+
+      if (autoplay) {
+        $h5streamVideo.prop('autoplay', 'autoplay')
+
+        playH5Stream()
+      } else {
+        $h5streamVideo.removeProp('autoplay')
+
+        // pauseH5Stream()
+      }
+
+      return playerInstance
+    })
+
+    return createPlayerPromise
   }
 
   function createZLMRTCClient() {
@@ -483,11 +522,15 @@ $(function() {
 
       player.result = result
 
-      if (player.hasLoaded()) player.play(url)
-      else {
+      if (player.hasLoaded()) {
+        player.play(url).then(function() {
+          needPausePlay = needPausePlay && !autoplay
+        })
+      } else {
         player.on('load', function() {
-          console.log('load', arguments)
-          player.play(url)
+          player.play(url).then(function() {
+            needPausePlay = needPausePlay && !autoplay
+          })
         })
       }
 
@@ -520,8 +563,8 @@ $(function() {
       hiddenAutoPause: needCheckVisibilityChange,
       loadingText: '视频加载中……',
       // background: '',
-      recordType: 'webm', // webm mp4
-      isNotMute: !muted,
+      recordType: 'mp4', // webm mp4
+      isNotMute: !muted && hasAudio,
       keepScreenOn: true,
       showBandwidth: true,
       controlAutoHide: true,
@@ -570,6 +613,8 @@ $(function() {
 
     player.on('play', function() {
       console.log('play')
+
+      startFaceTrack(h5streamVideoDom)
     })
 
     player.on('pause', function() {
@@ -577,15 +622,22 @@ $(function() {
     })
 
     player.on('stats', function(e) {
-      // console.log('stats', e)
+      if (consolelog) console.log('stats', e)
+
+      if (needPausePlay) {
+        needPausePlay = false
+        pauseH5Stream()
+      }
     })
 
     player.on('timeout', function(error) {
-      console.log('timeout', arguments)
+      console.log('timeout', error)
     })
 
     player.on('loadingTimeout', function() {
-      console.log('loadingTimeout', arguments)
+      // console.log('loadingTimeout')
+      stopH5Stream()
+      playH5Stream()
     })
 
     player.on('delayTimeout', function() {
@@ -623,32 +675,46 @@ $(function() {
     return playerPromise
   }
 
-  function playH5Stream(needPlay) {
+  function togglePlay() {
+    var paused = !h5streamVideoDom || h5streamVideoDom.paused
+
+    if (paused) playH5Stream()
+    else pauseH5Stream()
+
+    return paused
+  }
+
+  function playH5Stream(isForce) {
+    isForce = isForce || !player
+
     dealPlayIcon()
 
-    if (needPlay !== false && !isPlayback) stopH5Stream()
+    var playerPromise = createPlayer(isForce)
 
-    if (!player) createPlayer()
+    return playerPromise.then(function(playerInstance) {
+      $h5streamVideo.prop('muted', 'muted')
 
-    $h5streamVideo.prop('muted', 'muted')
-
-    if (isPlayback) {
-      if (isValidDatetime) {
-        updateSpeed()
-        updateTransitionDuration()
+      if (isPlayback) {
+        if (isValidDatetime) {
+          updateSpeed()
+          updateTransitionDuration()
+        }
       }
-    }
 
-    // try {
-    //   if (needPlay) h5streamVideoDom.play()
-    //   else if (needPlay !== false) {
-    //     timerId = setTimeout(function(e) {
-    //       h5streamVideoDom.play()
-    //     }, 3000)
-    //   }
-    // } catch(error) {
-    //   // TODO 播放异常
-    // }
+      try {
+        h5streamVideoDom.play()
+      } catch(error) {
+        // TODO 播放异常
+      }
+
+      if (!useWebRTC && player.isPlaying()) {
+        player.pause().then(function() {
+          player.play()
+        })
+      }
+
+      return playerInstance
+    })
   }
 
   function pauseH5Stream(needStop) {
@@ -878,7 +944,7 @@ $(function() {
   }
 
   function initializeControlAction() {
-    // 静音、截图、拍照、录像、云台、码流、全屏、关闭
+    // 静音、截图、拍照、录像、云台、全屏、关闭
     $gsH5streamControlAction.on('click', function(e) {
       e.stopPropagation()
     })

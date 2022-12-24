@@ -148,11 +148,13 @@ $(function() {
     $faceVideo.after($canvas)
 
     if (needFaceApi || needTracking) {
-      $faceVideo.css({
-        width: '100%',
-        height: '100%',
-        objectFit: objectFit
-      })
+      setTimeout(function() {
+        $faceVideo.css({
+          width: '100%',
+          height: '100%',
+          objectFit: objectFit
+        })
+      }, 0)
     }
 
     // erdUltraFast.listenTo(videoDom, function() {
