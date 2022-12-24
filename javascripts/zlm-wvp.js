@@ -601,6 +601,8 @@ $(function() {
 
     player.on('error', function(error) {
       console.log('error', error)
+      stopH5Stream()
+      playH5Stream()
     })
 
     player.on('kBps', function(bps) {
@@ -636,8 +638,6 @@ $(function() {
 
     player.on('loadingTimeout', function() {
       // console.log('loadingTimeout')
-      stopH5Stream()
-      playH5Stream()
     })
 
     player.on('delayTimeout', function() {
