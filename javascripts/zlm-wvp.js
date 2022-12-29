@@ -20,15 +20,16 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
+  var baseUrl = queryString.baseUrl || ZLM_WVP_API_URL
   var deviceId = queryString.deviceId || '' || '34020000001110000001'
-  var channelId = queryString.channelId || '' || '34020000001320000003' || '34020000001320000002'
+  var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
   var streamId = queryString.streamId
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
-  var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
@@ -44,8 +45,8 @@ $(function() {
   var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
-  var begintime = isValidDatetime ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '' // 必须 ISO8601 格式
-  var endtime = isValidDatetime ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '' // 必须 ISO8601 格式
+  var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
 
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
@@ -202,151 +203,11 @@ $(function() {
     })
   }
 
-  // 开始 播放
-  function startPlay() {
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/play/start/' + deviceId + '/' + channelId
-    }).then(function(result) {
-      var data = result.data
-
-      streamId = lodash.get(data, 'stream')
-
-      return result
-    })
-  }
-
-  // 停止 播放
-  function stopPlay() {
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/play/stop/' + deviceId + '/' + channelId
-    })
-  }
-
-  // 更好的 开始播放
-  function betterStartPlay(isForce) {
-    var startPlayRequest = null
-
-    if (!isForce && betterStartPlayPromise) return betterStartPlayPromise
-
-    if (isPlayback) startPlayRequest = startPlayback()
-    else startPlayRequest = startPlay()
-
-    betterStartPlayPromise = startPlayRequest.then(function(result) {
-      var data = result.data
-
-      streamId = lodash.get(data, 'stream')
-
-      return result
-    })
-
-    return betterStartPlayPromise
-  }
-
-  // 更好的 停止播放
-  function betterStopPlay(stream) {
-    var stopPlayRequest = Promise.resolve()
-
-    if (isPlayback) stopPlayRequest = stopPlayback(stream)
-    else if (stream) stopPlayRequest = stopPlay()
-
-    return stopPlayRequest
-  }
-
-  // 开始 回放
-  function startPlayback(stream) {
-    var promiseResolve = null
-    var promiseReject = null
-
-    var promise = new Promise(function(resolve, reject) {
-      promiseResolve = resolve
-      promiseReject = reject
-    })
-
-    stopPlayback(stream).finally(function() {
-      return request({
-        method: 'GET',
-        url: ZLM_WVP_API_URL + '/playback/start/' + deviceId + '/' + channelId,
-        params: { startTime: begintime, endTime: endtime }
-      })
-        .then(function(result) {
-          var data = result.data
-
-          streamId = lodash.get(data, 'stream')
-
-          return result
-        })
-        .then(promiseResolve)
-        .catch(promiseReject)
-    })
-
-    return promise
-  }
-
-  // 停止 回放
-  function stopPlayback(stream) {
-    stream = getStreamId(stream)
-
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
-    })
-  }
-
-  // 暂停 回放
-  function pausePlayback(stream) {
-    stream = getStreamId(stream)
-
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/playback/pause/' + stream
-    })
-  }
-
-  // 重启 回放
-  function resumePlayback(stream) {
-    stream = getStreamId(stream)
-
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/playback/resume/' + stream
-    })
-  }
-
-  // 倍速
-  function speed(speedRate, stream) {
-    stream = getStreamId(stream)
-
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/playback/speed/' + stream + '/' + speedRate
-    })
-  }
-
-  // 寻找
-  function seek(seekSecond, stream) {
-    stream = getStreamId(stream)
-
-    return request({
-      method: 'GET',
-      url: ZLM_WVP_API_URL + '/playback/seek/' + stream + '/' + seekSecond
-    })
-  }
-
-  // 获取 流 ID
-  function getStreamId(stream) {
-    stream = stream || streamId
-
-    if (!stream && deviceId && channelId) stream = deviceId + '_' + channelId
-
-    return stream
-  }
-
   function createPlayer(isForce) {
     var playerPromise = null
 
-    if (!isForce && createPlayerPromise) return createPlayerPromise
+    if (isForce) stopH5Stream()
+    else if (createPlayerPromise) return createPlayerPromise
 
     if (useWebRTC) playerPromise = createZLMRTCClient()
     else playerPromise = createJessibucaPlayer()
@@ -354,7 +215,7 @@ $(function() {
     createPlayerPromise = playerPromise.then(function(playerInstance) {
       window.playerInstance = playerInstance
 
-      $h5streamVideo.off('click').off('play').off('pause').off('ended').off('error')
+      $h5streamVideo.off('click').off('play').off('playing').off('pause').off('ended').off('error')
 
       $h5streamVideo
         .on('click', function(e) {
@@ -367,12 +228,11 @@ $(function() {
           console.log('h5streamVideo play', player)
           isPlaying = true
 
-          clearTimeout(timerId)
           dealPlayIcon()
 
-          if (!player) playH5Stream(false)
+          if (!player) playH5Stream(true)
 
-          if (!muted && (useWebRTC || hasAudio)) {
+          if (!muted && hasAudio) {
             $h5streamVideo.removeProp('muted')
             $gsH5streamControlMuted.triggerHandler('click', false)
           }
@@ -380,6 +240,14 @@ $(function() {
           if (!useWebRTC) return
 
           startFaceTrack(h5streamVideoDom)
+        })
+        .on('playing', function(e) {
+          console.log('h5streamVideo playing')
+
+          if (needPausePlay) {
+            needPausePlay = false
+            pauseH5Stream()
+          }
         })
         .on('pause', function(e) {
           console.log('h5streamVideo pause')
@@ -405,7 +273,7 @@ $(function() {
 
           isPlaying = false
 
-          // stopH5Stream()
+          stopH5Stream()
           stopFaceTrack()
         })
 
@@ -420,8 +288,6 @@ $(function() {
         playH5Stream()
       } else {
         $h5streamVideo.removeProp('autoplay')
-
-        // pauseH5Stream()
       }
 
       return playerInstance
@@ -442,6 +308,8 @@ $(function() {
 
       var url = lodash.get(data, 'rtc.url')
       url = url || lodash.get(data, 'rtcs.url')
+      url = url || lodash.get(data, 'rtc')
+      url = url || lodash.get(data, 'rtcs')
 
       var options = {
         debug: consolelog,
@@ -450,8 +318,8 @@ $(function() {
         recvOnly: true,
         simulcast: false,
         useCamera: false,
-        audioEnable: false,
-        videoEnable: false,
+        audioEnable: hasAudio,
+        videoEnable: true,
         usedatachannel: false,
         resolution: { w: 0, h: 0 }
       }
@@ -462,26 +330,33 @@ $(function() {
 
       player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
         console.log('WEBRTC_NOT_SUPPORT', arguments)
+        needPausePlay = false
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
         console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+        needPausePlay = false
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
         console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+        needPausePlay = false
       })
 
-      player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function() {
-        console.log('WEBRTC_ON_REMOTE_STREAMS', arguments)
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
+        console.log('WEBRTC_ON_REMOTE_STREAMS', e)
+
+        playH5Stream()
+        needPausePlay = needPausePlay && !autoplay
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_LOCAL_STREAM, function() {
         console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
       })
 
-      player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function() {
-        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', arguments)
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function(state) {
+        // new connecting connected disconnected failed
+        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
@@ -517,6 +392,8 @@ $(function() {
 
       var url = lodash.get(data, 'ws_flv.url')
       url = url || lodash.get(data, 'wss_flv.url')
+      url = url || lodash.get(data, 'ws_flv')
+      url = url || lodash.get(data, 'wss_flv')
 
       if (!player) return
 
@@ -601,8 +478,12 @@ $(function() {
 
     player.on('error', function(error) {
       console.log('error', error)
-      stopH5Stream()
-      playH5Stream()
+      needPausePlay = false
+
+      setTimeout(function() {
+        stopH5Stream()
+        playH5Stream()
+      }, 3000)
     })
 
     player.on('kBps', function(bps) {
@@ -625,23 +506,21 @@ $(function() {
 
     player.on('stats', function(e) {
       if (consolelog) console.log('stats', e)
-
-      if (needPausePlay) {
-        needPausePlay = false
-        pauseH5Stream()
-      }
     })
 
     player.on('timeout', function(error) {
       console.log('timeout', error)
+      needPausePlay = false
     })
 
     player.on('loadingTimeout', function() {
       // console.log('loadingTimeout')
+      needPausePlay = false
     })
 
     player.on('delayTimeout', function() {
       console.log('delayTimeout', arguments)
+      needPausePlay = false
     })
 
     player.on('fullscreen', function(isFullscreen) {
@@ -685,9 +564,11 @@ $(function() {
   }
 
   function playH5Stream(isForce) {
-    isForce = isForce || !player
+    if (isForce) stopH5Stream()
 
     dealPlayIcon()
+
+    isForce = isForce || !player
 
     var playerPromise = createPlayer(isForce)
 
@@ -707,9 +588,9 @@ $(function() {
         // TODO 播放异常
       }
 
-      if (!useWebRTC && player.isPlaying()) {
-        player.pause().then(function() {
-          player.play()
+      if (!useWebRTC && playerInstance.isPlaying()) {
+        playerInstance.pause().then(function() {
+          playerInstance.play()
         })
       }
 
@@ -847,12 +728,12 @@ $(function() {
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
-    if (hasH5streamPlayer) player.seek(deltaTime)
+    if (hasH5streamPlayer) seekApi(deltaTime)
     else {
       setTimeout(function(e) {
         if (!player) return
 
-        player.seek(deltaTime)
+        seekApi(deltaTime)
       }, 1000)
     }
 
@@ -866,7 +747,8 @@ $(function() {
 
     speed = +speed || 1
 
-    player.speed(speed)
+    // player.speed(speed)
+    speedApi(speed)
 
     return true
   }
@@ -998,4 +880,147 @@ $(function() {
       if (isValidDatetime) dealProgressBar(0)
     })
   }
+
+  // 获取 流 ID
+  function getStreamId(stream) {
+    stream = stream || streamId
+
+    if (!stream && deviceId && channelId) stream = deviceId + '_' + channelId
+
+    return stream
+  }
+
+  // 接口定义 start
+  // 开始 播放
+  function startPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/play/start/' + deviceId + '/' + channelId
+    }).then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+
+      return result
+    })
+  }
+
+  // 停止 播放
+  function stopPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId
+    })
+  }
+
+  // 更好的 开始播放
+  function betterStartPlay(isForce) {
+    var startPlayRequest = null
+
+    if (!isForce && betterStartPlayPromise) return betterStartPlayPromise
+
+    if (isPlayback) startPlayRequest = startPlaybackApi()
+    else startPlayRequest = startPlayApi()
+
+    betterStartPlayPromise = startPlayRequest.then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+
+      return result
+    })
+
+    return betterStartPlayPromise
+  }
+
+  // 更好的 停止播放
+  function betterStopPlay(stream) {
+    var stopPlayRequest = Promise.resolve()
+
+    if (isPlayback) stopPlayRequest = stopPlaybackApi(stream)
+    else if (stream) stopPlayRequest = stopPlayApi()
+
+    return stopPlayRequest
+  }
+
+  // 开始 回放
+  function startPlaybackApi(stream) {
+    var promiseResolve = null
+    var promiseReject = null
+
+    var promise = new Promise(function(resolve, reject) {
+      promiseResolve = resolve
+      promiseReject = reject
+    })
+
+    stopPlaybackApi(stream).finally(function() {
+      return request({
+        method: 'GET',
+        url: baseUrl + '/playback/start/' + deviceId + '/' + channelId,
+        params: { startTime: begintime, endTime: endtime }
+      })
+        .then(function(result) {
+          var data = result.data
+
+          streamId = lodash.get(data, 'stream')
+
+          return result
+        })
+        .then(promiseResolve)
+        .catch(promiseReject)
+    })
+
+    return promise
+  }
+
+  // 停止 回放
+  function stopPlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+    })
+  }
+
+  // 暂停 回放
+  function pausePlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/pause/' + stream
+    })
+  }
+
+  // 重启 回放
+  function resumePlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/resume/' + stream
+    })
+  }
+
+  // 倍速
+  function speedApi(speedRate, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate
+    })
+  }
+
+  // 寻找
+  function seekApi(seekSecond, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond
+    })
+  }
+  // 接口定义 end
 })
