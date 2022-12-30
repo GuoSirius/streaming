@@ -54,6 +54,8 @@ $(function() {
   var player = null
   var timerId = 0
   var needPausePlay = true
+  var needForcePausePlay = false
+  var playH5streamPromise = null
   var createPlayerPromise = null
   var betterStartPlayPromise = null
 
@@ -206,94 +208,121 @@ $(function() {
   function createPlayer(isForce) {
     var playerPromise = null
 
-    if (isForce) stopH5Stream()
+    if (isForce || !betterStartPlayPromise) stopH5Stream()
     else if (createPlayerPromise) return createPlayerPromise
 
     if (useWebRTC) playerPromise = createZLMRTCClient()
     else playerPromise = createJessibucaPlayer()
 
-    createPlayerPromise = playerPromise.then(function(playerInstance) {
-      window.playerInstance = playerInstance
+    var _createPlayerPromise = playerPromise
+      .then(function(playerInstance) {
+        window.playerInstance = playerInstance
+        createPlayerPromise = _createPlayerPromise
 
-      $h5streamVideo.off('click').off('play').off('playing').off('pause').off('ended').off('error')
+        $h5streamVideo.off('click').off('canplay').off('play').off('playing').off('timeupdate').off('pause').off('ended').off('error')
 
-      $h5streamVideo
-        .on('click', function(e) {
-          console.log('h5streamVideo click')
-          e.stopPropagation()
+        $h5streamVideo
+          .on('click', function(e) {
+            console.log('h5streamVideo click')
+            e.stopPropagation()
 
-          togglePlay()
-        })
-        .on('play', function(e) {
-          console.log('h5streamVideo play', player)
-          isPlaying = true
+            togglePlay()
+          })
+          .on('canplay', function(e) {
+            console.log('h5streamVideo canplay')
+          })
+          .on('play', function(e) {
+            console.log('h5streamVideo play', player)
+            isPlaying = true
 
-          dealPlayIcon()
+            dealPlayIcon()
 
-          if (!player) playH5Stream(true)
+            if (!player) playH5Stream(true)
 
-          if (!muted && hasAudio) {
-            $h5streamVideo.removeProp('muted')
-            $gsH5streamControlMuted.triggerHandler('click', false)
-          }
+            if (!muted && hasAudio) {
+              $h5streamVideo.removeProp('muted')
+              $gsH5streamControlMuted.triggerHandler('click', false)
+            }
 
-          if (!useWebRTC) return
+            if (!useWebRTC) return
 
-          startFaceTrack(h5streamVideoDom)
-        })
-        .on('playing', function(e) {
-          console.log('h5streamVideo playing')
+            if (player) startFaceTrack(h5streamVideoDom)
+          })
+          .on('playing', function(e) {
+            console.log('h5streamVideo playing')
 
-          if (needPausePlay) {
-            needPausePlay = false
+            if (needPausePlay || needForcePausePlay) {
+              needPausePlay = false
+              needForcePausePlay = false
+
+              pauseH5Stream()
+            }
+          })
+          .on('timeupdate', function(e) {
+            // console.log('h5streamVideo timeupdate')
+          })
+          .on('pause', function(e) {
+            console.log('h5streamVideo pause')
+            isPlaying = hasHiddenTab
+
             pauseH5Stream()
-          }
-        })
-        .on('pause', function(e) {
-          console.log('h5streamVideo pause')
-          isPlaying = hasHiddenTab
+            stopFaceTrack()
+          })
+          .on('ended', function(e) {
+            console.log('h5streamVideo ended')
 
-          pauseH5Stream()
-          stopFaceTrack()
-        })
-        .on('ended', function(e) {
-          console.log('h5streamVideo ended')
+            if (!useWebRTC) return
 
-          if (!useWebRTC) return
+            isPlaying = false
 
-          isPlaying = false
+            stopH5Stream()
+            stopFaceTrack()
+          })
+          .on('error', function(e) {
+            console.log('h5streamVideo error')
 
-          stopH5Stream()
-          stopFaceTrack()
-        })
-        .on('error', function(e) {
-          console.log('h5streamVideo error')
+            if (!useWebRTC) return
 
-          if (!useWebRTC) return
+            isPlaying = false
 
-          isPlaying = false
+            stopH5Stream()
+            stopFaceTrack()
+          })
 
-          stopH5Stream()
-          stopFaceTrack()
-        })
+        $h5streamVideo.prop('muted', 'muted')
 
-      $h5streamVideo.prop('muted', 'muted')
+        if (controls) $h5streamVideo.prop('controls', 'controls')
+        else $h5streamVideo.removeProp('controls')
 
-      if (controls) $h5streamVideo.prop('controls', 'controls')
-      else $h5streamVideo.removeProp('controls')
+        if (autoplay) {
+          $h5streamVideo.prop('autoplay', 'autoplay')
 
-      if (autoplay) {
-        $h5streamVideo.prop('autoplay', 'autoplay')
+          playH5Stream()
+        } else {
+          $h5streamVideo.removeProp('autoplay')
+        }
 
-        playH5Stream()
-      } else {
-        $h5streamVideo.removeProp('autoplay')
-      }
+        return playerInstance
+      })
+      .catch(function(error) {
+        createPlayerPromise = null
 
-      return playerInstance
-    })
+        return Promise.reject(error)
+      })
+
+    createPlayerPromise = _createPlayerPromise
 
     return createPlayerPromise
+  }
+
+  function recreatePlayer(needImmediateStop) {
+    if (needImmediateStop) stopH5Stream()
+
+    setTimeout(function() {
+      if (!needImmediateStop) stopH5Stream()
+
+      playH5Stream()
+    }, 3000)
   }
 
   function createZLMRTCClient() {
@@ -344,7 +373,7 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
-        console.log('WEBRTC_ON_REMOTE_STREAMS', e)
+        // console.log('WEBRTC_ON_REMOTE_STREAMS', e)
 
         playH5Stream()
         needPausePlay = needPausePlay && !autoplay
@@ -355,8 +384,11 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function(state) {
-        // new connecting connected disconnected failed
-        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
+        // new connecting connected completed closed disconnected failed
+        // console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
+        const stopLists = ['completed', 'closed', 'disconnected', 'failed']
+
+        if (~stopLists.indexOf(state)) stopH5Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
@@ -430,11 +462,11 @@ $(function() {
       isFullResize: false,
       forceNoOffscreen: true,
       wcsUseVideoRender: true,
-      timeout: 60,
-      loadingTimeout: 30,
+      timeout: 10,
+      loadingTimeout: 10,
       loadingTimeoutReplay: true,
       loadingTimeoutReplayTimes: 3,
-      heartTimeout: 30,
+      heartTimeout: 10,
       heartTimeoutReplay: true,
       heartTimeoutReplayTimes: 3,
       hiddenAutoPause: needCheckVisibilityChange,
@@ -480,10 +512,7 @@ $(function() {
       console.log('error', error)
       needPausePlay = false
 
-      setTimeout(function() {
-        stopH5Stream()
-        playH5Stream()
-      }, 3000)
+      if (!needForcePausePlay) recreatePlayer()
     })
 
     player.on('kBps', function(bps) {
@@ -511,6 +540,9 @@ $(function() {
     player.on('timeout', function(error) {
       console.log('timeout', error)
       needPausePlay = false
+      needForcePausePlay = true
+
+      recreatePlayer(true)
     })
 
     player.on('loadingTimeout', function() {
@@ -519,7 +551,7 @@ $(function() {
     })
 
     player.on('delayTimeout', function() {
-      console.log('delayTimeout', arguments)
+      // console.log('delayTimeout')
       needPausePlay = false
     })
 
@@ -564,6 +596,11 @@ $(function() {
   }
 
   function playH5Stream(isForce) {
+    console.log('playH5Stream============================', betterStartPlayPromise)
+    if (playH5streamPromise) return playH5streamPromise
+
+    isForce = isForce || !betterStartPlayPromise
+
     if (isForce) stopH5Stream()
 
     dealPlayIcon()
@@ -572,30 +609,39 @@ $(function() {
 
     var playerPromise = createPlayer(isForce)
 
-    return playerPromise.then(function(playerInstance) {
-      $h5streamVideo.prop('muted', 'muted')
+    playH5streamPromise = playerPromise
+      .then(function(playerInstance) {
+        $h5streamVideo.prop('muted', 'muted')
 
-      if (isPlayback) {
-        if (isValidDatetime) {
-          updateSpeed()
-          updateTransitionDuration()
+        if (isPlayback) {
+          if (!isForce) resumePlaybackApi()
+
+          if (isValidDatetime) {
+            updateSpeed()
+            updateTransitionDuration()
+          }
         }
-      }
 
-      try {
-        h5streamVideoDom.play()
-      } catch(error) {
-        // TODO 播放异常
-      }
+        try {
+          h5streamVideoDom.play()
+        } catch(error) {
+          // TODO 播放异常
+        }
 
-      if (!useWebRTC && playerInstance.isPlaying()) {
-        playerInstance.pause().then(function() {
-          playerInstance.play()
-        })
-      }
+        if (!useWebRTC && playerInstance.isPlaying()) {
+          playerInstance.pause().then(function() {
+            playerInstance.play()
+          })
+        }
 
-      return playerInstance
-    })
+        return playerInstance
+      })
+      .finally(function() {
+        playH5streamPromise = null
+        console.log('playH5Stream============================OK', isForce)
+      })
+
+    return playH5streamPromise
   }
 
   function pauseH5Stream(needStop) {
@@ -608,6 +654,11 @@ $(function() {
     }
 
     if (isPlayback) {
+      if (streamId) {
+        if (needStop) stopPlaybackApi()
+        else pausePlaybackApi()
+      }
+
       if (isValidDatetime) updateTransitionDuration(0)
     }
 
@@ -678,7 +729,7 @@ $(function() {
     $document.one('mouseup', mouseUpHandler)
   }
 
-  function mouseMoveHandler(e, needUpdateSeek) {
+  function mouseMoveHandler(e, needUpdateSeek, needPlay) {
     if (!isMouseDown && !needUpdateSeek) return
 
     var width = $gsH5streamActionProgressBar.width()
@@ -698,7 +749,7 @@ $(function() {
 
     deltaTime = Math.floor(deltaTime)
 
-    if (needUpdateSeek) updateSeek(deltaTime)
+    if (needUpdateSeek) updateSeek(deltaTime, needPlay)
 
     dealProgressBar(deltaTime)
   }
@@ -706,7 +757,7 @@ $(function() {
   function mouseUpHandler(e) {
     isMouseDown = false
 
-    mouseMoveHandler(e, true)
+    mouseMoveHandler(e, true, true)
 
     $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
     $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
@@ -714,7 +765,7 @@ $(function() {
     $document.off('mouseup', mouseUpHandler)
   }
 
-  function updateSeek(deltaTime) {
+  function updateSeek(deltaTime, needPlay) {
     if (!isValidDatetime) return false
 
     deltaTime = +deltaTime
@@ -728,14 +779,14 @@ $(function() {
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
-    if (hasH5streamPlayer) seekApi(deltaTime)
-    else {
+    if (needPlay) {
       setTimeout(function(e) {
         if (!player) return
 
         seekApi(deltaTime)
-      }, 1000)
-    }
+        playH5Stream()
+      }, 300)
+    } else seekApi(deltaTime)
 
     return true
   }
@@ -747,7 +798,6 @@ $(function() {
 
     speed = +speed || 1
 
-    // player.speed(speed)
     speedApi(speed)
 
     return true
@@ -890,6 +940,12 @@ $(function() {
     return stream
   }
 
+  // 重置 播放刘
+  function resetPlayStream() {
+    streamId = ''
+    betterStartPlayPromise = null
+  }
+
   // 接口定义 start
   // 开始 播放
   function startPlayApi() {
@@ -900,6 +956,7 @@ $(function() {
       var data = result.data
 
       streamId = lodash.get(data, 'stream')
+      console.log('======startPlayApi======')
 
       return result
     })
@@ -910,6 +967,11 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/play/stop/' + deviceId + '/' + channelId
+    }).then(function(result) {
+      console.log('======stopPlayApi======')
+      resetPlayStream()
+
+      return result
     })
   }
 
@@ -922,23 +984,42 @@ $(function() {
     if (isPlayback) startPlayRequest = startPlaybackApi()
     else startPlayRequest = startPlayApi()
 
-    betterStartPlayPromise = startPlayRequest.then(function(result) {
-      var data = result.data
+    var _betterStartPlayPromise = startPlayRequest
+      .then(function(result) {
+        var data = result.data
 
-      streamId = lodash.get(data, 'stream')
+        streamId = lodash.get(data, 'stream')
+        betterStartPlayPromise = _betterStartPlayPromise
+        console.log('======betterStartPlay======')
 
-      return result
-    })
+        return result
+      })
+      .catch(function(error) {
+        resetPlayStream()
 
-    return betterStartPlayPromise
+        return Promise.reject(error)
+      })
+
+    betterStartPlayPromise = _betterStartPlayPromise
+
+    return _betterStartPlayPromise
   }
 
   // 更好的 停止播放
   function betterStopPlay(stream) {
-    var stopPlayRequest = Promise.resolve()
+    var stopPlayRequest = null
 
     if (isPlayback) stopPlayRequest = stopPlaybackApi(stream)
     else if (stream) stopPlayRequest = stopPlayApi()
+
+    if (stopPlayRequest) {
+      stopPlayRequest.then(function(result) {
+        console.log('======betterStopPlay======')
+        resetPlayStream()
+
+        return result
+      })
+    } else stopPlayRequest = Promise.resolve()
 
     return stopPlayRequest
   }
@@ -963,6 +1044,7 @@ $(function() {
           var data = result.data
 
           streamId = lodash.get(data, 'stream')
+          console.log('======startPlaybackApi======')
 
           return result
         })
@@ -977,9 +1059,16 @@ $(function() {
   function stopPlaybackApi(stream) {
     stream = getStreamId(stream)
 
+    streamId = ''
+
     return request({
       method: 'GET',
       url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+    }).then(function(result) {
+      console.log('======stopPlaybackApi======')
+      resetPlayStream()
+
+      return result
     })
   }
 
