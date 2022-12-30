@@ -12,6 +12,8 @@ $(function() {
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var formatDuration = DSW_CONSTANT.formatDuration
+
   var PERFORMANCE_MAP = {
     0: '表示卡顿',
     1: '表示流畅',
@@ -41,8 +43,7 @@ $(function() {
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
-  var deltaDatetimeFormat = deltaDatetime < 60 * 60 ? 'mm:ss' : 'HH:mm:ss'
-  var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
+  var totalDuration = formatDuration(deltaDatetime, 'second')
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
@@ -870,7 +871,7 @@ $(function() {
   function updateProgressTime(deltaTime) {
     deltaTime = +deltaTime || 0
 
-    deltaTime = dayjs.duration(deltaTime, 'second').format(deltaDatetimeFormat)
+    deltaTime = formatDuration(deltaTime, 'second')
 
     $gsH5streamActionElapsedDuration.text(deltaTime)
   }

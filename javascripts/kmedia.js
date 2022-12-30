@@ -10,6 +10,8 @@ $(function() {
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var formatDuration = DSW_CONSTANT.formatDuration
+
   var queryString = parse(location.search.slice(1))
 
   var src = queryString.src
@@ -40,8 +42,7 @@ $(function() {
   endDatetime = dayjs(endDatetime) // 2022-08-25 16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
-  var deltaDatetimeFormat = deltaDatetime < 60 * 60 ? 'mm:ss' : 'HH:mm:ss'
-  var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
+  var totalDuration = formatDuration(deltaDatetime, 'second')
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var startTime = isValidDatetime ? startDatetime.format() : ''

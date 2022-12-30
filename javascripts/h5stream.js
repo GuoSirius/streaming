@@ -10,6 +10,8 @@ $(function() {
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var formatDuration = DSW_CONSTANT.formatDuration
+
   var queryString = parse(location.search.slice(1))
 
   var protocol = queryString.protocol || location.protocol
@@ -47,8 +49,7 @@ $(function() {
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
-  var deltaDatetimeFormat = deltaDatetime < 60 * 60 ? 'mm:ss' : 'HH:mm:ss'
-  var totalDuration = dayjs.duration(deltaDatetime, 'second').format(deltaDatetimeFormat)
+  var totalDuration = formatDuration(deltaDatetime, 'second')
 
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
@@ -512,7 +513,7 @@ $(function() {
   function updateProgressTime(deltaTime) {
     deltaTime = +deltaTime || 0
 
-    deltaTime = dayjs.duration(deltaTime, 'second').format(deltaDatetimeFormat)
+    deltaTime = formatDuration(deltaTime, 'second')
 
     $gsH5streamActionElapsedDuration.text(deltaTime)
   }

@@ -1,4 +1,6 @@
 $(function() {
+  var dayjs = typeof Vendors !== 'undefined' ? Vendors.dayjs : null
+
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
     ZLM_WVP_API_URL: 'http://10.74.4.9:18080/api',
@@ -13,7 +15,26 @@ $(function() {
     h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
     ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
     TRUTH_REGEXP: /^\s*(?:on|true|1)\s*$/i,
-    FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i
+    FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i,
+    formatDuration: function(deltaDatetime, unit) {
+      var duration = dayjs.duration(deltaDatetime, 'second')
+
+      var hour = duration.get('hour')
+      var day = duration.get('day')
+      var month = duration.get('month')
+
+      var hours = hour + 24 * day + 24 * 30 * month || ''
+
+      if (hours) {
+        if (hours < 10) hours = '0' + hours
+
+        hours += ':'
+      }
+
+      var durationString = hours + duration.format('mm:ss')
+
+      return durationString
+    }
   }
 
   window.DSW_CONSTANT = DSW_CONSTANT
