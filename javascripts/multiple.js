@@ -48,6 +48,7 @@ $(function() {
   }
 
   function createStreamBox() {
+    $streamBox.children('.' + STREAM_ITEM_SELECTOR).remove()
     $streamBox.empty()
 
     $streamLayout
