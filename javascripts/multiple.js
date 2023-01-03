@@ -1,6 +1,7 @@
 $(function() {
   var stringify = Vendors.Qs.stringify
   var parse = Vendors.Qs.parse
+  var stringify = Vendors.Qs.stringify
   var lodash = Vendors.lodash
   var dayjs = Vendors.dayjs
 
@@ -11,13 +12,14 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
+  var otherQueryString = lodash.omit(queryString, ['playerUrl', 'channelId', 'layout'])
+
   var playerUrl = queryString.playerUrl || 'zlm-wvp.html'
+  var channelId = queryString.channelId || '34020000001320000002'
   var layout = queryString.layout || '3×3'
 
   layout = layout.replace(/\*+/g, '×').replace(/\s+/g, '')
   layout = /^\d+(?:×|\+)\d+$/.test(layout) ? layout : (/^\d+$/.test(layout) ? layout + '×' + layout : '3×3')
-
-  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var STREAM_ITEM_SELECTOR = 'stream-item'
   var STREAM_LAYOUT_IMAGE_SELECTOR = 'img.stream-layout-image'
@@ -70,6 +72,10 @@ $(function() {
     var $streamIframe = null
 
     var realPlayerUrl = playerUrl
+    var hasQueryString = !!~playerUrl.indexOf('?')
+
+    var separator = hasQueryString ? '&' : '?'
+    var parameter = stringify(otherQueryString)
 
     if (~layout.indexOf('×')) {
       for (row = 0; row < rowCount; row++) {
@@ -80,7 +86,7 @@ $(function() {
           if (~playerUrl.indexOf('zlm-wvp.html')) {
             count = String(count)
 
-            realPlayerUrl = playerUrl + '?channelId=34020000001320000000'.slice(0, 0 - count.length) + count
+            realPlayerUrl = playerUrl + separator + 'channelId=' +  channelId.slice(0, 0 - count.length) + count + '&' + parameter
           }
 
           $streamItem = $('<div></div>')
