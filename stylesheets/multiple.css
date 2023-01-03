@@ -38,9 +38,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;/*   transform: translateY(100%); */
-
-  /*   opacity: 0; */
+  bottom: 0;
+  transform: translateY(100%);
+  opacity: 0;
   color: #FFF;
   background-color: rgba(186, 248, 231, 0.30);
   transition-property: opacity, transform;
