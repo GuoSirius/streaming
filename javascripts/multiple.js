@@ -76,6 +76,7 @@ $(function() {
 
     var separator = hasQueryString ? '&' : '?'
     var parameter = stringify(otherQueryString)
+    parameter = parameter ? '&' + parameter : parameter
 
     if (~layout.indexOf('×')) {
       for (row = 0; row < rowCount; row++) {
@@ -86,7 +87,7 @@ $(function() {
           if (~playerUrl.indexOf('zlm-wvp.html')) {
             count = String(count)
 
-            realPlayerUrl = playerUrl + separator + 'channelId=' +  channelId.slice(0, 0 - count.length) + count + '&' + parameter
+            realPlayerUrl = playerUrl + separator + 'channelId=' +  channelId.slice(0, 0 - count.length) + count + parameter
           }
 
           $streamItem = $('<div></div>')

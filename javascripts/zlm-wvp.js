@@ -661,7 +661,7 @@ $(function() {
       }
 
       if (isValidDatetime) updateTransitionDuration(0)
-    }
+    } else if (needStop) resetPlayStream()
 
     if (!player) return
 
