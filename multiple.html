@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>多路视频流</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/font-awesome.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/multiple.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <div id="streamBox" class="stream-box"></div>
+
+      <div id="streamControl" class="stream-control">
+        <div class="stream-control-left"></div>
+
+        <div class="stream-control-right"></div>
+
+        <div class="stream-control-center">
+          <div id="streamLayout" class="stream-layout">
+            <img src="h5splayer/images/1×1.png" alt="1×1" data-layout="1×1" data-count="1" class="stream-layout-image" />
+            <img src="h5splayer/images/2×2.png" alt="2×2" data-layout="2×2" data-count="4" class="stream-layout-image" />
+            <img src="h5splayer/images/3×3.png" alt="3×3" data-layout="3×3" data-count="9" class="stream-layout-image" />
+            <img src="h5splayer/images/4×4.png" alt="4×4" data-layout="4×4" data-count="16" class="stream-layout-image" />
+            <img src="h5splayer/images/5×5.png" alt="5×5" data-layout="5×5" data-count="25" class="stream-layout-image" />
+            <img src="h5splayer/images/1+5.png" alt="1+5" data-layout="1+5" data-count="6" class="stream-layout-image" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="vendors/jquery.min.js"></script>
+
+    <script src="owner/vendors.bundle.js"></script>
+    <script src="owner/element-resize-observer.bundle.js"></script>
+
+    <script src="javascripts/constant.js"></script>
+    <script src="javascripts/request.js"></script>
+
+    <script src="javascripts/multiple.js"></script>
+  </body>
+</html>
