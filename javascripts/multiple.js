@@ -80,7 +80,7 @@ $(function() {
     if (~layout.indexOf('×')) {
       for (row = 0; row < rowCount; row++) {
         for (column = 0; column < columnCount; column++) {
-          index = row * rowCount + column
+          index = row * columnCount + column
           count = index + 1
 
           if (~playerUrl.indexOf('zlm-wvp.html')) {
