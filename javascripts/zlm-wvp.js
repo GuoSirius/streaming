@@ -231,6 +231,8 @@ $(function() {
           })
           .on('canplay', function(e) {
            // console.log('h5streamVideo canplay')
+
+           if (isPlayback) updateSpeed()
           })
           .on('play', function(e) {
            // console.log('h5streamVideo play', player)
@@ -261,6 +263,8 @@ $(function() {
           })
           .on('timeupdate', function(e) {
             console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+
+            if (!isPlayback) return
 
             var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom)
             dealProgressBar(elapsedTotalDuration)

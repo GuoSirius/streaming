@@ -29,6 +29,9 @@ $(function() {
   var elapsedNormalDuration = 0
   var elapsedDraggedDuration = 0
 
+  var previousCurrentTime = 0
+  var previousTotalDuration = 0
+
   // 开始 计时
   function startTiming() {}
 
@@ -40,14 +43,25 @@ $(function() {
 
   // 获取 已消逝的 时长
   function getElapsedDuration() {
-    return { elapsedTotalDuration, elapsedNormalDuration, elapsedDraggedDuration }
+    return {
+      elapsedTotalDuration: elapsedTotalDuration,
+      elapsedNormalDuration: elapsedNormalDuration,
+      elapsedDraggedDuration: elapsedDraggedDuration,
+      previousCurrentTime: previousCurrentTime,
+      previousTotalDuration: previousTotalDuration
+    }
   }
 
   // 重置 已消逝的 时长
-  function resetElapsedDuration() {
+  function resetElapsedDuration(video) {
     elapsedTotalDuration = 0
     elapsedNormalDuration = 0
     elapsedDraggedDuration = 0
+
+    previousCurrentTime = 0
+    previousTotalDuration = 0
+
+    updateElapsedNormalDuration(video)
   }
 
   // 更新 已消逝的 时长
