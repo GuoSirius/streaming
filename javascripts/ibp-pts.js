@@ -1,0 +1,113 @@
+$(function() {
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var formatDuration = DSW_CONSTANT.formatDuration
+
+  var queryString = parse(location.search.slice(1))
+
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
+
+  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var totalDuration = formatDuration(deltaDatetime, 'second')
+
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+
+  var elapsedTotalDuration = 0
+  var elapsedNormalDuration = 0
+  var elapsedDraggedDuration = 0
+
+  // 开始 计时
+  function startTiming() {}
+
+  // 暂停 计时
+  function pauseTiming() {}
+
+  // 停止 计时
+  function stopTiming() {}
+
+  // 获取 已消逝的 时长
+  function getElapsedDuration() {
+    return { elapsedTotalDuration, elapsedNormalDuration, elapsedDraggedDuration }
+  }
+
+  // 重置 已消逝的 时长
+  function resetElapsedDuration() {
+    elapsedTotalDuration = 0
+    elapsedNormalDuration = 0
+    elapsedDraggedDuration = 0
+  }
+
+  // 更新 已消逝的 时长
+  function updateElapsedDuration(video, elapsedVideoDuration) {
+    var elapsedDuration = updateElapsedTotalDuration(elapsedVideoDuration, video)
+
+    updateElapsedDraggedDuration(video)
+
+    return elapsedDuration
+  }
+
+  // 更新 已消逝的 总播放时长
+  function updateElapsedTotalDuration(elapsedVideoDuration, video) {
+    var $elapsedVideoDuration = $(elapsedVideoDuration)
+
+    var isVideo = $elapsedVideoDuration.is('video')
+
+    var currentTime = 0
+
+    if (isVideo) {
+      currentTime = +$elapsedVideoDuration.prop('currentTime') || 0
+      elapsedTotalDuration = elapsedDraggedDuration + currentTime
+
+      updateElapsedNormalDuration(elapsedVideoDuration)
+    } else {
+      elapsedTotalDuration = +elapsedVideoDuration || elapsedTotalDuration
+      updateElapsedDraggedDuration(video)
+    }
+
+    return elapsedTotalDuration
+  }
+
+  // 更新 已消逝的 正常播放时长
+  function updateElapsedNormalDuration(video, needUpdate) {
+    var $video = $(video)
+
+    if (!$video.is('video')) return false
+
+    if (needUpdate === false) return null
+
+    var currentTime = +$video.prop('currentTime') || 0
+
+    elapsedNormalDuration = currentTime
+
+    return true
+  }
+
+  // 更新 已消逝的 拖动时长
+  function updateElapsedDraggedDuration(video) {
+    updateElapsedNormalDuration(video)
+
+    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration
+
+    return elapsedDraggedDuration
+  }
+
+  window.getElapsedDuration = getElapsedDuration
+  window.resetElapsedDuration = resetElapsedDuration
+  window.updateElapsedDuration = updateElapsedDuration
+  window.updateElapsedTotalDuration = updateElapsedTotalDuration
+  window.updateElapsedNormalDuration = updateElapsedNormalDuration
+  window.updateElapsedDraggedDuration = updateElapsedDraggedDuration
+})

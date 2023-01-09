@@ -260,7 +260,10 @@ $(function() {
             }
           })
           .on('timeupdate', function(e) {
-            // console.log('h5streamVideo timeupdate')
+            console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+
+            var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom)
+            dealProgressBar(elapsedTotalDuration)
           })
           .on('pause', function(e) {
            // console.log('h5streamVideo pause')
@@ -673,6 +676,7 @@ $(function() {
     else player.destroy()
 
     player = null
+    resetElapsedDuration()
   }
 
   function stopH5Stream() {
@@ -780,6 +784,9 @@ $(function() {
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
+    // 20230109 新增进度条处理
+    dealElapsedDuration(deltaTime)
+
     if (needPlay) {
       setTimeout(function(e) {
         if (!player) return
@@ -823,6 +830,12 @@ $(function() {
     if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
     else if (type === 'H5S_EVENT_PB_END') dealProgress(strTime)
     else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
+  }
+
+  function dealElapsedDuration(elapsedDuration) {
+    var deltaTime = updateElapsedDuration(h5streamVideoDom, elapsedDuration)
+
+    dealProgressBar(deltaTime)
   }
 
   function dealProgress(currentDatetime) {
