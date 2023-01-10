@@ -241,6 +241,7 @@ $(function() {
             dealPlayIcon()
 
             if (!player) playH5Stream(true)
+            else if (isPlayback) resumePlaybackApi()
 
             if (!muted && hasAudio) {
               $h5streamVideo.removeProp('muted')
