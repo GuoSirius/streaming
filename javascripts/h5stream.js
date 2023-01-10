@@ -298,7 +298,7 @@ $(function() {
   function pauseH5Stream(needStop) {
     clearTimeout(timerId)
 
-    dealPauseIcon()
+    dealPauseIcon(void 0, needStop)
 
     try {
       h5streamVideoDom.pause()
@@ -327,14 +327,20 @@ $(function() {
   function dealPlayIcon() {
     $h5streamVideoPaused.fadeOut()
 
-    $gsH5streamActionPlayPauseIcon.removeClass('fa-play').addClass('fa-pause')
+    $gsH5streamActionPlayPauseIcon
+      .removeClass('fa-rotate-left')
+      .removeClass('fa-play')
+      .addClass('fa-pause')
   }
 
-  function dealPauseIcon(needShow) {
+  function dealPauseIcon(needShow, needStop) {
     if (needShow) $h5streamVideoPaused.show()
     else $h5streamVideoPaused.fadeIn()
 
-    $gsH5streamActionPlayPauseIcon.removeClass('fa-pause').addClass('fa-play')
+    $gsH5streamActionPlayPauseIcon.removeClass('fa-pause')
+
+    if (needStop) $gsH5streamActionPlayPauseIcon.addClass('fa-rotate-left')
+    else $gsH5streamActionPlayPauseIcon.addClass('fa-play')
   }
 
   function fullscreenHandler() {

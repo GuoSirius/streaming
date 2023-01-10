@@ -4,6 +4,7 @@
 }
 
 #app .h5stream-video {
+  background-color: black;
 }
 
 #app .h5stream-video-paused {
