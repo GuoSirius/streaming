@@ -771,9 +771,10 @@ $(function() {
 
     deltaTime = Math.floor(deltaTime)
 
-    if (needUpdateSeek) updateSeek(deltaTime, needPlay)
-
     dealProgressBar(deltaTime)
+    updateElapsedDuration(h5streamVideoDom, deltaTime)
+
+    if (needUpdateSeek) updateSeek(deltaTime, needPlay)
   }
 
   function mouseUpHandler(e) {
@@ -800,9 +801,6 @@ $(function() {
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
-
-    // 20230109 新增进度条处理
-    dealElapsedDuration(deltaTime)
 
     if (needPlay) {
       setTimeout(function(e) {
@@ -847,12 +845,6 @@ $(function() {
     if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
     else if (type === 'H5S_EVENT_PB_END') dealProgress(strTime)
     else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
-  }
-
-  function dealElapsedDuration(elapsedDuration) {
-    var deltaTime = updateElapsedDuration(h5streamVideoDom, elapsedDuration)
-
-    dealProgressBar(deltaTime)
   }
 
   function dealProgress(currentDatetime) {

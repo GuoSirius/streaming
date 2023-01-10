@@ -398,9 +398,9 @@ $(function() {
 
     deltaTime = Math.floor(deltaTime)
 
-    if (needUpdateSeek) updateSeek(deltaTime)
-
     dealProgressBar(deltaTime)
+
+    if (needUpdateSeek) updateSeek(deltaTime)
   }
 
   function mouseUpHandler(e) {
