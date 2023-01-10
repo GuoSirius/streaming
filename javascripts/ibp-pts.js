@@ -29,6 +29,9 @@ $(function() {
   var elapsedNormalDuration = 0
   var elapsedDraggedDuration = 0
 
+  var pausedCurrentTime = 0
+  var elapsedPausedDuration = 0
+
   var previousCurrentTime = 0
   var previousTotalDuration = 0
 
@@ -47,6 +50,8 @@ $(function() {
       elapsedTotalDuration: elapsedTotalDuration,
       elapsedNormalDuration: elapsedNormalDuration,
       elapsedDraggedDuration: elapsedDraggedDuration,
+      pausedCurrentTime: pausedCurrentTime,
+      elapsedPausedDuration: elapsedPausedDuration,
       previousCurrentTime: previousCurrentTime,
       previousTotalDuration: previousTotalDuration
     }
@@ -57,6 +62,9 @@ $(function() {
     elapsedTotalDuration = 0
     elapsedNormalDuration = 0
     elapsedDraggedDuration = 0
+
+    pausedCurrentTime = 0
+    elapsedPausedDuration = 0
 
     previousCurrentTime = 0
     previousTotalDuration = 0
@@ -82,8 +90,10 @@ $(function() {
     var currentTime = 0
 
     if (isVideo) {
+      updateElapsedPausedDuration(elapsedVideoDuration)
+
       currentTime = +$elapsedVideoDuration.prop('currentTime') || 0
-      elapsedTotalDuration = elapsedDraggedDuration + currentTime
+      elapsedTotalDuration = elapsedDraggedDuration + currentTime - elapsedPausedDuration
 
       updateElapsedNormalDuration(elapsedVideoDuration)
     } else {
@@ -109,11 +119,35 @@ $(function() {
     return true
   }
 
+  // 更新 已消逝的 暂停时长
+  function updateElapsedPausedDuration(video, needUpdate) {
+    var $video = $(video)
+
+    if (!$video.is('video')) return false
+
+    if (needUpdate === false) {
+      pausedCurrentTime = +$video.prop('currentTime') || 0
+
+      return null
+    }
+
+    if (!pausedCurrentTime) return null
+
+    var currentTime = +$video.prop('currentTime') || 0
+
+    elapsedPausedDuration = elapsedPausedDuration + currentTime - pausedCurrentTime
+
+    pausedCurrentTime = 0
+    elapsedPausedDuration = Math.max(0, elapsedPausedDuration)
+
+    return true
+  }
+
   // 更新 已消逝的 拖动时长
   function updateElapsedDraggedDuration(video) {
     updateElapsedNormalDuration(video)
 
-    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration
+    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration + elapsedPausedDuration
 
     return elapsedDraggedDuration
   }
@@ -123,5 +157,6 @@ $(function() {
   window.updateElapsedDuration = updateElapsedDuration
   window.updateElapsedTotalDuration = updateElapsedTotalDuration
   window.updateElapsedNormalDuration = updateElapsedNormalDuration
+  window.updateElapsedPausedDuration = updateElapsedPausedDuration
   window.updateElapsedDraggedDuration = updateElapsedDraggedDuration
 })
