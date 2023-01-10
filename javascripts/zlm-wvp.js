@@ -7,7 +7,8 @@ $(function() {
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
-  var ZLM_WVP_API_URL = DSW_CONSTANT.ZLM_WVP_API_URL
+  var ZLM_WVP_BASE_URL = DSW_CONSTANT.ZLM_WVP_BASE_URL
+  var ZLM_WVP_API_PREFIX = DSW_CONSTANT.ZLM_WVP_API_PREFIX
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
@@ -22,7 +23,16 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var baseUrl = queryString.baseUrl || ZLM_WVP_API_URL
+  var baseUrl = queryString.baseUrl || ZLM_WVP_BASE_URL
+  var apiPrefix = queryString.apiPrefix
+
+  if (apiPrefix == null) apiPrefix = ZLM_WVP_API_PREFIX
+  if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
+
+  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = baseUrl + '/' + apiPrefix
+  baseUrl = lodash.trim(baseUrl, '/ ')
+
   var deviceId = queryString.deviceId || '' || '34020000001110000001'
   var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
   var streamId = queryString.streamId
