@@ -1096,6 +1096,8 @@ $(function() {
           streamId = lodash.get(data, 'stream')
           // console.log('======startPlaybackApi======')
 
+          updateSpeed(void 0, streamId)
+
           return result
         })
         .then(promiseResolve)
