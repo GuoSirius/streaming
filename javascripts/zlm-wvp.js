@@ -227,6 +227,8 @@ $(function() {
 
     var _createPlayerPromise = playerPromise
       .then(function(playerInstance) {
+        window.seekApi = seekApi
+        window.updateSpeed = updateSpeed
         window.playerInstance = playerInstance
         createPlayerPromise = _createPlayerPromise
 
@@ -839,14 +841,14 @@ $(function() {
     return true
   }
 
-  function updateSpeed(speed) {
+  function updateSpeed(speed, stream) {
     if (!player || !isValidDatetime) return false
 
     if (speed == null) speed = $gsH5streamSelectSpeed.val()
 
     speed = +speed || 1
 
-    speedApi(speed)
+    speedApi(speed, stream)
 
     return true
   }
@@ -1137,6 +1139,10 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/playback/resume/' + stream
+    }).then(function(result) {
+      updateSpeed(void 0, stream)
+
+      return result
     })
   }
 
