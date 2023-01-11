@@ -170,6 +170,7 @@ $(function() {
       $h5streamVideoBox.on('click', function(e) {
         // console.log('h5streamVideoBox click')
         e.stopPropagation()
+        e.preventDefault()
 
         togglePlay()
       })
@@ -240,6 +241,7 @@ $(function() {
           .on('click', function(e) {
             // console.log('h5streamVideo click')
             e.stopPropagation()
+            e.preventDefault()
 
             togglePlay()
           })

@@ -201,6 +201,9 @@ $(function() {
       .on('click', function(e) {
         var paused = h5streamVideoDom.paused
 
+        e.stopPropagation()
+        e.preventDefault()
+
         if (paused) playH5Stream()
         else if (isPlayback) pauseH5Stream()
         else stopH5Stream()
