@@ -222,6 +222,8 @@ $(function() {
     if (isForce || !betterStartPlayPromise) stopH5Stream()
     else if (createPlayerPromise) return createPlayerPromise
 
+    resetElapsedDuration()
+
     if (useWebRTC) playerPromise = createZLMRTCClient()
     else playerPromise = createJessibucaPlayer()
 
@@ -714,7 +716,7 @@ $(function() {
     else player.destroy()
 
     player = null
-    resetElapsedDuration()
+    // resetElapsedDuration()
   }
 
   function stopH5Stream() {
