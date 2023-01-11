@@ -230,7 +230,7 @@ $(function() {
         window.playerInstance = playerInstance
         createPlayerPromise = _createPlayerPromise
 
-        $h5streamVideo.off('click').off('canplay').off('play').off('playing').off('timeupdate').off('pause').off('ended').off('error')
+        $h5streamVideo.off('click').off('canplay').off('play').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
 
         $h5streamVideo
           .on('click', function(e) {
@@ -258,7 +258,10 @@ $(function() {
               $gsH5streamControlMuted.triggerHandler('click', false)
             }
 
-            updateElapsedPausedDuration(h5streamVideoDom, false)
+            if (isPlayback) {
+              updateElapsedPausedDuration(h5streamVideoDom, false)
+              updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
+            }
 
             if (!useWebRTC) return
 
@@ -275,14 +278,22 @@ $(function() {
             }
           })
           .on('timeupdate', function(e) {
-            console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+            // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
 
             if (!isPlayback) return
 
-            var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom)
+            var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom, void 0, $gsH5streamSelectSpeed.val())
             elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
 
             dealProgressBar(elapsedTotalDuration)
+          })
+          .on('waiting', function(e) {
+            // console.log('h5streamVideo waiting')
+
+            if (!isPlayback) return
+
+            updateElapsedPausedDuration(h5streamVideoDom, false)
+            updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('pause', function(e) {
             // console.log('h5streamVideo pause')
@@ -290,7 +301,11 @@ $(function() {
 
             pauseH5Stream()
             stopFaceTrack()
+
+            if (!isPlayback) return
+
             updateElapsedPausedDuration(h5streamVideoDom, false)
+            updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('ended', function(e) {
             // console.log('h5streamVideo ended')

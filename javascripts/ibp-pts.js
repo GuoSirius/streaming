@@ -32,6 +32,10 @@ $(function() {
   var pausedCurrentTime = 0
   var elapsedPausedDuration = 0
 
+  var speedCurrentTime = 0
+  var elapsedSpeedDuration = 0
+  var canUpdateElapsedSpeedDuration = true
+
   var previousCurrentTime = 0
   var previousTotalDuration = 0
 
@@ -52,13 +56,16 @@ $(function() {
       elapsedDraggedDuration: elapsedDraggedDuration,
       pausedCurrentTime: pausedCurrentTime,
       elapsedPausedDuration: elapsedPausedDuration,
+      speedCurrentTime: speedCurrentTime,
+      elapsedSpeedDuration: elapsedSpeedDuration,
+      canUpdateElapsedSpeedDuration: canUpdateElapsedSpeedDuration,
       previousCurrentTime: previousCurrentTime,
       previousTotalDuration: previousTotalDuration
     }
   }
 
   // 重置 已消逝的 时长
-  function resetElapsedDuration(video) {
+  function resetElapsedDuration(video, needDelay) {
     elapsedTotalDuration = 0
     elapsedNormalDuration = 0
     elapsedDraggedDuration = 0
@@ -66,15 +73,25 @@ $(function() {
     pausedCurrentTime = 0
     elapsedPausedDuration = 0
 
+    speedCurrentTime = 0
+    elapsedSpeedDuration = 0
+    canUpdateElapsedSpeedDuration = true
+
     previousCurrentTime = 0
     previousTotalDuration = 0
 
     updateElapsedNormalDuration(video)
+
+    if (needDelay === false) return
+
+    setTimeout(function() {
+      resetElapsedDuration(video, false)
+    }, 50)
   }
 
   // 更新 已消逝的 时长
-  function updateElapsedDuration(video, elapsedVideoDuration) {
-    var elapsedDuration = updateElapsedTotalDuration(elapsedVideoDuration, video)
+  function updateElapsedDuration(video, elapsedVideoDuration, speed) {
+    var elapsedDuration = updateElapsedTotalDuration(elapsedVideoDuration, video, speed)
 
     updateElapsedDraggedDuration(video)
 
@@ -82,7 +99,7 @@ $(function() {
   }
 
   // 更新 已消逝的 总播放时长
-  function updateElapsedTotalDuration(elapsedVideoDuration, video) {
+  function updateElapsedTotalDuration(elapsedVideoDuration, video, speed) {
     var $elapsedVideoDuration = $(elapsedVideoDuration)
 
     var isVideo = $elapsedVideoDuration.is('video')
@@ -91,9 +108,10 @@ $(function() {
 
     if (isVideo) {
       updateElapsedPausedDuration(elapsedVideoDuration)
+      updateElapsedSpeedDuration(elapsedVideoDuration, speed)
 
       currentTime = +$elapsedVideoDuration.prop('currentTime') || 0
-      elapsedTotalDuration = elapsedDraggedDuration + currentTime - elapsedPausedDuration
+      elapsedTotalDuration = elapsedDraggedDuration + currentTime - elapsedPausedDuration + elapsedSpeedDuration
 
       updateElapsedNormalDuration(elapsedVideoDuration)
     } else {
@@ -102,6 +120,38 @@ $(function() {
     }
 
     return elapsedTotalDuration
+  }
+
+  // 更新 已消逝的 倍速时长
+  function updateElapsedSpeedDuration(video, speed, needUpdate) {
+    var $video = $(video)
+
+    speed = +speed || 1
+    speed = speed - 1
+
+    if (!$video.is('video')) return false
+
+    if (needUpdate === false) {
+      speedCurrentTime = +$video.prop('currentTime') || 0
+      canUpdateElapsedSpeedDuration = false
+
+      return null
+    }
+
+    if (!canUpdateElapsedSpeedDuration) {
+      speedCurrentTime = +$video.prop('currentTime') || 0
+      canUpdateElapsedSpeedDuration = true
+
+      return null
+    }
+
+    var currentTime = +$video.prop('currentTime') || 0
+
+    elapsedSpeedDuration = elapsedSpeedDuration + (currentTime - speedCurrentTime) * speed
+
+    speedCurrentTime = currentTime
+
+    return true
   }
 
   // 更新 已消逝的 正常播放时长
@@ -147,7 +197,7 @@ $(function() {
   function updateElapsedDraggedDuration(video) {
     updateElapsedNormalDuration(video)
 
-    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration + elapsedPausedDuration
+    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration + elapsedPausedDuration - elapsedSpeedDuration
 
     return elapsedDraggedDuration
   }
@@ -156,6 +206,7 @@ $(function() {
   window.resetElapsedDuration = resetElapsedDuration
   window.updateElapsedDuration = updateElapsedDuration
   window.updateElapsedTotalDuration = updateElapsedTotalDuration
+  window.updateElapsedSpeedDuration = updateElapsedSpeedDuration
   window.updateElapsedNormalDuration = updateElapsedNormalDuration
   window.updateElapsedPausedDuration = updateElapsedPausedDuration
   window.updateElapsedDraggedDuration = updateElapsedDraggedDuration
