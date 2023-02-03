@@ -111,7 +111,7 @@ $(function() {
       updateElapsedSpeedDuration(elapsedVideoDuration, speed)
 
       currentTime = +$elapsedVideoDuration.prop('currentTime') || 0
-      elapsedTotalDuration = elapsedDraggedDuration + currentTime - elapsedPausedDuration + elapsedSpeedDuration
+      elapsedTotalDuration = elapsedDraggedDuration + currentTime - elapsedPausedDuration // + elapsedSpeedDuration
 
       updateElapsedNormalDuration(elapsedVideoDuration)
     } else {
@@ -197,7 +197,7 @@ $(function() {
   function updateElapsedDraggedDuration(video) {
     updateElapsedNormalDuration(video)
 
-    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration + elapsedPausedDuration - elapsedSpeedDuration
+    elapsedDraggedDuration = elapsedTotalDuration - elapsedNormalDuration + elapsedPausedDuration // - elapsedSpeedDuration
 
     return elapsedDraggedDuration
   }

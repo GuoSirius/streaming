@@ -108,6 +108,8 @@ $(function() {
 
           $streamItem.append($streamIframe)
           $streamBox.append($streamItem)
+
+          if (index === 0) initializePostmate($streamIframe, realPlayerUrl)
         }
       }
     }

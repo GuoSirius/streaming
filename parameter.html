@@ -114,6 +114,7 @@
         <el-main class="main">
           <iframe
             v-if="iframeSrc"
+            ref="streamPlayerIframe"
             id="streamPlayerIframe"
             :key="iframeSrc"
             :src="iframeSrc"
@@ -223,6 +224,7 @@
 
     <script src="javascripts/constant.js"></script>
     <script src="javascripts/request.js"></script>
+    <script src="javascripts/postmate-iframe.js"></script>
 
     <script src="javascripts/parameter.js"></script>
   </body>

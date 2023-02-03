@@ -58,7 +58,7 @@ $(function() {
         }
 
         this.$nextTick(function() {
-          initializePostmate(val)
+          handshake = initializePostmate('#streamPlayerIframe', val, !handshake)
         })
       }
     },
@@ -294,27 +294,4 @@ $(function() {
       }
     }
   })
-
-  function initializePostmate(src) {
-    if (handshake || !window.PostmateIframe) return handshake
-
-    var PostmateIframe = window.PostmateIframe
-    PostmateIframe = PostmateIframe.PostmateIframe || PostmateIframe
-
-    src = src || PLAYER_URL
-
-    var $streamPlayerIframe = $('#streamPlayerIframe')
-    var streamPlayerIframeDom = $streamPlayerIframe.get(0)
-
-    handshake = new PostmateIframe({
-      container: streamPlayerIframeDom,
-      url: src
-    })
-
-    handshake.then(function(child) {
-      console.log('child', child)
-    })
-
-    window.handshake = handshake
-  }
 })
