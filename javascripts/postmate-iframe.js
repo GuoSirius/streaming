@@ -36,7 +36,7 @@ $(function() {
     })
 
     _handshake.then(function(child) {
-      console.log('child', child)
+      // console.log('child', child)
 
       _handshake.child = child
     })
@@ -55,18 +55,24 @@ $(function() {
 
     var _handshakeModel = new PostmateIframe.Model({
       hello: 'world',
-      executeMethod: lodash.rest(function(module, key, rest) {
-        var _module = lodash.get(DSW_HANDSHAKE_MODEL, module, DSW_HANDSHAKE_MODEL)
-        var _key = lodash.get(_module, key)
+      executeMethod: function(data) {
+        var moduleName = lodash.get(data, 'moduleName')
+        var methodName = lodash.get(data, 'methodName')
+        var params = lodash.get(data, 'params')
 
-        if (!lodash.isFunction(_key)) return _key
+        params = lodash.castArray(params)
 
-        return _key.apply(null, rest)
-      })
+        var module = lodash.get(DSW_HANDSHAKE_MODEL, moduleName, DSW_HANDSHAKE_MODEL)
+        var method = lodash.get(module, methodName)
+
+        if (!lodash.isFunction(method)) return method
+
+        return method.apply(null, params)
+      }
     })
 
     _handshakeModel.then(function(parent) {
-      console.log('parent', parent)
+      // console.log('parent', parent)
 
       _handshakeModel.parent = parent
     })
