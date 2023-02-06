@@ -3,7 +3,7 @@ $(function() {
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
-    ZLM_WVP_BASE_URL: 'http://10.74.4.9:18080',
+    ZLM_WVP_BASE_URL: 'http://10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
     h5streamIP: '10.74.3.9',
     h5streamPort: '8080',
