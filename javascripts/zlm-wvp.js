@@ -165,7 +165,10 @@ $(function() {
       }
 
       if (controls) $h5streamVideo.prop('controls', 'controls')
-      else $h5streamVideo.removeProp('controls')
+      else {
+        $h5streamVideo.prop('controls', false)
+        $h5streamVideo.removeProp('controls')
+      }
 
       $h5streamVideoBox.on('click', function(e) {
         // console.log('h5streamVideoBox click')
@@ -260,6 +263,7 @@ $(function() {
             else if (isPlayback) resumePlaybackApi()
 
             if (!muted && hasAudio) {
+              $h5streamVideo.prop('muted', false)
               $h5streamVideo.removeProp('muted')
               $gsH5streamControlMuted.triggerHandler('click', false)
             }
@@ -337,13 +341,17 @@ $(function() {
         $h5streamVideo.prop('muted', 'muted')
 
         if (controls) $h5streamVideo.prop('controls', 'controls')
-        else $h5streamVideo.removeProp('controls')
+        else {
+          $h5streamVideo.prop('controls', false)
+          $h5streamVideo.removeProp('controls')
+        }
 
         if (autoplay) {
           $h5streamVideo.prop('autoplay', 'autoplay')
 
           playH5Stream()
         } else {
+          $h5streamVideo.prop('autoplay', false)
           $h5streamVideo.removeProp('autoplay')
         }
 
@@ -941,8 +949,10 @@ $(function() {
       var isMuted = $h5streamVideo.prop('muted')
 
       if (needUpdate) {
-        if (isMuted) $h5streamVideo.removeProp('muted')
-        else $h5streamVideo.prop('muted', 'muted')
+        if (isMuted) {
+          $h5streamVideo.prop('muted', false)
+          $h5streamVideo.removeProp('muted')
+        } else $h5streamVideo.prop('muted', 'muted')
       }
 
       isMuted = $h5streamVideo.prop('muted')

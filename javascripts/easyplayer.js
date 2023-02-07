@@ -115,6 +115,7 @@ $(function() {
       easyPlayerVideoDom = $easyPlayerVideo.get(0)
 
       if (!muted) {
+        $easyPlayerVideo.prop('muted', false)
         $easyPlayerVideo.removeProp('muted')
       }
 

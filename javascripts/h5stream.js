@@ -217,6 +217,7 @@ $(function() {
         if (!h5streamPlayer || isPlayback) playH5Stream(false)
 
         if (!muted) {
+          $h5streamVideo.prop('muted', false)
           $h5streamVideo.removeProp('muted')
           $gsH5streamControlMuted.triggerHandler('click', false)
         }
@@ -539,8 +540,10 @@ $(function() {
       var isMuted = $h5streamVideo.prop('muted')
 
       if (needUpdate) {
-        if (isMuted) $h5streamVideo.removeProp('muted')
-        else $h5streamVideo.prop('muted', 'muted')
+        if (isMuted) {
+          $h5streamVideo.prop('muted', false)
+          $h5streamVideo.removeProp('muted')
+        } else $h5streamVideo.prop('muted', 'muted')
       }
 
       isMuted = $h5streamVideo.prop('muted')
