@@ -41,7 +41,7 @@ $(function() {
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
-  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
   // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
@@ -63,6 +63,7 @@ $(function() {
   var playbackSessionId = ''
 
   var isPlaying = false
+  var hasPlayed = false
   var isMouseDown = false
   var hasHiddenTab = false
 
@@ -149,7 +150,7 @@ $(function() {
     }
 
     dealPauseIcon(true)
-    createH5streamPlayer()
+    createH5streamPlayer(true)
     initializeControlAction()
 
     if (isPlayback) {
@@ -199,6 +200,7 @@ $(function() {
 
     $h5streamVideo
       .on('click', function(e) {
+        // console.log('h5streamVideo click')
         var paused = h5streamVideoDom.paused
 
         e.stopPropagation()
@@ -209,7 +211,9 @@ $(function() {
         else stopH5Stream()
       })
       .on('play', function(e) {
+        // console.log('h5streamVideo play', $h5streamVideo.prop('currentTime'))
         isPlaying = true
+        hasPlayed = true
 
         clearTimeout(timerId)
         dealPlayIcon()
@@ -225,6 +229,7 @@ $(function() {
         startFaceTrack(h5streamVideoDom)
       })
       .on('pause', function(e) {
+        // console.log('h5streamVideo pause')
         isPlaying = hasHiddenTab
 
         if (isPlayback) pauseH5Stream()
@@ -233,12 +238,17 @@ $(function() {
         stopFaceTrack()
       })
       .on('ended', function(e) {
+        // console.log('h5streamVideo ended')
         isPlaying = false
 
         stopH5Stream()
         stopFaceTrack()
       })
       .on('error', function(e) {
+        // console.log('h5streamVideo error')
+
+        if (useWebRTC && !hasPlayed) return
+
         isPlaying = false
 
         stopH5Stream()
@@ -251,19 +261,23 @@ $(function() {
       playH5Stream()
 
       setTimeout(function(e) {
-        if (useWebRTC && !isPlayback) $h5streamVideo.triggerHandler('click')
+        // if (useWebRTC && !isPlayback) $h5streamVideo.triggerHandler('click')
       }, 1000)
     }
   }
 
-  function createH5streamPlayer() {
+  function createH5streamPlayer(needStop) {
     if (isPlayback) config.pbconf = pbConfig
     else delete config.pbconf
 
     if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
     else h5streamPlayer = new H5sPlayerWS(config)
 
-    if (isPlayback) h5streamPlayer.connect()
+    if (isPlayback) {
+      h5streamPlayer.connect()
+
+      if (needStop && !autoplay) stopH5Stream()
+    }
 
     return h5streamPlayer
   }

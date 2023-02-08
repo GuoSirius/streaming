@@ -4,3 +4,7 @@
 #app .h5stream-video-box {
   display: none;
 }
+
+#app .h5stream-video-box.jessibuca-container .jessibuca-controls {
+  display: none !important;
+}
