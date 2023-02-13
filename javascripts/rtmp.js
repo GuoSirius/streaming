@@ -52,6 +52,10 @@ $(function() {
 
     createPlayer()
 
+    $(window).on('beforeunload', function(e) {
+      stopPlay()
+    })
+
     if (needCheckVisibilityChange) {
       $(document).on('visibilitychange', function(e) {
         if (document.visibilityState === 'hidden') pausePlay()

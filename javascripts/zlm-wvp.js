@@ -66,8 +66,8 @@ $(function() {
   var timerId = 0
   var needPausePlay = true
   var needForcePausePlay = false
-  var playH5streamPromise = null
   var createPlayerPromise = null
+  var playH5streamPromise = null
   var betterStartPlayPromise = null
 
   var isPlaying = false
@@ -894,7 +894,7 @@ $(function() {
   function playbackCallback(e, userdata) {
     var event = JSON.parse(e)
 
-    if (consolelog === 'true') console.log(event)
+    if (consolelog) console.log(event)
 
     var type = event.type
     var pbEnd = event.pbEnd

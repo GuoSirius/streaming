@@ -167,6 +167,10 @@ $(function() {
 
     if (controls) $h5streamVideo.prop('controls', 'controls')
 
+    $(window).on('beforeunload', function(e) {
+      stopH5Stream()
+    })
+
     if (needCheckVisibilityChange) {
       $document.on('visibilitychange', function(e) {
         if (document.visibilityState === 'hidden') {

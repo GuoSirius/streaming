@@ -23,12 +23,12 @@ $(function() {
 
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
-  var $app = $('#app')
+  var isPlaying = false
+  var hasHiddenTab = false
 
   var jitsiMeetExternalAPI = null
 
-  var isPlaying = false
-  var hasHiddenTab = false
+  var $app = $('#app')
 
   var options = {
     roomName: 'JitsiMeetAPIExample123',

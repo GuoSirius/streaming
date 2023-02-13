@@ -137,6 +137,9 @@ $(function() {
       stopFaceTrack()
     })
 
+    $(window).on('beforeunload', function(e) {
+      stop()
+    })
     if (needCheckVisibilityChange) {
       $(document).on('visibilitychange', function(e) {
         if (document.visibilityState === 'hidden') {
