@@ -15,6 +15,7 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
+  // docker run -idt --network=host --name webrtc-streamer mpromonet/webrtc-streamer -o -a0 -N100 -H 0.0.0.0:18888 -R 0:65535 -S0.0.0.0:3478 -s$(curl -s ifconfig.me):3478 -C /app/config.json -n DSW -u rtsp://admin:dsw6395530@10.74.1.72
   var rtspUrl = queryString.rtspUrl || 'rtsp://admin:dsw6395530@10.74.1.72'
   var audioUrl = queryString.audioUrl
   var webrtcUrl = queryString.webrtcUrl || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
@@ -30,6 +31,10 @@ $(function() {
 
   displayName = displayName || username
   username = username || displayName
+
+  webrtcOptions = parse(webrtcOptions)
+  webrtcOptions = lodash.merge({ rtptransport: 'tcp', timeout: 60 }, webrtcOptions)
+  webrtcOptions = stringify(webrtcOptions)
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
