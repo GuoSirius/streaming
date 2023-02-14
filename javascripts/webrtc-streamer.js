@@ -13,12 +13,12 @@ $(function() {
 
   var formatDuration = DSW_CONSTANT.formatDuration
 
-  var queryString = parse(location.search.slice(1))ss
+  var queryString = parse(location.search.slice(1))
 
   var rtspUrl = queryString.rtspUrl || 'rtsp://admin:dsw6395530@10.74.1.72'
   var audioUrl = queryString.audioUrl
   var webrtcUrl = queryString.webrtcUrl || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
-  var webrtcOptions = queryString.webrtcOptions
+  var webrtcOptions = queryString.webrtcOptions || 'rtptransport=tcp&timeout=60'
 
   var janusUrl = queryString.janusUrl || 'https://janus.conf.meetecho.com/janus'
   var jitsiUrl = queryString.jitsiUrl || 'meet.jit.si'
@@ -34,6 +34,7 @@ $(function() {
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
 
+  var hasAudio = !!audioUrl
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
@@ -56,6 +57,7 @@ $(function() {
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var player = null
+  var evnetBus = null
   var jitsiPublisher = null
   var janusPublisher = null
   var needPausePlay = true
@@ -111,6 +113,12 @@ $(function() {
   var h5streamVideoDom = $h5streamVideo.get(0)
   var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
 
+  var publishConfig = {
+    video: rtspUrl,
+    audio: audioUrl,
+    options: webrtcOptions
+  }
+
   initializePlayer()
 
   function initializePlayer() {
@@ -122,6 +130,8 @@ $(function() {
 
       return
     }
+
+    createPublisher()
 
     createPlayer().then(function(playerInstance) {
       $h5streamVideo.prop('muted', 'muted')
@@ -174,6 +184,7 @@ $(function() {
 
       $(window).on('beforeunload', function(e) {
         stopH5Stream()
+        destroyPublisher()
       })
 
       if (needCheckVisibilityChange) {
@@ -359,10 +370,9 @@ $(function() {
     return new Promise(function(resolve, reject) {
       try {
         player = new WebRtcStreamer(h5streamVideoDom, webrtcUrl)
+        player.connect(rtspUrl, audioUrl, webrtcOptions)
 
         needPausePlay = needPausePlay && !autoplay
-
-        // playH5Stream()
 
         resolve(player)
       } catch (error) {
@@ -371,10 +381,44 @@ $(function() {
     })
   }
 
-  function createPublisher() {
-    if (jitsiUrl) {}
+  function getRoomId(roomId) {
+    roomId = Number.parseInt(roomId, 10) || Date.now()
 
-    if (janusUrl) {}
+    return roomId
+  }
+
+  function createPublisher() {
+    getMediaListsApi()
+
+    if (jitsiUrl) {
+      jitsiPublisher = new XMPPVideoRoom(jitsiUrl, webrtcUrl, evnetBus)
+
+      jitsiPublisher.query(toJoinRoomId, password)
+
+      jitsiPublisher.join(toJoinRoomId, publishConfig, username, password)
+    }
+
+    if (janusUrl) {
+      janusPublisher = new JanusVideoRoom(janusUrl, webrtcUrl, evnetBus)
+
+      janusPublisher.join(getRoomId(toJoinRoomId), publishConfig, displayName)
+    }
+  }
+
+  function destroyPublisher() {
+    if (jitsiPublisher) {
+      jitsiPublisher.leave(toJoinRoomId, username)
+
+      jitsiPublisher.leaveAll()
+
+      jitsiPublisher = null
+    }
+
+    if (janusPublisher) {
+      janusPublisher.leave(getRoomId(toJoinRoomId), publishConfig, displayName)
+
+      janusPublisher = null
+    }
   }
 
   function togglePlay() {
@@ -417,8 +461,6 @@ $(function() {
           // TODO 播放异常
         }
 
-        player.connect(rtspUrl, audioUrl, webrtcOptions)
-
         return playerInstance
       })
       .finally(function() {
@@ -445,10 +487,9 @@ $(function() {
 
     if (!player) return
 
-    player.disconnect()
-
     if (!needStop) return
 
+    player.disconnect()
     player = null
     // resetElapsedDuration()
   }
