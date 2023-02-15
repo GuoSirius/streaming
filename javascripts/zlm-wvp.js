@@ -39,6 +39,7 @@ $(function() {
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
+  var useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
@@ -64,6 +65,8 @@ $(function() {
 
   var player = null
   var timerId = 0
+  var initialDuration = 0
+  var elapsedDuration = 0
   var needPausePlay = true
   var needForcePausePlay = false
   var createPlayerPromise = null
@@ -310,7 +313,7 @@ $(function() {
             var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom, void 0, $gsH5streamSelectSpeed.val())
             elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
 
-            dealProgressBar(elapsedTotalDuration)
+            if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
           })
           .on('waiting', function(e) {
             // console.log('h5streamVideo waiting')
@@ -693,6 +696,8 @@ $(function() {
         $h5streamVideo.prop('muted', 'muted')
 
         if (isPlayback) {
+          startListenProgress()
+
           if (!isForce) resumePlaybackApi()
 
           if (isValidDatetime) {
@@ -734,6 +739,8 @@ $(function() {
     }
 
     if (isPlayback) {
+      stopListenProgress()
+
       if (streamId) {
         if (needStop) stopPlaybackApi()
         else pausePlaybackApi()
@@ -1029,6 +1036,44 @@ $(function() {
     })
   }
 
+  // 开始 监听、获取 进度
+  function startListenProgress() {
+    stopListenProgress()
+
+    if (useLocalProgress) return
+
+    var handler = function() {
+      progressApi()
+        .then(function(result) {
+          var data = +lodash.get(result, 'data') || 0
+
+          if (!initialDuration && data) initialDuration = data
+
+          elapsedDuration = (data - initialDuration) || 0
+          elapsedDuration = Math.round(elapsedDuration / 1000)
+
+          if (consolelog) console.log('elapsedDuration', elapsedDuration)
+
+          dealProgressBar(elapsedDuration)
+        })
+        .finally(function() {
+          timerId = setTimeout(function(e) {
+            handler()
+          }, 1000)
+        })
+    }
+
+    handler()
+  }
+
+  // 停止 监听、获取 进度
+  function stopListenProgress() {
+    if (!timerId) return
+
+    clearTimeout(timerId)
+    timerId = 0
+  }
+
   // 获取 流 ID
   function getStreamId(stream) {
     stream = stream || streamId
@@ -1213,6 +1258,16 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond
+    })
+  }
+
+  // 进度
+  function progressApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/pts/' + stream
     })
   }
   // 接口定义 end
