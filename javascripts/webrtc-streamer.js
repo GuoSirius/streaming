@@ -19,6 +19,7 @@ $(function() {
   // docker run -idt -v /etc/coturn/turnserver.conf:/etc/coturn/turnserver.conf --mount type=tmpfs,destination=/var/lib/coturn -e DETECT_EXTERNAL_IP=yes -e DETECT_RELAY_IP=yes -e DETECT_EXTERNAL_IPV6=yes -e DETECT_RELAY_IPV6=yes --network=host --name coturn coturn/coturn -n --log-file=stdout --external-ip='$(detect-external-ip --ipv6)' --relay-ip='$(detect-external-ip --ipv6)' -c /etc/coturn/turnserver.conf
   // docker run -idt --network=host --name webrtc-streamer mpromonet/webrtc-streamer -o -vvvvv -a0 -N100 -H 0.0.0.0:18888 -R 0:65535 -T0.0.0.0:3479 -tturn:turn@$(curl -s ifconfig.me):3479 -S0.0.0.0:3478 -s$(curl -s ifconfig.me):3478 -C /app/config.json -n DSW -u rtsp://admin:dsw6395530@10.74.1.72
   // upnpc -r 18888 tcp 3478 tcp 3478 udp
+  // docker run --rm -idt -v /etc/rtsp-simple-server/rtsp-simple-server.yml:/rtsp-simple-server.yml --network=host --name=rtsp-simple-server aler9/rtsp-simple-server
   // ffmpeg -f gdigrab -i desktop -offset_x 0 -offset_y 0 -video_size 1920*1080 -vcodec libx264 -preset:v ultrafast -tune:v zerolatency -f rtsp  rtsp://10.74.1.18/live/gzc-demo
   var rtspUrl = queryString.rtspUrl || 'rtsp://admin:dsw6395530@10.74.1.72'
   var audioUrl = queryString.audioUrl
