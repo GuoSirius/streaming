@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>SRS 播放器</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/font-awesome.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/h5stream.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/webrtc-streamer.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/srs.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <div id="h5streamVideoBox" class="h5stream-video h5stream-video-box"></div>
+      <video id="h5streamVideo" playsinline webkit-playsinline class="h5stream-video"></video>
+      <img src="h5splayer/img/media_play_pause_resume.png" alt="暂停" id="h5streamVideoPaused" class="h5stream-video-paused" />
+
+      <!-- 播放控制 start -->
+      <div id="gsH5streamPlayAction" class="gs-h5stream-play-action">
+        <!-- 右侧 start -->
+        <div class="gs-h5stream-action-right">
+          <!-- 倍速 start -->
+          <div class="gs-h5stream-action-speed">
+            <select id="gsH5streamSelectSpeed" class="gs-h5stream-select">
+              <option value="0.25">0.25 X</option>
+              <option value="0.5">0.5 X</option>
+              <option value="1.0" selected>1.0 X</option>
+              <option value="2.0">2.0 X</option>
+              <option value="4.0">4.0 X</option>
+            </select>
+          </div>
+          <!-- 倍速 end -->
+
+          <button id="gsH5streamControlButtonFullscreen" class="gs-h5stream-control-button" title="全屏">
+            <i class="fa fa-arrows-alt"></i>
+          </button>
+        </div>
+        <!-- 右侧 end -->
+
+        <!-- 左侧 start -->
+        <div class="gs-h5stream-action-left">
+          <!-- 播放 控制 start -->
+          <div id="gsH5streamActionPlayPause" class="gs-h5stream-action-play-pause">
+            <i id="gsH5streamActionPlayPauseIcon" class="fa fa-play"></i>
+          </div>
+          <!-- 播放 控制 start -->
+
+          <!-- 进度条 start -->
+          <div class="gs-h5stream-action-progress">
+            <div id="gsH5streamActionTotalDuration" class="gs-h5stream-action-total-duration">00:00:00</div>
+
+            <div id="gsH5streamActionElapsedDuration" class="gs-h5stream-action-elapsed-duration">00:00:00</div>
+
+            <div id="gsH5streamActionProgressBar" class="gs-h5stream-action-progress-bar">
+              <div id="gsH5streamActionPercentBar" class="gs-h5stream-action-percent-bar"></div>
+              <span id="gsH5streamActionProgressDot" class="gs-h5stream-action-progress-dot"></span>
+            </div>
+          </div>
+          <!-- 进度条 end -->
+        </div>
+        <!-- 左侧 end -->
+      </div>
+      <!-- 播放控制 end -->
+
+      <!-- 流媒体控制 start -->
+      <div id="gsH5streamControlAction" class="gs-h5stream-control-action">
+        <button id="gsH5streamControlMuted" class="gs-h5stream-control-button" title="静音">
+          <i id="gsH5streamControlMutedIcon" class="fa fa-microphone-slash"></i>
+        </button>
+
+        <button id="gsH5streamControlSnapshot" class="gs-h5stream-control-button" title="截图">
+          <i class="fa fa-picture-o"></i>
+        </button>
+
+        <button id="gsH5streamControlCamera" class="gs-h5stream-control-button" title="拍照">
+          <i class="fa fa-camera-retro"></i>
+        </button>
+
+        <!-- <button id="gsH5streamControlRecord" class="gs-h5stream-control-button" title="录像">
+          <i id="gsH5streamControlRecordIcon" class="fa fa-video-camera"></i>
+        </button> -->
+
+        <!-- <button id="gsH5streamControlPTZ" class="gs-h5stream-control-button" title="云台控制">
+          <img src="h5splayer/images/ptz-icon.svg" alt="云台控制" />
+        </button> -->
+
+        <button id="gsH5streamControlFullscreen" class="gs-h5stream-control-button" title="全屏">
+          <i class="fa fa-arrows-alt"></i>
+        </button>
+
+        <button id="gsH5streamControlClose" class="gs-h5stream-control-button" title="关闭视频">
+          <i class="fa fa-times-circle-o"></i>
+        </button>
+      </div>
+      <!-- 流媒体控制 end -->
+    </div>
+
+    <script src="vendors/jquery.min.js"></script>
+
+    <script src="owner/vendors.bundle.js"></script>
+    <script src="owner/postmate-iframe.bundle.js"></script>
+    <script src="owner/element-resize-observer.bundle.js"></script>
+
+    <script src="owner/face-api.bundle.js"></script>
+
+    <script src="h5splayer/adapter.js"></script>
+    <script src="h5splayer/platform.js"></script>
+    <script src="h5splayer/h5splayer.js"></script>
+    <script src="h5splayer/h5splayerhelper.js"></script>
+
+    <script src="vendors/srs/srs.sdk.js"></script>
+    <script src="vendors/srs/srs.player.js"></script>
+    <script src="vendors/srs/srs.publisher.js"></script>
+
+    <script src="javascripts/constant.js"></script>
+    <script src="javascripts/request.js"></script>
+    <script src="javascripts/postmate-iframe.js"></script>
+
+    <script src="javascripts/ibp-pts.js"></script>
+    <script src="javascripts/face-tracking.js"></script>
+
+    <script src="javascripts/srs.js"></script>
+  </body>
+</html>

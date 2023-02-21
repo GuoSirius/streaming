@@ -5,6 +5,7 @@ $(function() {
     IE_NAME: 'IE',
     ZLM_WVP_BASE_URL: 'http://10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
+    SRS_VHOST_PLACEHOLDER: '...vhost...',
     h5streamIP: '10.74.3.9',
     h5streamPort: '8080',
     h5streamToken: 'device3--35',

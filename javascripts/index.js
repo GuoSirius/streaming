@@ -15,19 +15,25 @@ $(function() {
   var queryString = parse(location.search.slice(1))
 
   var src = queryString.src
-  var type = queryString.type || 'video/flv'
-  var autoplay = queryString.autoplay
-  var controls = queryString.controls
-  var hasAudio = queryString.hasAudio
+  var type = queryString.type
 
-  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+  if (/^webrtc:\/\//i.test(src)) type = 'video/rtc-flv'
+  else if (/^rtmp:\/\//i.test(src) || /\.flv(?:$|#|\?)/i.test(src)) type = 'video/flv'
+  else if (!type) type = 'video/mp4'
+
+  var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = queryString.autoplay
+  var controls = !FALSITY_REGEXP.test(queryString.controls)
 
   if (TRUTH_REGEXP.test(autoplay)) autoplay = true
-  else if (autoplay == null || FALSITY_REGEXP.test(autoplay)) autoplay = false
+  else if (FALSITY_REGEXP.test(autoplay)) autoplay = false
   else autoplay = 'any'
 
-  controls = !FALSITY_REGEXP.test(controls)
-  hasAudio = !FALSITY_REGEXP.test(hasAudio)
+  muted = muted || !!autoplay
+
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var player = null
   var source = { type: type, src: src }
@@ -37,6 +43,7 @@ $(function() {
 
   var options = lodash.merge({}, DEFAULT_OPTIONS, {
     fluid: true,
+    muted: muted,
     controls: controls,
     autoplay: autoplay,
     // aspectRatio: '16:9', // 4:3 16:9

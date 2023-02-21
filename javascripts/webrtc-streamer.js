@@ -773,7 +773,7 @@ $(function() {
   }
 
   // 接口定义 start
-  // 寻找
+  // 获取 媒体 列表
   function getMediaListsApi() {
     return request({
       method: 'GET',
