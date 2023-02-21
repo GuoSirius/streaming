@@ -16,7 +16,7 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var src = queryString.src || 'webrtc://r.ossrs.net/live/livestream'
+  var src = queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
   var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
 
   var url = queryString.url
@@ -31,7 +31,7 @@ $(function() {
 
   var eip = queryString.eip
   var token = queryString.token
-  var encrypt = queryString.encrypt != null && !FALSITY_REGEXP.test(queryString.encrypt)
+  var encrypt = !FALSITY_REGEXP.test(queryString.encrypt)
   var candidate = queryString.candidate
   var autostart = !FALSITY_REGEXP.test(queryString.autostart)
 
@@ -46,9 +46,9 @@ $(function() {
     play: apiPath,
     eip: eip,
     token: token,
-    // encrypt: encrypt,
+    encrypt: encrypt,
     candidate: candidate,
-    // autostart: autostart
+    autostart: autostart
   }
 
   var paramString = stringify(params)
@@ -355,7 +355,7 @@ $(function() {
           $h5streamVideo.removeProp('controls')
         }
 
-        if (autoplay) {
+        if (autoplay !== null) {
           $h5streamVideo.prop('autoplay', 'autoplay')
 
           playH5Stream()
@@ -388,6 +388,9 @@ $(function() {
     return new Promise(function(resolve, reject) {
       try {
         player = new SrsRtcPlayerAsync()
+
+        $h5streamVideo.prop('srcObject', player.stream)
+
         player.play(streamUrl)
 
         needPausePlay = needPausePlay && !autoplay
