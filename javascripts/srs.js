@@ -355,13 +355,14 @@ $(function() {
           $h5streamVideo.removeProp('controls')
         }
 
-        if (autoplay !== null) {
+        if (autoplay) {
           $h5streamVideo.prop('autoplay', 'autoplay')
 
           playH5Stream()
         } else {
-          $h5streamVideo.prop('autoplay', false)
-          $h5streamVideo.removeProp('autoplay')
+          $h5streamVideo.prop('autoplay', 'autoplay')
+          // $h5streamVideo.prop('autoplay', false)
+          // $h5streamVideo.removeProp('autoplay')
         }
 
         return playerInstance
@@ -389,13 +390,27 @@ $(function() {
       try {
         player = new SrsRtcPlayerAsync()
 
+        needPausePlay = needPausePlay && !autoplay
         $h5streamVideo.prop('srcObject', player.stream)
 
-        player.play(streamUrl)
+        var playerPromise = player
+          .play(streamUrl)
+          .then(function(session) {
+            console.log('session', session)
 
-        needPausePlay = needPausePlay && !autoplay
+            player.session = session
 
-        resolve(player)
+            return player
+          })
+          .catch(function(error) {
+            console.log('error', error)
+
+            stopH5Stream()
+
+            Promise.reject(error)
+          })
+
+        resolve(playerPromise)
       } catch (error) {
         reject(error)
       }
