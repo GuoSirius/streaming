@@ -14,8 +14,8 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var src = queryString.src
-  var type = queryString.type
+  var src = queryString.playSrc || queryString.src
+  var type = queryString.mimeType || queryString.type
   var mode = queryString.mode || 'normal'
   var theme = queryString.theme || 'blue'
   var timeout = +queryString.timeout || 0

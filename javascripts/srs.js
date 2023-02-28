@@ -16,7 +16,7 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var src = queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
+  var src = queryString.playSrc || queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
   var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
 
   var url = queryString.url

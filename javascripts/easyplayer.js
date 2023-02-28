@@ -14,7 +14,7 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var src = queryString.src
+  var src = queryString.playSrc || queryString.src
   var alt = queryString.alt || '无信号'
   var title = queryString.title
   var poster = queryString.poster

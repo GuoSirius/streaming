@@ -14,8 +14,8 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var src = queryString.src
-  var type = queryString.type
+  var src = queryString.playSrc || queryString.src
+  var type = queryString.mimeType || queryString.type
 
   if (/^webrtc:\/\//i.test(src)) type = 'video/rtc-flv'
   else if (/^rtmp:\/\//i.test(src) || /\.flv(?:$|#|\?)/i.test(src)) type = 'video/flv'
