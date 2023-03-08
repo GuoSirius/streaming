@@ -68,6 +68,7 @@ $(function() {
   var hasHiddenTab = false
 
   var $document = $(document)
+  var $app = $('#app')
   var $h5streamVideo = $('#h5streamVideo')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
 
@@ -109,6 +110,7 @@ $(function() {
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
+  var appDom = $app.get(0)
   var h5streamVideoDom = $h5streamVideo.get(0)
 
   var pbConfig = {
@@ -213,6 +215,10 @@ $(function() {
         if (paused) playH5Stream()
         else if (isPlayback) pauseH5Stream()
         else stopH5Stream()
+      })
+      .on('volumechange ', function(e) {
+        // console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+        $gsH5streamControlMuted.triggerHandler('click', false)
       })
       .on('play', function(e) {
         // console.log('h5streamVideo play', $h5streamVideo.prop('currentTime'))
@@ -366,10 +372,10 @@ $(function() {
   }
 
   function fullscreenHandler() {
-    if (!screenfull.isEnabled || !h5streamVideoDom) return
+    if (!screenfull.isEnabled || (!appDom && !h5streamVideoDom)) return
 
     if (screenfull.isFullscreen) screenfull.exit()
-    else screenfull.request(h5streamVideoDom)
+    else screenfull.request(appDom || h5streamVideoDom)
   }
 
   function bindProgressDrag() {

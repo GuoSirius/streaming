@@ -82,6 +82,7 @@ $(function() {
   var hasHiddenTab = false
 
   var $document = $(document)
+  var $app = $('#app')
   var $h5streamVideo = $('#h5streamVideo')
   var $h5streamVideoBox = $('#h5streamVideoBox')
   var $h5streamVideoPaused = $('#h5streamVideoPaused')
@@ -121,6 +122,7 @@ $(function() {
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
+  var appDom = $app.get(0)
   var h5streamVideoDom = $h5streamVideo.get(0)
   var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
 
@@ -229,7 +231,7 @@ $(function() {
         window.playerInstance = playerInstance
         createPlayerPromise = _createPlayerPromise
 
-        $h5streamVideo.off('click').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
+        $h5streamVideo.off('click').off('volumechange').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
 
         $h5streamVideo
           .on('click', function(e) {
@@ -238,6 +240,10 @@ $(function() {
             e.preventDefault()
 
             togglePlay()
+          })
+          .on('volumechange ', function(e) {
+            // console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+            $gsH5streamControlMuted.triggerHandler('click', false)
           })
           .on('play', function(e) {
             // console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
@@ -529,12 +535,12 @@ $(function() {
   }
 
   function fullscreenHandler() {
-    if (!screenfull.isEnabled || !h5streamVideoDom) return
+    if (!screenfull.isEnabled || (!appDom && !h5streamVideoDom)) return
 
     if (screenfull.isFullscreen) screenfull.exit()
     else {
-      if (useWebRTC) screenfull.request(h5streamVideoDom)
-      else screenfull.request(h5streamVideoBoxDom)
+      if (useWebRTC) screenfull.request(appDom || h5streamVideoDom)
+      else screenfull.request(appDom || h5streamVideoBoxDom)
     }
   }
 
