@@ -722,7 +722,7 @@ $(function() {
     action = action || 'stop'
 
     speed = +speed || 0.6
-    speed = Math.min(speed, 0.1)
+    speed = Math.max(speed, 0.1)
 
     return request({
       method: 'GET',

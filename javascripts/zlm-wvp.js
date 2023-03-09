@@ -1366,7 +1366,7 @@ $(function() {
     command = command || 'stop'
 
     speed = +speed || 60
-    speed = Math.min(speed, 10)
+    speed = Math.max(speed, 10)
 
     var params = {
       command: command,

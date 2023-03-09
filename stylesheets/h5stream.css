@@ -255,11 +255,50 @@
   overflow: hidden;
 }
 
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action {
+  margin-right: 24px;
+  float: left;
+  color: #FFF;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item {
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item > * {
+  display: inline-block;
+  line-height: 24px;
+  vertical-align: middle;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-title {
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i {
+  width: 24px;
+  text-align: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i:hover {
+  color: #ef00ff;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i.running {
+  color: #27ff00;
+}
+
+.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i + i {
+  margin-left: 6px;
+}
+
 .gs-h5stream-ptz-control .gs-h5stream-ptz-control-direction {
   width: 96px;
   height: 96px;
-  margin-right: 24px;
-  float: left;
+  margin-top: 12px;
+  float: right;
   position: relative;
 }
 
@@ -324,38 +363,6 @@
 }
 
 .gs-h5stream-ptz-control .gs-h5stream-ptz-control-direction-right {
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action {
-  float: right;
-  color: #FFF;
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item {
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-title {
-  margin-right: 8px;
-  font-size: 14px;
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i {
-  width: 24px;
-  text-align: center;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i:hover {
-  color: #ef00ff;
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i.running {
-  color: #27ff00;
-}
-
-.gs-h5stream-ptz-control .gs-h5stream-ptz-control-action-item i + i {
-  margin-left: 6px;
 }
 
 /* 云台控制 end */
