@@ -23,8 +23,22 @@ $(function() {
 
   var queryString = parse(location.search.slice(1))
 
-  var baseUrl = queryString.baseUrl || ZLM_WVP_BASE_URL
+  var protocol = queryString.protocol || location.protocol
+  var ip = queryString.ip || ''
+  var port = queryString.port || ''
+  var host = queryString.host || ''
+
+  if (!host && ip) host = ip + (port ? ':' + port : port)
+
+  var baseUrl = queryString.baseUrl
   var apiPrefix = queryString.apiPrefix
+
+  if (!baseUrl) {
+    if (host) {
+      protocol = lodash.trim(protocol, ': ') + ':'
+      baseUrl = protocol + '//' + host
+    } else baseUrl = ZLM_WVP_BASE_URL
+  }
 
   if (apiPrefix == null) apiPrefix = ZLM_WVP_API_PREFIX
   if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
@@ -43,6 +57,7 @@ $(function() {
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
@@ -89,6 +104,7 @@ $(function() {
 
   var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
   var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
 
   var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
   var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
@@ -114,8 +130,11 @@ $(function() {
   var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
 
   var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+  var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
 
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -153,12 +172,31 @@ $(function() {
       return
     }
 
+    screenfull.on('change', function(e) {
+      if (screenfull.isFullscreen) {
+        $gsH5streamControlFullscreen.attr('title', '退出全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '退出全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $gsH5streamControlFullscreen.attr('title', '开启全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '开启全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullscreenHandler()
+
     createPlayer().then(function(playerInstance) {
       $h5streamVideo.prop('muted', 'muted')
       $gsH5streamPlayAction.hide()
 
       dealPauseIcon(true)
       initializeControlAction()
+      initializePTZControl()
 
       if (isPlayback) {
         controls = false
@@ -1024,9 +1062,12 @@ $(function() {
 
     if (isPlayback) {
       $gsH5streamControlPTZ.remove()
+      $gsH5streamPtzControl.remove()
       $gsH5streamControlRecord.remove()
     } else {
-      // $gsH5streamControlPTZ
+      $gsH5streamControlPTZ.on('click', function(e) {
+        $gsH5streamPtzControl.toggle()
+      })
       // $gsH5streamControlRecord
       // $gsH5streamControlRecordIcon
     }
@@ -1040,6 +1081,49 @@ $(function() {
 
       if (isValidDatetime) dealProgressBar(0)
     })
+  }
+
+  function initializePTZControl() {
+    var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
+    var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
+
+    var $gsH5streamPtzControlDirection = $('#gsH5streamPtzControlDirection')
+    var $gsH5streamPtzControlAction = $('#gsH5streamPtzControlAction')
+
+    var $gsH5streamPtzControlSet = $($gsH5streamPtzControlAction).add($gsH5streamPtzControlDirection)
+
+    $gsH5streamPtzControl
+      .draggabilly({
+        handle: $gsH5streamPtzControlTitle.get(0),
+        containment: appDom
+      })
+      .on('dragStart', function(e, pointer) {
+        $gsH5streamPtzControl.css({ right: 'auto' })
+      })
+
+    $gsH5streamPtzControlTitleClose.on('click', function(e) {
+      $gsH5streamPtzControl.hide()
+    })
+
+    $gsH5streamPtzControlSet
+      .on('mousedown', '[data-action]', function(e) {
+        var $this = $(this)
+
+        var action = $this.data('action')
+
+        if (!action) return
+
+        ptzControlApi(action)
+
+        $this.addClass('running')
+      })
+      .on('mouseup', '[data-action]', function(e) {
+        var $this = $(this)
+
+        ptzControlApi()
+
+        $this.removeClass('running')
+      })
   }
 
   // 开始 监听、获取 进度
@@ -1274,6 +1358,28 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/playback/pts/' + stream
+    })
+  }
+
+  // 云台控制
+  function ptzControlApi(command, speed) {
+    command = command || 'stop'
+
+    speed = +speed || 60
+    speed = Math.min(speed, 10)
+
+    var params = {
+      command: command,
+      zoomSpeed: speed,
+      horizonSpeed: speed,
+      verticalSpeed: speed
+    }
+
+    return request({
+      method: 'POST',
+      url: baseUrl + '/ptz/control/' + deviceId + '/' + channelId,
+      data: params,
+      params: params
     })
   }
   // 接口定义 end

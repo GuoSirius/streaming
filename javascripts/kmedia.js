@@ -30,6 +30,7 @@ $(function() {
   var stunService = queryString.stunService
   var turnService = queryString.turnService
 
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
   var webrtcReport = queryString.webrtcReport != null && !FALSITY_REGEXP.test(queryString.webrtcReport)
 
@@ -151,6 +152,8 @@ $(function() {
     kmediaInstance.mounted(function() {
       $kmediaVideo = $app.find('video')
       $kmAppContainer = $app.children('.km-app-container')
+
+      if (fullscreen) fullscreenHandler()
 
       $kmAppContainer.on('click', function(e) {
         var $target = $(e.target)

@@ -21,6 +21,16 @@ $(function() {
   var token = queryString.token || DSW_CONSTANT.h5streamToken
   var session = queryString.session || DSW_CONSTANT.h5streamSession
 
+  var baseUrl = protocol + '//' + host
+  var apiPrefix = queryString.apiPrefix
+
+  if (apiPrefix == null) apiPrefix = '/api/v1'
+  if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
+
+  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = baseUrl + '/' + apiPrefix
+  baseUrl = lodash.trim(baseUrl, '/ ')
+
   var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
   var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
   var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
@@ -38,6 +48,7 @@ $(function() {
   var endDatetime = filename ? '' : queryString.endDatetime || ''
 
   var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
@@ -77,6 +88,7 @@ $(function() {
 
   var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
   var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
 
   var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
   var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
@@ -102,11 +114,14 @@ $(function() {
   var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
 
   var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+  var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
 
   var $gsH5streamControlProfile = $('#gsH5streamControlProfile')
   var $gsH5streamControlProfileIcon = $('#gsH5streamControlProfileIcon')
 
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -154,6 +169,7 @@ $(function() {
     dealPauseIcon(true)
     createH5streamPlayer(true)
     initializeControlAction()
+    initializePTZControl()
 
     if (isPlayback) {
       controls = false
@@ -168,6 +184,24 @@ $(function() {
     }
 
     if (controls) $h5streamVideo.prop('controls', 'controls')
+
+    screenfull.on('change', function(e) {
+      if (screenfull.isFullscreen) {
+        $gsH5streamControlFullscreen.attr('title', '退出全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '退出全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $gsH5streamControlFullscreen.attr('title', '开启全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '开启全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullscreenHandler()
 
     $(window).on('beforeunload', function(e) {
       stopH5Stream()
@@ -592,9 +626,12 @@ $(function() {
 
     if (isPlayback) {
       $gsH5streamControlPTZ.remove()
+      $gsH5streamPtzControl.remove()
       $gsH5streamControlRecord.remove()
     } else {
-      // $gsH5streamControlPTZ
+      $gsH5streamControlPTZ.on('click', function(e) {
+        $gsH5streamPtzControl.toggle()
+      })
       // $gsH5streamControlRecord
       // $gsH5streamControlRecordIcon
     }
@@ -635,4 +672,68 @@ $(function() {
       if (isValidDatetime) dealProgressBar(0)
     })
   }
+
+  function initializePTZControl() {
+    var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
+    var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
+
+    var $gsH5streamPtzControlDirection = $('#gsH5streamPtzControlDirection')
+    var $gsH5streamPtzControlAction = $('#gsH5streamPtzControlAction')
+
+    var $gsH5streamPtzControlSet = $($gsH5streamPtzControlAction).add($gsH5streamPtzControlDirection)
+
+    $gsH5streamPtzControl
+      .draggabilly({
+        handle: $gsH5streamPtzControlTitle.get(0),
+        containment: appDom
+      })
+      .on('dragStart', function(e, pointer) {
+        $gsH5streamPtzControl.css({ right: 'auto' })
+      })
+
+    $gsH5streamPtzControlTitleClose.on('click', function(e) {
+      $gsH5streamPtzControl.hide()
+    })
+
+    $gsH5streamPtzControlSet
+      .on('mousedown', '[data-action]', function(e) {
+        var $this = $(this)
+
+        var action = $this.data('action')
+
+        if (!action) return
+
+        ptzControlApi(action)
+
+        $this.addClass('running')
+      })
+      .on('mouseup', '[data-action]', function(e) {
+        var $this = $(this)
+
+        ptzControlApi()
+
+        $this.removeClass('running')
+      })
+  }
+
+  // 接口定义 start
+  // 云台控制
+  function ptzControlApi(action, speed) {
+    action = action || 'stop'
+
+    speed = +speed || 0.6
+    speed = Math.min(speed, 0.1)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/Ptz',
+      params: {
+        speed: speed,
+        action: action,
+        token: token,
+        session: session
+      }
+    })
+  }
+  // 接口定义 end
 })

@@ -35,11 +35,13 @@ $(function() {
 
           delete headers.contentType
 
-          if (contentType === 'form') {
-            if (!lodash.isString(data)) data = qs.stringify(data)
-          }
+          if (lodash.isString(data)) return data
 
-          return data
+          if (data instanceof FormData) return data
+
+          if (contentType === 'json') return JSON.stringify(data)
+
+          return qs.stringify(data)
         }
       ]
     })
@@ -88,9 +90,6 @@ $(function() {
     return request({
       method: 'POST',
       url: '/vstream/video/playBack',
-      headers: {
-        contentType: 'form'
-      },
       data: {
         videoUrl: data.main,
         startTime: startDatetime,
@@ -104,9 +103,6 @@ $(function() {
     return request({
       method: 'POST',
       url: '/vstream/video/playPip',
-      headers: {
-        contentType: 'form'
-      },
       data: {
         audioChannel: 0,
         mainVideo: data.main,
@@ -121,9 +117,6 @@ $(function() {
     return request({
       method: 'POST',
       url: '/vstream/video/stopPlay',
-      headers: {
-        contentType: 'form'
-      },
       data: {
         pipId: pipId
       }

@@ -66,6 +66,7 @@ $(function() {
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
@@ -108,6 +109,7 @@ $(function() {
 
   var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
   var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
 
   var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
   var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
@@ -135,6 +137,8 @@ $(function() {
   var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
 
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -153,6 +157,24 @@ $(function() {
 
       return
     }
+
+    screenfull.on('change', function(e) {
+      if (screenfull.isFullscreen) {
+        $gsH5streamControlFullscreen.attr('title', '退出全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '退出全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $gsH5streamControlFullscreen.attr('title', '开启全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '开启全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullscreenHandler()
 
     createPlayer().then(function(playerInstance) {
       $h5streamVideo.prop('muted', 'muted')
