@@ -1084,6 +1084,8 @@ $(function() {
   }
 
   function initializePTZControl() {
+    if (isPlayback) return
+
     var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
     var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
 

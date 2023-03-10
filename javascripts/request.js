@@ -31,17 +31,44 @@ $(function() {
       },
       transformRequest: [
         function(data, headers) {
-          const contentType = headers.contentType
+          var contentType = headers.contentType
 
           delete headers.contentType
 
           if (lodash.isString(data)) return data
 
-          if (data instanceof FormData) return data
+          if (data instanceof FormData || data instanceof ArrayBuffer) return data
 
           if (contentType === 'json') return JSON.stringify(data)
+          else if (contentType === 'file') {
+            var formData = new FormData()
 
-          return qs.stringify(data)
+            lodash.forEach(data, function(item, key) {
+              if (item instanceof FileList || lodash.isArray(item)) {
+                lodash.forEach(item, function(v) {
+                  formData.append(key, v)
+                })
+              } else formData.append(key, item)
+            })
+
+            return formData
+          }
+
+          var qsArrayFormat = null
+
+          if (data) {
+            qsArrayFormat = data.qsArrayFormat
+            delete data.qsArrayFormat
+          }
+
+          // comma: a=m,n repeat: a=m&a=n brackets: a[]=m&a[]=n indices: a[0]=m&a[1]=n
+          var arrayFormat = 'indices'
+
+          if (qsArrayFormat === true) arrayFormat = 'repeat'
+          else if (qsArrayFormat === false) arrayFormat = 'brackets'
+          else if (qsArrayFormat && lodash.isString(qsArrayFormat)) arrayFormat = qsArrayFormat
+
+          return qs.stringify(data, { arrayFormat: arrayFormat })
         }
       ]
     })
