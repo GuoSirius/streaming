@@ -28,7 +28,7 @@ $(function() {
       var hours = hour + 24 * day + 24 * 30 * month || ''
 
       if (hours) {
-        if (hours < 10) hours = '0' + hours
+        if (hours > 0 && hours < 10) hours = '0' + hours
 
         hours += ':'
       }

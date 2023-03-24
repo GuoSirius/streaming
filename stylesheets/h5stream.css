@@ -33,12 +33,13 @@
   display: inline-block;
   color: #fff;
   vertical-align: middle;
+  border: none;
   background-color: transparent;
   cursor: pointer;
 }
 
 .gs-h5stream-control-button:not(:last-child) {
-  margin-right: 8px;
+  margin-right: 12px;
 }
 
 .gs-h5stream-control-button i, .gs-h5stream-control-button img {
