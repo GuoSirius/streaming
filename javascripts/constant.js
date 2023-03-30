@@ -18,6 +18,12 @@ $(function() {
     ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
     TRUTH_REGEXP: /^\s*(?:on|true|1)\s*$/i,
     FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i,
+    getWindowSize: function() {
+      var width = window.innerWidth || document.documentElement.clientWidth
+      var height = window.innerHeight || document.documentElement.clientHeight
+
+      return { width: width, height: height }
+    },
     formatDuration: function(deltaDatetime, unit) {
       var duration = dayjs.duration(deltaDatetime, 'second')
 
