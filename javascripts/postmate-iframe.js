@@ -2,8 +2,26 @@ $(function() {
   var parse = Vendors.Qs.parse
   var lodash = Vendors.lodash
 
+  var noop = lodash.noop
+
   var PLAYER_URL = 'index.html'
-  window.DSW_HANDSHAKE_MODEL = {}
+
+  var REAL_PROGRESS_EVENT = 'real-progress-event'
+  var UPDATE_PROGRESS_EVENT = 'update-progress-event'
+
+  window.DSW_HANDSHAKE_MODEL = {
+    play: noop,
+    pause: noop,
+    stop: noop,
+    snapshot: noop,
+    updateProgress: noop,
+    getCurrentProgress: noop,
+    REAL_PROGRESS_EVENT: REAL_PROGRESS_EVENT,
+    UPDATE_PROGRESS_EVENT: UPDATE_PROGRESS_EVENT,
+    parentResizeHandler: noop,
+    parentScrollHandler: noop,
+    parentPositionHandler: noop
+  }
 
   var queryString = parse(location.search.slice(1))
 

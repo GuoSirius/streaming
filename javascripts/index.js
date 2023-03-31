@@ -130,4 +130,26 @@ $(function() {
 
     return $faceVideo
   }
+
+  function play() {
+    if (!player) return
+
+    player.play()
+  }
+
+  function pause(needStop) {
+    if (!player) return
+
+    player.pause()
+  }
+
+  function stop() {
+    return pause(true)
+  }
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.play = play
+  DSW_HANDSHAKE_MODEL.pause = pause
+  DSW_HANDSHAKE_MODEL.stop = stop
+  // postmate-iframe end
 })

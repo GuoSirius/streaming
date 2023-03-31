@@ -47,6 +47,7 @@ $(function() {
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var setDocTitle = void 0
   var webControlInstance = null
   var webControllerInstance = null
   var initializePluginPromise = null
@@ -83,6 +84,18 @@ $(function() {
       alert('请使用非 IE 内核浏览器进行播放，推荐使用 Chrome 内核浏览器！')
 
       return
+    }
+
+    try {
+      if (window.top !== window) {
+        setDocTitle = function(uuid) {
+          console.log('setDocTitle', uuid)
+
+          if (webControlInstance) webControlInstance._pendBg = false
+        }
+      }
+    } catch(error) {
+      // TODO 跨域 DOM 操作
     }
 
     if (usePackage) createHikVisionPlayer()
@@ -150,7 +163,7 @@ $(function() {
 
             setWindowControlCallback()
 
-            return webControlInstance.JS_CreateWnd('h5streamVideoBox', width, height)
+            return webControlInstance.JS_CreateWnd('h5streamVideoBox', width, height, { cbSetDocTitle: setDocTitle })
           })
           .then(function () {
             return initializePlugin()
@@ -340,6 +353,12 @@ $(function() {
     })
   }
 
+  function setDocOffset(top, left) {
+    if (!webControlInstance) return
+
+    webControlInstance.JS_SetDocOffset({ top: top, left: left })
+  }
+
   function integrationCallBack(data) {
     if (!consolelog) return
 
@@ -466,4 +485,14 @@ $(function() {
   }
 
   function fullscreenHandler() {}
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.play = play
+  DSW_HANDSHAKE_MODEL.pause = pause
+  DSW_HANDSHAKE_MODEL.stop = stop
+
+  DSW_HANDSHAKE_MODEL.parentResizeHandler = parentResizeHandler
+  DSW_HANDSHAKE_MODEL.parentScrollHandler = parentScrollHandler
+  DSW_HANDSHAKE_MODEL.parentPositionHandler = parentPositionHandler
+  // postmate-iframe end
 })

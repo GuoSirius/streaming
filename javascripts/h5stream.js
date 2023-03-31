@@ -738,4 +738,10 @@ $(function() {
     })
   }
   // 接口定义 end
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.play = playH5Stream
+  DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  // postmate-iframe end
 })

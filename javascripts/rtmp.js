@@ -130,4 +130,10 @@ $(function() {
 
     return true
   }
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.play = startPlay
+  DSW_HANDSHAKE_MODEL.pause = pausePlay
+  DSW_HANDSHAKE_MODEL.stop = stopPlay
+  // postmate-iframe end
 })

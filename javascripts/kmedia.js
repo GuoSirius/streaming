@@ -305,4 +305,10 @@ $(function() {
     if (kmediaInstance.isFullscreen) kmediaInstance.exitFullscreen()
     else kmediaInstance.requestFullscreen()
   }
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.play = play
+  DSW_HANDSHAKE_MODEL.pause = pause
+  DSW_HANDSHAKE_MODEL.stop = stop
+  // postmate-iframe end
 })
