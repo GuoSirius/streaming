@@ -6,8 +6,9 @@ $(function() {
 
   var PLAYER_URL = 'index.html'
 
-  var REAL_PROGRESS_EVENT = 'real-progress-event'
-  var UPDATE_PROGRESS_EVENT = 'update-progress-event'
+  var REAL_PROGRESS_EVENT = 'postmate-real-progress-event'
+  var UPDATE_PROGRESS_EVENT = 'postmate-update-progress-event'
+  var UPDATE_POSITION_EVENT = 'postmate-update-position-event'
 
   window.DSW_HANDSHAKE_MODEL = {
     play: noop,
@@ -18,9 +19,11 @@ $(function() {
     getCurrentProgress: noop,
     REAL_PROGRESS_EVENT: REAL_PROGRESS_EVENT,
     UPDATE_PROGRESS_EVENT: UPDATE_PROGRESS_EVENT,
+    UPDATE_POSITION_EVENT: UPDATE_POSITION_EVENT,
     parentResizeHandler: noop,
     parentScrollHandler: noop,
-    parentPositionHandler: noop
+    parentPositionHandler: noop,
+    getParentIframeInformation: noop
   }
 
   var queryString = parse(location.search.slice(1))

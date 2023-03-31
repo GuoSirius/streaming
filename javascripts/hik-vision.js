@@ -14,6 +14,8 @@ $(function() {
   var getWindowSize = DSW_CONSTANT.getWindowSize
   var formatDuration = DSW_CONSTANT.formatDuration
 
+  var UPDATE_POSITION_EVENT = DSW_HANDSHAKE_MODEL.UPDATE_POSITION_EVENT
+
   var queryString = parse(location.search.slice(1))
 
   var ip = queryString.ip || '53.208.62.30'
@@ -95,7 +97,7 @@ $(function() {
         }
       }
     } catch(error) {
-      // TODO 跨域 DOM 操作
+      setDocTitle = void 0
     }
 
     if (usePackage) createHikVisionPlayer()
@@ -138,7 +140,7 @@ $(function() {
     window.webControllerInstance = webControllerInstance
 
     webControllerInstance.initialize().then(function() {
-      play()
+      if (autoplay) play()
     })
 
     webControllerInstance.on(HikVision.HIK_VISION_WINDOW_SELECTED, console.log)
@@ -166,6 +168,10 @@ $(function() {
             return webControlInstance.JS_CreateWnd('h5streamVideoBox', width, height, { cbSetDocTitle: setDocTitle })
           })
           .then(function () {
+            handshakeModel.then(function(parent) {
+              parent.emit(UPDATE_POSITION_EVENT, webControlInstance)
+            })
+
             return initializePlugin()
           })
       },
@@ -335,7 +341,7 @@ $(function() {
           // 初始化后 resize 一次，规避 firefox 下首次显示窗口后插件窗口未与DIV窗口重合问题
           resizeCover()
 
-          play()
+          if (autoplay) play()
         })
       })
       .catch(function() {
@@ -486,6 +492,14 @@ $(function() {
 
   function fullscreenHandler() {}
 
+  function parentResizeHandler() {}
+
+  function parentScrollHandler() {}
+
+  function parentPositionHandler() {}
+
+  function getParentIframeInformation() {}
+
   // postmate-iframe start
   DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pause
@@ -494,5 +508,6 @@ $(function() {
   DSW_HANDSHAKE_MODEL.parentResizeHandler = parentResizeHandler
   DSW_HANDSHAKE_MODEL.parentScrollHandler = parentScrollHandler
   DSW_HANDSHAKE_MODEL.parentPositionHandler = parentPositionHandler
+  DSW_HANDSHAKE_MODEL.getParentIframeInformation = getParentIframeInformation
   // postmate-iframe end
 })
