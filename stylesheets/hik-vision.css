@@ -2,5 +2,18 @@
 }
 
 #app .h5stream-video-box {
+  color: red;
+  font-size: 24px;
+  text-align: center;
+  vertical-align: middle;
   overflow: hidden;
+  user-select: none;
+}
+
+#app .h5stream-video-box::after {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 100%;
+  vertical-align: middle;
 }
