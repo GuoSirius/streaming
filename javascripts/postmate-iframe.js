@@ -6,15 +6,19 @@ $(function() {
 
   var PLAYER_URL = 'index.html'
 
+  var ENTRY = 'executeMethod'
   var REAL_PROGRESS_EVENT = 'postmate-real-progress-event'
   var UPDATE_PROGRESS_EVENT = 'postmate-update-progress-event'
   var UPDATE_POSITION_EVENT = 'postmate-update-position-event'
 
   window.DSW_HANDSHAKE_MODEL = {
+    ENTRY: ENTRY,
     play: noop,
     pause: noop,
     stop: noop,
+    toggleMuted: noop,
     snapshot: noop,
+    fullscreen: noop,
     updateProgress: noop,
     getCurrentProgress: noop,
     REAL_PROGRESS_EVENT: REAL_PROGRESS_EVENT,
@@ -22,8 +26,7 @@ $(function() {
     UPDATE_POSITION_EVENT: UPDATE_POSITION_EVENT,
     parentResizeHandler: noop,
     parentScrollHandler: noop,
-    parentPositionHandler: noop,
-    getParentIframeInformation: noop
+    parentPositionHandler: noop
   }
 
   var queryString = parse(location.search.slice(1))
@@ -77,6 +80,8 @@ $(function() {
     var _handshakeModel = new PostmateIframe.Model({
       hello: 'world',
       executeMethod: function(data) {
+        if (!lodash.isObject(data)) data = { methodName: data }
+
         var moduleName = lodash.get(data, 'moduleName')
         var methodName = lodash.get(data, 'methodName')
         var params = lodash.get(data, 'params')

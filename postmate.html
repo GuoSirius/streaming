@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>PostmateIframe</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/postmate.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <iframe
+        id="postmateIframe"
+        class="postmate-iframe"
+        width="100%"
+        height="100%"
+        frameborder="no"
+        scrolling="no"
+        allowfullscreen
+        mozallowfullscreen
+        webkitallowfullscreen
+      ></iframe>
+    </div>
+
+    <script src="vendors/jquery.min.js"></script>
+
+    <script src="owner/vendors.bundle.js"></script>
+    <script src="owner/postmate-iframe.bundle.js"></script>
+    <script src="owner/window-query-string.bundle.js"></script>
+    <script src="owner/element-resize-observer.bundle.js"></script>
+
+    <script src="javascripts/constant.js"></script>
+    <script src="javascripts/postmate-iframe.js"></script>
+
+    <script src="javascripts/postmate.js"></script>
+  </body>
+</html>

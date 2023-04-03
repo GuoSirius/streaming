@@ -169,7 +169,7 @@ $(function() {
           })
           .then(function () {
             handshakeModel.then(function(parent) {
-              parent.emit(UPDATE_POSITION_EVENT, webControlInstance)
+              parent.emit(UPDATE_POSITION_EVENT, 'webControlInstance.JS_CreateWnd is OK')
             })
 
             return initializePlugin()
@@ -388,11 +388,14 @@ $(function() {
     if (needSetWindowCover !== false) setWindowCover()
   }
 
-  function setWindowCover() {
+  function setWindowCover(data) {
     var size = getWindowSize()
 
     var width = size.width
     var height = size.height
+
+    var pluginWidth = $h5streamVideoBox.width()
+    var pluginHeight = $h5streamVideoBox.height()
 
     var boundingClientRect = h5streamVideoBoxDom.getBoundingClientRect()
     var top = boundingClientRect.top
@@ -402,37 +405,73 @@ $(function() {
 
     var coverTop = top < 0 ? Math.abs(top) : 0
     var coverLeft = left < 0 ? Math.abs(left) : 0
-    var coverRight = right - width > 0 ? Math.round(right - width) : 0
-    var coverBottom = bottom - height > 0 ? Math.round(bottom - height) : 0
+    var coverRight = right > width ? Math.round(right - width) : 0
+    var coverBottom = bottom > height ? Math.round(bottom - height) : 0
 
     coverTop = coverTop > height ? height : coverTop
     coverLeft = coverLeft > width ? width : coverLeft
     coverRight = coverRight > width ? width : coverRight
     coverBottom = coverBottom > height ? height : coverBottom
 
+    if (data) {
+      var windowSize = data.windowSize
+      var iframePosition = data.iframePosition
+
+      if (windowSize && iframePosition) {
+        var windowWidth = windowSize.width
+        var windowHeight = windowSize.height
+
+        var pluginTop = iframePosition.top
+        var pluginLeft = iframePosition.left
+        var pluginRight = iframePosition.right
+        var pluginBottom = iframePosition.bottom
+
+        // 判断剪切矩形的 上边距
+        if (pluginTop < 0 && Math.abs(pluginTop) > top) coverTop = Math.abs(pluginTop) - top
+        else coverTop = 0
+
+        // 判断剪切矩形的 左边距
+        if (pluginLeft < 0 && Math.abs(pluginLeft) > left) coverLeft = ath.abs(pluginLeft) - left
+        else coverLeft = 0
+
+        // 判断剪切矩形的 右边距
+        var W1 = width - right
+        var W2 = windowWidth - pluginLeft
+
+        if (W2 < pluginWidth) coverRight = Math.max(0, width - W2 - W1) || 0
+        else coverRight = 0
+
+        // 判断剪切矩形的 下边距
+        var H1 = pluginBottom - windowHeight
+        var H2 = height - bottom
+
+        coverBottom = Math.max(0, H1 - H2) || 0
+      }
+    }
+
     // 多1个像素点防止还原后边界缺失一个像素条
-    if (webControlInstance) webControlInstance.JS_RepairPartWindow(0, 0, width + 1, height)
-    else if (webControllerInstance) webControllerInstance.repairPartWindow(0, 0, width + 1, height)
+    if (webControlInstance) webControlInstance.JS_RepairPartWindow(0, 0, width + 1, height + 1)
+    else if (webControllerInstance) webControllerInstance.repairPartWindow(0, 0, width + 1, height + 1)
 
     if (coverTop != 0) {
       // 多剪掉一个像素条，防止出现剪掉一部分窗口后出现一个像素条
-      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, 0, width + 1, coverTop)
-      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, 0, width + 1, coverTop)
+      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, 0, width + 1, coverTop + 1)
+      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, 0, width + 1, coverTop + 1)
     }
 
     if (coverLeft != 0) {
-      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, 0, coverLeft, height)
-      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, 0, coverLeft, height)
+      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, 0, coverLeft + 1, height + 1)
+      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, 0, coverLeft + 1, height + 1)
     }
 
     if (coverRight != 0) {
-      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(width - coverRight, 0, coverRight, height)
-      else if (webControllerInstance) webControllerInstance.cutPartWindow(width - coverRight, 0, coverRight, height)
+      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(width - coverRight, 0, coverRight + 1, height + 1)
+      else if (webControllerInstance) webControllerInstance.cutPartWindow(width - coverRight, 0, coverRight + 1, height + 1)
     }
 
     if (coverBottom != 0) {
-      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, height - coverBottom, width, coverBottom)
-      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, height - coverBottom, width, coverBottom)
+      if (webControlInstance) webControlInstance.JS_CuttingPartWindow(0, height - coverBottom, width + 1, coverBottom + 1)
+      else if (webControllerInstance) webControllerInstance.cutPartWindow(0, height - coverBottom, width + 1, coverBottom + 1)
     }
   }
 
@@ -492,15 +531,29 @@ $(function() {
 
   function fullscreenHandler() {}
 
-  function parentResizeHandler() {}
-
-  function parentScrollHandler() {}
-
-  function parentPositionHandler() {}
-
-  function getParentIframeInformation() {}
-
   // postmate-iframe start
+  function parentResizeHandler(data) {
+    parentScrollHandler(data)
+  }
+
+  function parentScrollHandler(data) {
+    data = data || {}
+
+    var iframeOffset = data.iframeOffset || {}
+
+    var negativeIdTop = iframeOffset.negativeIdTop
+    var negativeIdLeft = iframeOffset.negativeIdLeft
+
+    setDocOffset(negativeIdTop, negativeIdLeft)
+
+    resizeCover(false)
+    setWindowCover(data)
+  }
+
+  function parentPositionHandler(data) {
+    return parentScrollHandler(data)
+  }
+
   DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pause
   DSW_HANDSHAKE_MODEL.stop = stop
@@ -508,6 +561,5 @@ $(function() {
   DSW_HANDSHAKE_MODEL.parentResizeHandler = parentResizeHandler
   DSW_HANDSHAKE_MODEL.parentScrollHandler = parentScrollHandler
   DSW_HANDSHAKE_MODEL.parentPositionHandler = parentPositionHandler
-  DSW_HANDSHAKE_MODEL.getParentIframeInformation = getParentIframeInformation
   // postmate-iframe end
 })
