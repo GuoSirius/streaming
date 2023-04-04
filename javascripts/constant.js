@@ -42,6 +42,21 @@ $(function() {
       var durationString = hours + duration.format('mm:ss')
 
       return durationString
+    },
+    calculateDuration: function(durationString) {
+      durationString = String(durationString)
+
+      var aryIndex = 0
+      var aryLists = [1, 60, 60 * 60]
+
+      return durationString
+        .split(':')
+        .reverse()
+        .reduce(function(accumulator, item, index) {
+          var ary = aryLists[aryIndex++] || 0
+
+          return accumulator + ((item * ary) || 0)
+        }, 0)
     }
   }
 

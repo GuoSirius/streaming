@@ -541,8 +541,8 @@ $(function() {
 
     var iframeOffset = data.iframeOffset || {}
 
-    var negativeIdTop = iframeOffset.negativeIdTop
-    var negativeIdLeft = iframeOffset.negativeIdLeft
+    var negativeIdTop = iframeOffset.negativeIdoTop
+    var negativeIdLeft = iframeOffset.negativeIdoLeft
 
     setDocOffset(negativeIdTop, negativeIdLeft)
 

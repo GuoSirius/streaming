@@ -14,6 +14,7 @@ $(function() {
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
 
   var PERFORMANCE_MAP = {
     0: '表示卡顿',
@@ -1387,8 +1388,68 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
-  DSW_HANDSHAKE_MODEL.play = playH5Stream
+  function play() {
+    return new Promise(function(resolve, reject) {
+      playH5Stream()
+        .then(function() {
+          resolve()
+        })
+        .catch(reject)
+    })
+  }
+
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    $gsH5streamControlMuted.triggerHandler('click')
+  }
+
+  function updateProgress(deltaTime) {
+    if (!isPlayback) return
+
+    var datetime = null
+
+    if (!lodash.isFinite(deltaTime)) {
+      datetime = dayjs(deltaTime)
+
+      if (!datetime.isValid()) return
+
+      deltaTime = datetime.diff(startDatetime, 'second')
+    }
+
+    deltaTime = Math.floor(deltaTime)
+
+    if (Number.isNaN(deltaTime) || deltaTime < 0) return
+
+    dealProgressBar(deltaTime)
+    updateElapsedDuration(h5streamVideoDom, deltaTime)
+
+    updateSeek(deltaTime, true)
+  }
+
+  function getCurrentProgress() {
+    var datetime = ''
+    var deltaTime = 0
+
+    if (!isPlayback) return { datetime: datetime, deltaTime: deltaTime }
+
+    deltaTime = $gsH5streamActionElapsedDuration.text()
+    deltaTime = calculateDuration(deltaTime)
+
+    datetime = startDatetime.clone().add(deltaTime, 'second').format()
+
+    return { datetime: datetime, deltaTime: deltaTime }
+  }
+
+  DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
   DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
+  DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
   // postmate-iframe end
 })
