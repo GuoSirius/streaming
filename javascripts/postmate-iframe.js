@@ -11,6 +11,9 @@ $(function() {
   var UPDATE_PROGRESS_EVENT = 'postmate-update-progress-event'
   var UPDATE_POSITION_EVENT = 'postmate-update-position-event'
 
+  var TRACKER_FACE_DETECTION_EVENT = 'postmate-tracker-face-detection-event'
+  var FACE_API_FACE_DETECTION_EVENT = 'postmate-face-api-face-detection-event'
+
   window.DSW_HANDSHAKE_MODEL = {
     ENTRY: ENTRY,
     play: noop,
@@ -21,9 +24,12 @@ $(function() {
     toggleMuted: noop,
     updateProgress: noop,
     getCurrentProgress: noop,
+    emitCurrentProgress: noop,
     REAL_PROGRESS_EVENT: REAL_PROGRESS_EVENT,
     UPDATE_PROGRESS_EVENT: UPDATE_PROGRESS_EVENT,
     UPDATE_POSITION_EVENT: UPDATE_POSITION_EVENT,
+    TRACKER_FACE_DETECTION_EVENT: TRACKER_FACE_DETECTION_EVENT,
+    FACE_API_FACE_DETECTION_EVENT: FACE_API_FACE_DETECTION_EVENT,
     parentResizeHandler: noop,
     parentScrollHandler: noop,
     parentPositionHandler: noop
@@ -33,6 +39,9 @@ $(function() {
 
   var handshake = null
   var handshakeModel = null
+
+  window.handshake = handshake
+  window.handshakeModel = handshakeModel || Promise.resolve()
 
   initializePostmateModel()
 

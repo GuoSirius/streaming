@@ -11,6 +11,7 @@ $(function() {
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
 
   var queryString = parse(location.search.slice(1))
 
@@ -740,8 +741,78 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    $gsH5streamControlMuted.triggerHandler('click')
+  }
+
+  function updateProgress(deltaTime) {
+    if (!isPlayback || !isValidDatetime) return
+
+    var datetime = null
+
+    if (!lodash.isFinite(deltaTime)) {
+      datetime = dayjs(deltaTime)
+
+      if (!datetime.isValid()) return
+
+      deltaTime = datetime.diff(startDatetime, 'second')
+    }
+
+    deltaTime = Math.floor(deltaTime)
+
+    if (Number.isNaN(deltaTime) || deltaTime < 0) return
+
+    dealProgressBar(deltaTime)
+    updateElapsedDuration(h5streamVideoDom, deltaTime)
+
+    updateSeek(deltaTime, true)
+  }
+
+  function getCurrentProgress() {
+    var datetime = ''
+    var deltaTime = 0
+
+    if (!isPlayback || !isValidDatetime) return { datetime: datetime, deltaTime: deltaTime }
+
+    deltaTime = $gsH5streamActionElapsedDuration.text()
+    deltaTime = calculateDuration(deltaTime)
+
+    datetime = startDatetime.clone().add(deltaTime, 'second').format()
+
+    var _startDatetime = startDatetime.format()
+    var _endDatetime = endDatetime.format()
+
+    return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
+  }
+
+  var previousDeltaTime = -1
+  function emitCurrentProgress(isForce) {
+    var currentProgress = getCurrentProgress()
+
+    if (!isForce && previousDeltaTime === currentProgress.deltaTime) return
+
+    previousDeltaTime = currentProgress.deltaTime
+
+    handshakeModel.then(function(parent) {
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.REAL_PROGRESS_EVENT, currentProgress)
+      parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+    })
+  }
+
   DSW_HANDSHAKE_MODEL.play = playH5Stream
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
   DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
+  DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
+  DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress
   // postmate-iframe end
 })

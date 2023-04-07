@@ -169,6 +169,8 @@ $(function() {
           })
           .then(function () {
             handshakeModel.then(function(parent) {
+              if (!parent || !lodash.isFunction(parent.emit)) return
+
               parent.emit(UPDATE_POSITION_EVENT, 'webControlInstance.JS_CreateWnd is OK')
             })
 

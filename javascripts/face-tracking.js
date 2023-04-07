@@ -53,12 +53,24 @@ $(function() {
 
     faceApiInstance.extractFaces(result, false).then(function(result) {
       window.extractResult = result
+
+      handshakeModel.then(function(parent) {
+        if (!parent || !lodash.isFunction(parent.emit)) return
+
+        parent.emit(DSW_HANDSHAKE_MODEL.FACE_API_FACE_DETECTION_EVENT, result)
+      })
     })
   })
 
   faceApiInstance.on(FaceApi.TRACKER_FACE_DETECTION, function(result) {
     // console.log('TRACKER_FACE_DETECTION', result.data)
     window.trackingResult = result
+
+    handshakeModel.then(function(parent) {
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.TRACKER_FACE_DETECTION_EVENT, result)
+    })
   })
 
   function startFaceTrack(options) {

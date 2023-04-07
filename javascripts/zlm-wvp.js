@@ -984,6 +984,8 @@ $(function() {
 
     updateProgressBar(deltaTime)
     updateProgressTime(deltaTime)
+
+    emitCurrentProgress()
   }
 
   function updateProgressBar(deltaTime) {
@@ -1440,7 +1442,26 @@ $(function() {
 
     datetime = startDatetime.clone().add(deltaTime, 'second').format()
 
-    return { datetime: datetime, deltaTime: deltaTime }
+    var _startDatetime = startDatetime.format()
+    var _endDatetime = endDatetime.format()
+
+    return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
+  }
+
+  var previousDeltaTime = -1
+  function emitCurrentProgress(isForce) {
+    var currentProgress = getCurrentProgress()
+
+    if (!isForce && previousDeltaTime === currentProgress.deltaTime) return
+
+    previousDeltaTime = currentProgress.deltaTime
+
+    handshakeModel.then(function(parent) {
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.REAL_PROGRESS_EVENT, currentProgress)
+      parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+    })
   }
 
   DSW_HANDSHAKE_MODEL.play = play
@@ -1451,5 +1472,6 @@ $(function() {
   DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
   DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
   DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
+  DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress
   // postmate-iframe end
 })
