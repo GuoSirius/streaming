@@ -93,6 +93,7 @@ $(function() {
   var isFromEvent = false
   var isMouseDown = false
   var hasHiddenTab = false
+  var previousDeltaTime = -1
 
   var $document = $(document)
   var $app = $('#app')
@@ -804,6 +805,7 @@ $(function() {
     else player.destroy()
 
     player = null
+    previousDeltaTime = -1
     // resetElapsedDuration()
   }
 
@@ -984,8 +986,6 @@ $(function() {
 
     updateProgressBar(deltaTime)
     updateProgressTime(deltaTime)
-
-    emitCurrentProgress()
   }
 
   function updateProgressBar(deltaTime) {
@@ -1015,6 +1015,8 @@ $(function() {
     deltaTime = formatDuration(deltaTime, 'second')
 
     $gsH5streamActionElapsedDuration.text(deltaTime)
+
+    emitCurrentProgress()
   }
 
   function initializeControlAction() {
@@ -1448,7 +1450,6 @@ $(function() {
     return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
   }
 
-  var previousDeltaTime = -1
   function emitCurrentProgress(isForce) {
     var currentProgress = getCurrentProgress()
 

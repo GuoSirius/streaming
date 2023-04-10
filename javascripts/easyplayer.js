@@ -175,8 +175,13 @@ $(function() {
   }
 
   // postmate-iframe start
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot($easyPlayerVideo, needBlob, needRealSize)
+  }
+
   DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pause
   DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
   // postmate-iframe end
 })

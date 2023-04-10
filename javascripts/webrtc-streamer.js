@@ -817,8 +817,19 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    $gsH5streamControlMuted.triggerHandler('click')
+  }
+
   DSW_HANDSHAKE_MODEL.play = playH5Stream
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
   DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
   // postmate-iframe end
 })

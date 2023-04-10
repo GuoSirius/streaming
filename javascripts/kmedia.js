@@ -20,7 +20,7 @@ $(function() {
   var theme = queryString.theme || 'blue'
   var timeout = +queryString.timeout || 0
   var nmediaId = queryString.nmediaId || 0
-  var querySite = +queryString.nmediaId || 3
+  var querySite = +queryString.querySite || 3
   var preferredPath = +queryString.preferredPath
 
   var startDatetime = queryString.startDatetime || ''
@@ -61,6 +61,7 @@ $(function() {
 
   var isPlaying = false
   var hasHiddenTab = false
+  var previousDeltaTime = -1
 
   type = type || (isPlayback ? 'nonLiveStreaming' : (isLiving ? 'liveStreaming' : 'file'))
 
@@ -162,6 +163,10 @@ $(function() {
 
         e.stopPropagation()
       })
+    })
+
+    kmediaInstance.durationChange(function() {
+      emitCurrentProgress()
     })
 
     kmediaInstance.onPlay(function() {
@@ -272,8 +277,11 @@ $(function() {
   function pause(needStop) {
     if (!kmediaInstance) return
 
-    if (needStop) kmediaInstance.stop()
-    else kmediaInstance.pause()
+    if (needStop) {
+      previousDeltaTime = -1
+
+      kmediaInstance.stop()
+    } else kmediaInstance.pause()
   }
 
   function stop() {
@@ -302,13 +310,80 @@ $(function() {
   function fullscreenHandler() {
     if (!kmediaInstance) return
 
-    if (kmediaInstance.isFullscreen) kmediaInstance.exitFullscreen()
+    if (kmediaInstance.isFullscreen()) kmediaInstance.exitFullscreen()
     else kmediaInstance.requestFullscreen()
   }
 
   // postmate-iframe start
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot($kmediaVideo, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    var isMuted = mutePlayer()
+
+    mutePlayer(!isMuted)
+  }
+
+  function updateProgress(deltaTime) {
+    if (!isPlayback) return
+
+    var datetime = null
+
+    if (!lodash.isFinite(deltaTime)) {
+      datetime = dayjs(deltaTime)
+
+      if (!datetime.isValid()) return
+
+      deltaTime = datetime.diff(startDatetime, 'second')
+    }
+
+    deltaTime = Math.floor(deltaTime)
+
+    if (Number.isNaN(deltaTime) || deltaTime < 0) return
+
+    kmediaInstance.currentTime(deltaTime)
+  }
+
+  function getCurrentProgress() {
+    var datetime = ''
+    var deltaTime = 0
+
+    if (!isPlayback) return { datetime: datetime, deltaTime: deltaTime }
+
+    deltaTime = kmediaInstance.currentTime()
+
+    datetime = startDatetime.clone().add(deltaTime, 'second').format()
+
+    var _startDatetime = startDatetime.format()
+    var _endDatetime = endDatetime.format()
+
+    return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
+  }
+
+  function emitCurrentProgress(isForce) {
+    var currentProgress = getCurrentProgress()
+
+    if (!isForce && previousDeltaTime === currentProgress.deltaTime) return
+
+    previousDeltaTime = currentProgress.deltaTime
+
+    handshakeModel.then(function(parent) {
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.REAL_PROGRESS_EVENT, currentProgress)
+      parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+    })
+  }
+
   DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pause
   DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
+  DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
+  DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress
   // postmate-iframe end
 })
