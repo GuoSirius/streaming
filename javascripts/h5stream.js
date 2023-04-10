@@ -33,9 +33,35 @@ $(function() {
   baseUrl = lodash.trim(baseUrl, '/ ')
 
   var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
+  var streamcheck = queryString.streamcheck || DSW_CONSTANT.h5streamCheck
   var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
   var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
   var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
+
+  streamcheck = String(!FALSITY_REGEXP.test(streamcheck))
+
+  if (streamprofile !== 'main' && streamprofile !== 'sub') {
+    streamprofile = !FALSITY_REGEXP.test(streamprofile)
+
+    if (streamprofile) streamprofile = 'main'
+    else streamprofile = 'sub'
+  }
+
+  if (hlsver !== 'v1' && hlsver !== 'v2') {
+    hlsver = hlsver != null && !FALSITY_REGEXP.test(hlsver)
+
+    if (hlsver) hlsver = 'v2'
+    else hlsver = 'v1'
+  }
+
+  if (rtcengine !== 'v1' && rtcengine !== 'v2') {
+    rtcengine = rtcengine != null && !FALSITY_REGEXP.test(rtcengine)
+
+    if (rtcengine) rtcengine = 'v2'
+    else rtcengine = 'v1'
+  }
+
+  var needWebRTC = rtcengine === 'v2'
 
   var keepWatch = queryString.keepWatch
   keepWatch = keepWatch == null ? false : dayjs(keepWatch)
@@ -48,7 +74,7 @@ $(function() {
   var startDatetime = filename ? '' : queryString.startDatetime || ''
   var endDatetime = filename ? '' : queryString.endDatetime || ''
 
-  var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var useWebRTC = needWebRTC || (queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
 
@@ -153,6 +179,7 @@ $(function() {
     session: session,
     hlsver: hlsver,
     rtcengine: rtcengine,
+    streamcheck: streamcheck,
     streamprofile: streamprofile
   }
 
