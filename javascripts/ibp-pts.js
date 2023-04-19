@@ -115,7 +115,10 @@ $(function() {
 
       updateElapsedNormalDuration(elapsedVideoDuration)
     } else {
-      elapsedTotalDuration = +elapsedVideoDuration || elapsedTotalDuration
+      elapsedVideoDuration = +elapsedVideoDuration
+
+      if (!Number.isNaN(elapsedVideoDuration)) elapsedTotalDuration = elapsedVideoDuration
+
       updateElapsedDraggedDuration(video)
     }
 
@@ -203,11 +206,11 @@ $(function() {
   }
 
   window.getElapsedDuration = getElapsedDuration
-  window.resetElapsedDuration = resetElapsedDuration
-  window.updateElapsedDuration = updateElapsedDuration
-  window.updateElapsedTotalDuration = updateElapsedTotalDuration
-  window.updateElapsedSpeedDuration = updateElapsedSpeedDuration
+  window.resetElapsedDuration = resetElapsedDuration // 初始化播放时调用
+  window.updateElapsedDuration = updateElapsedDuration // 拖动、突变时调用
+  window.updateElapsedTotalDuration = updateElapsedTotalDuration // timeupdate 事件调用
+  window.updateElapsedSpeedDuration = updateElapsedSpeedDuration // waiting、play、pause 事件调用
   window.updateElapsedNormalDuration = updateElapsedNormalDuration
-  window.updateElapsedPausedDuration = updateElapsedPausedDuration
+  window.updateElapsedPausedDuration = updateElapsedPausedDuration // waiting、play、pause 事件调用
   window.updateElapsedDraggedDuration = updateElapsedDraggedDuration
 })

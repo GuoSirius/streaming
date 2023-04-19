@@ -61,6 +61,7 @@ $(function() {
 
   var isPlaying = false
   var hasHiddenTab = false
+  var isAbruptChange = false
   var previousDeltaTime = -1
 
   type = type || (isPlayback ? 'nonLiveStreaming' : (isLiving ? 'liveStreaming' : 'file'))
@@ -342,6 +343,8 @@ $(function() {
 
     if (Number.isNaN(deltaTime) || deltaTime < 0) return
 
+    isAbruptChange = true
+
     kmediaInstance.currentTime(deltaTime)
   }
 
@@ -369,10 +372,15 @@ $(function() {
     previousDeltaTime = currentProgress.deltaTime
 
     handshakeModel.then(function(parent) {
+      var _isAbruptChange = isAbruptChange
+
+      isAbruptChange = false
+
       if (!parent || !lodash.isFunction(parent.emit)) return
 
       parent.emit(DSW_HANDSHAKE_MODEL.REAL_PROGRESS_EVENT, currentProgress)
-      parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+
+      if (_isAbruptChange) parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
     })
   }
 

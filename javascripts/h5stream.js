@@ -104,6 +104,7 @@ $(function() {
   var hasPlayed = false
   var isMouseDown = false
   var hasHiddenTab = false
+  var isAbruptChange = false
   var previousDeltaTime = -1
 
   var $document = $(document)
@@ -489,6 +490,8 @@ $(function() {
     var progressPercent = width ? deltaX / width : 0
     var deltaTime = deltaDatetime * progressPercent
 
+    isAbruptChange = true
+
     deltaTime = Math.floor(deltaTime)
 
     dealProgressBar(deltaTime)
@@ -798,6 +801,8 @@ $(function() {
 
     if (Number.isNaN(deltaTime) || deltaTime < 0) return
 
+    isAbruptChange = true
+
     dealProgressBar(deltaTime)
     updateElapsedDuration(h5streamVideoDom, deltaTime)
 
@@ -829,10 +834,15 @@ $(function() {
     previousDeltaTime = currentProgress.deltaTime
 
     handshakeModel.then(function(parent) {
+      var _isAbruptChange = isAbruptChange
+
+      isAbruptChange = false
+
       if (!parent || !lodash.isFunction(parent.emit)) return
 
       parent.emit(DSW_HANDSHAKE_MODEL.REAL_PROGRESS_EVENT, currentProgress)
-      parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+
+      if (_isAbruptChange) parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
     })
   }
 
