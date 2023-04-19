@@ -7,9 +7,9 @@ $(function() {
   var PLAYER_URL = 'index.html'
 
   var ENTRY = 'executeMethod'
-  var REAL_PROGRESS_EVENT = 'postmate-real-progress-event'
-  var UPDATE_PROGRESS_EVENT = 'postmate-update-progress-event'
   var UPDATE_POSITION_EVENT = 'postmate-update-position-event'
+  var UPDATE_PROGRESS_EVENT = 'postmate-update-progress-event'
+  var REALTIME_PROGRESS_EVENT = 'postmate-realtime-progress-event'
 
   var TRACKER_FACE_DETECTION_EVENT = 'postmate-tracker-face-detection-event'
   var FACE_API_FACE_DETECTION_EVENT = 'postmate-face-api-face-detection-event'
@@ -25,9 +25,9 @@ $(function() {
     updateProgress: noop,
     getCurrentProgress: noop,
     emitCurrentProgress: noop,
-    REAL_PROGRESS_EVENT: REAL_PROGRESS_EVENT,
-    UPDATE_PROGRESS_EVENT: UPDATE_PROGRESS_EVENT,
     UPDATE_POSITION_EVENT: UPDATE_POSITION_EVENT,
+    UPDATE_PROGRESS_EVENT: UPDATE_PROGRESS_EVENT,
+    REALTIME_PROGRESS_EVENT: REALTIME_PROGRESS_EVENT,
     TRACKER_FACE_DETECTION_EVENT: TRACKER_FACE_DETECTION_EVENT,
     FACE_API_FACE_DETECTION_EVENT: FACE_API_FACE_DETECTION_EVENT,
     parentResizeHandler: noop,
