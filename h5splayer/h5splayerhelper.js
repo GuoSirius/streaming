@@ -43,7 +43,7 @@ function H5sSafariBrowser(){
     return false;
 }
 
-function H5sAndriodPlatform(){
+function H5sAndroidPlatform(){
     var browserName=platform.os.family;
     if(/android/i.test(browserName) ){
         return true;
@@ -106,3 +106,5 @@ function H5sSnapshot(vid, fileName)
 	dlLink.click();
 	document.body.removeChild(dlLink);
 }
+
+
