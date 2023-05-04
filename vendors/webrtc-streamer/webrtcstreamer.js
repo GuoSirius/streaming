@@ -57,7 +57,7 @@ WebRtcStreamer.prototype.connect = function(videourl, audiourl, options, localst
  * Disconnect a WebRTC Stream and clear videoElement source
 */
 WebRtcStreamer.prototype.disconnect = function() {		
-	if (this.videoElement?.srcObject) {
+	if (this.videoElement && this.videoElement.srcObject) {
 		this.videoElement.srcObject.getTracks().forEach(track => {
 			track.stop()
 			this.videoElement.srcObject.removeTrack(track);
