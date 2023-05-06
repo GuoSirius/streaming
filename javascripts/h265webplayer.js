@@ -1,6 +1,124 @@
 $(function() {
-  // 1、mp4格式的点播（音频需是aac格式的，其余音频格式待兼容）。
-  // 2、flv格式的直播。
+  var stringify = Vendors.Qs.stringify
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var IE_NAME = DSW_CONSTANT.IE_NAME
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
+
+  var queryString = parse(location.search.slice(1))
+
+  var src = queryString.playSrc || queryString.src
+  var type = queryString.mimeType || queryString.type
+
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
+
+  var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
+  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
+  var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
+
+  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var totalDuration = formatDuration(deltaDatetime, 'second')
+
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+
+  var isPlayback = isValidDatetime
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var player = null
+
+  var isPlaying = false
+  var isFromEvent = false
+  var isMouseDown = false
+  var hasHiddenTab = false
+  var isAbruptChange = false
+  var previousDeltaTime = -1
+
+  var $document = $(document)
+  var $app = $('#app')
+  var $h5streamVideo = $('#h5streamVideo')
+  var $h5streamVideoBox = $('#h5streamVideoBox')
+  var $h5streamVideoPaused = $('#h5streamVideoPaused')
+
+  // 播放控制 start
+  var $gsH5streamPlayAction = $('#gsH5streamPlayAction')
+
+  var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
+  var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
+
+  var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
+  var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
+
+  var $gsH5streamActionTotalDuration = $('#gsH5streamActionTotalDuration')
+  var $gsH5streamActionElapsedDuration = $('#gsH5streamActionElapsedDuration')
+
+  var $gsH5streamActionProgressBar = $('#gsH5streamActionProgressBar')
+  var $gsH5streamActionPercentBar = $('#gsH5streamActionPercentBar')
+  var $gsH5streamActionProgressDot = $('#gsH5streamActionProgressDot')
+  // 播放控制 end
+
+  // 流媒体控制 start
+  var $gsH5streamControlAction = $('#gsH5streamControlAction')
+
+  var $gsH5streamControlMuted = $('#gsH5streamControlMuted')
+  var $gsH5streamControlMutedIcon = $('#gsH5streamControlMutedIcon')
+
+  var $gsH5streamControlSnapshot = $('#gsH5streamControlSnapshot')
+  var $gsH5streamControlCamera = $('#gsH5streamControlCamera')
+
+  var $gsH5streamControlRecord = $('#gsH5streamControlRecord')
+  var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
+
+  var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+  var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
+
+  var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
+  var $gsH5streamControlClose = $('#gsH5streamControlClose')
+  // 流媒体控制 end
+
+  var appDom = $app.get(0)
+  var h5streamVideoDom = $h5streamVideo.get(0)
+  var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
+
+  /**
+   * 1、MP4格式的点播视频（音频需是 AAC 格式的，其余音频格式待兼容）
+   * 2、FLV http-flv协议的直播视频
+   */
+  function createKingsoftCloudPlayer() {
+  }
+
+  // https://github.com/numberwolf/h265web.js#能力矩阵
+  function createHEVCPlayer() {}
+
+  /**
+   * 1、MP4格式的点播视频
+   * 2、HLS m3u8协议的直播视频
+   */
+  function createGoldVideoPlayer() {}
+
   var player = h265js.createPlayer({
             isLive: true
         },
