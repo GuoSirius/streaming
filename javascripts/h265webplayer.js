@@ -24,7 +24,7 @@ $(function() {
   var isLive = !FALSITY_REGEXP.test(queryString.isLive)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
-  // src = getFilePath('medias/h265.mp4')
+  if (src === 'mp4') src = getFilePath('medias/h265.mp4')
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -410,8 +410,6 @@ $(function() {
     } else if (/\.flv(?:$|\?|#)/i.test(src)) {
       if (!type) type = 'FLV'
     }
-
-    console.log(type, src)
   }
 
   function resizePlayer() {
