@@ -25,6 +25,20 @@ $(function() {
 
       return { width: width, height: height }
     },
+    getFilePath: function(path) {
+      var origin = location.origin
+      var pathname = location.pathname
+
+      path = path || ''
+      path = String(path)
+      path = path.replace(/^(\s|\/)+|\s+$/gi, '')
+
+      pathname = pathname.replace(/\/[^/]*$/i, '/')
+
+      var filePath = origin + pathname + path
+
+      return filePath
+    },
     formatDuration: function(deltaDatetime, unit) {
       var duration = dayjs.duration(deltaDatetime, 'second')
 

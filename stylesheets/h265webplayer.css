@@ -3,4 +3,18 @@
 
 #app .h5stream-video-box {
   display: none;
+  overflow: hidden;
+}
+
+#app .h5stream-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background-color: #000;
+}
+
+#app .h5stream-canvas, #app .h5stream-audio {
+  display: none;
 }
