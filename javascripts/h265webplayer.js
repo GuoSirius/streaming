@@ -21,7 +21,9 @@ $(function() {
   var src = queryString.playSrc || queryString.src || 'https://omc3i.codesandbox.io/ts/playlist.m3u8'
   var type = queryString.mimeType || queryString.type
   var token = queryString.token
+
   var isLive = !FALSITY_REGEXP.test(queryString.isLive)
+  var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
   if (src === 'mp4') src = getFilePath('medias/h265.mp4')
@@ -49,7 +51,7 @@ $(function() {
   var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
   var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
 
-  var isPlayback = isValidDatetime
+  var isPlayback = isValidDatetime || !isLive
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var player = null
@@ -269,7 +271,7 @@ $(function() {
         core: 0, // 0: 默认播放内核 1: 备用播放内核
         rawFps: 30, // HEVC/AVC裸流播放时候的帧率设定
         autoCrop: false, // 如果播放器配置的长宽与视频纵横比不匹配，自动裁剪黑边区域
-        moovStartFlag: true, // Mp4 的 moov box 是否前置 关联到动态加载
+        moovStartFlag: moovStartFlag, // Mp4 的 moov box 是否前置 关联到动态加载
         coreProbePart: 0.3, // 探测 Mp4 媒体的属性，百分比 0.0~1.0, 正常 moov 前置的文件都用0.1(10%)可以（只适用于备用播放内核)
         ignoreAudio: +!hasAudio, // 0: 带音频播放 1: 忽略音频播放(只对H265视频生效)
         probeSize: 8192, // HTTP-FLV直播模式下的探测长度
@@ -286,6 +288,11 @@ $(function() {
     // 播放器封面图加载完成
     player.onReadyShowDone = function() {
       console.log('onReadyShowDone')
+
+      if (autoplay && !player.isPlaying()) player.play()
+
+      $h5streamVideo = $h5streamVideoBox.find('video').eq(0)
+      h5streamVideoDom = $h5streamVideo.get(0)
     }
 
     // 当前正在缓存帧数据
@@ -300,7 +307,7 @@ $(function() {
 
     // 播放器缓冲进度
     player.onCacheProcess = function(cachePTS) {
-      console.log('onCacheProcess', cachePTS)
+      // console.log('onCacheProcess', cachePTS)
     }
 
     // 播放器当前播放PTS时刻更新
