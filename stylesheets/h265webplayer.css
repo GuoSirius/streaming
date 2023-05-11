@@ -3,7 +3,6 @@
 
 #app .h5stream-video-box {
   display: none;
-  overflow: hidden;
 }
 
 #app .h5stream-canvas {

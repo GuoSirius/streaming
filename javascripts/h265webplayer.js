@@ -22,6 +22,7 @@ $(function() {
   var type = queryString.mimeType || queryString.type
   var token = queryString.token
   var isLive = !FALSITY_REGEXP.test(queryString.isLive)
+  var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
   // src = getFilePath('medias/h265.mp4')
 
@@ -120,6 +121,10 @@ $(function() {
 
   function initializePlayer() {
     createPlayer()
+
+    erdUltraFast.listenTo(appDom, function() {
+      resizePlayer()
+    })
   }
 
   function createPlayer() {
@@ -236,8 +241,8 @@ $(function() {
 
   /**
    * https://github.com/numberwolf/h265web.js#能力矩阵
-   * 1、Websocket FLV/TS
-   * 2、HTTP FLV/TS/HLS
+   * 1、Websocket FLV/TS/HEVC
+   * 2、HTTP FLV/TS/HEVC/HLS/MP4/MOV/MKV/PS
    */
   function createHEVCPlayer() {
     $h5streamCanvas.hide()
@@ -264,7 +269,7 @@ $(function() {
         core: 0, // 0: 默认播放内核 1: 备用播放内核
         rawFps: 30, // HEVC/AVC裸流播放时候的帧率设定
         autoCrop: false, // 如果播放器配置的长宽与视频纵横比不匹配，自动裁剪黑边区域
-        moovStartFlag: false, // Mp4 的 moov box 是否前置 关联到动态加载
+        moovStartFlag: true, // Mp4 的 moov box 是否前置 关联到动态加载
         coreProbePart: 0.3, // 探测 Mp4 媒体的属性，百分比 0.0~1.0, 正常 moov 前置的文件都用0.1(10%)可以（只适用于备用播放内核)
         ignoreAudio: +!hasAudio, // 0: 带音频播放 1: 忽略音频播放(只对H265视频生效)
         probeSize: 8192, // HTTP-FLV直播模式下的探测长度
@@ -273,62 +278,54 @@ $(function() {
       }
     })
 
+    // 媒体文件当前加载成功，可以进行播放
+    player.onLoadFinish = function() {
+      console.log('onLoadFinish')
+    }
+
     // 播放器封面图加载完成
     player.onReadyShowDone = function() {
       console.log('onReadyShowDone')
     }
 
-    // 播放器播放状态
-    player.onPlayState = function(isPlaying) {
-      console.log('onPlayState', arguments)
-    }
-
-    // 媒体文件当前加载成功，可以进行播放
-    player.onLoadFinish = function() {
-      console.log('onLoadFinish')
-
-      resizePlayer()
-    }
-
-    // 播放器当前播放PTS时刻更新
-    player.onPlayTime = function(videoPTS) {
-      console.log('onPlayTime', arguments)
-    }
-
-    // 播放器媒体播放结束
-    player.onPlayFinish = function() {
-      console.log('onPlayFinish', arguments)
-    }
-
-    // 主要用于SEEK完成做一些操作
-    player.onSeekFinish = function() {
-      console.log('onSeekFinish', arguments)
-    }
-
-    // 可以利用事件回调的YUV做全屏播放
-    // 需要调用 setRenderScreen 函数开启才可以收到事件回调数据
-    player.onRender = function(width, height, imageBufferY, imageBufferB, imageBufferR) {
-      console.log('onRender', arguments)
-    }
-
     // 当前正在缓存帧数据
     player.onLoadCache = function() {
-      console.log('onLoadCache', arguments)
-    }
-
-    // 播放器缓冲进度
-    player.onCacheProcess = function(currentPTS) {
-      // console.log('onCacheProcess', currentPTS)
+      console.log('onLoadCache')
     }
 
     // 帧数据缓存完成
     player.onLoadCacheFinshed = function() {
-      console.log('onLoadCacheFinshed', arguments)
+      console.log('onLoadCacheFinshed')
+    }
+
+    // 播放器缓冲进度
+    player.onCacheProcess = function(cachePTS) {
+      console.log('onCacheProcess', cachePTS)
+    }
+
+    // 播放器当前播放PTS时刻更新
+    player.onPlayTime = function(videoPTS) {
+      console.log('onPlayTime', videoPTS)
+    }
+
+    // 播放器媒体播放结束
+    player.onPlayFinish = function() {
+      console.log('onPlayFinish')
+    }
+
+    // 主要用于SEEK完成做一些操作
+    player.onSeekFinish = function() {
+      console.log('onSeekFinish')
+    }
+
+    // 播放器播放状态
+    player.onPlayState = function(isPlaying) {
+      console.log('onPlayState', isPlaying)
     }
 
     // 开启全屏
     player.onOpenFullScreen = function() {
-      console.log('onOpenFullScreen', arguments)
+      console.log('onOpenFullScreen')
     }
 
     // 关闭全屏事件
@@ -336,7 +333,14 @@ $(function() {
       console.log('onCloseFullScree', arguments)
     }
 
+    // 可以利用事件回调的YUV做全屏播放
+    // 需要调用 setRenderScreen 函数开启才可以收到事件回调数据
+    player.onRender = function(width, height, imageBufferY, imageBufferB, imageBufferR) {
+      // console.log('onRender', width, height, imageBufferY, imageBufferB, imageBufferR)
+    }
+
     player.do()
+    player.setRenderScreen(needRenderScreenYUV)
 
     window.player = player
   }
@@ -411,7 +415,7 @@ $(function() {
   }
 
   function resizePlayer() {
-    if (!player || lodash.isFunction(player.resize)) return
+    if (!player || !lodash.isFunction(player.resize)) return
 
     var windowSize = getWindowSize()
     var width = windowSize.width
