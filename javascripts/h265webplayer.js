@@ -147,15 +147,15 @@ $(function() {
     $h5streamVideo.hide()
     $h5streamVideoBox.hide()
 
-    if (isLive) $gsH5streamPlayAction.hide()
-    else $gsH5streamPlayAction.show()
+    if (isPlayback) $gsH5streamPlayAction.show()
+    else $gsH5streamPlayAction.hide()
 
     type = lodash.toUpper(type) || void 0
 
     player = h265js.createPlayer(
       {
         type: type,
-        isLive: isLive
+        isLive: !isPlayback
       },
       {
         url: src,
@@ -252,8 +252,8 @@ $(function() {
     $h5streamVideo.hide()
     $h5streamVideoBox.show()
 
-    if (isLive) $gsH5streamPlayAction.hide()
-    else $gsH5streamPlayAction.show()
+    if (isPlayback) $gsH5streamPlayAction.show()
+    else $gsH5streamPlayAction.hide()
 
     var windowSize = getWindowSize()
     var width = windowSize.width
@@ -377,7 +377,7 @@ $(function() {
       playbackRate: 1,
       // controlBarHeight: 48,
       maxBufferLength: 5000,
-      controlBarAutoHide: isLive,
+      controlBarAutoHide: !isPlayback,
       // defaultRate: { id: 0, url: '', name: '', value: '' },
       rateList: [],
       processURL(url, information) {
