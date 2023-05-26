@@ -245,6 +245,8 @@ $(function() {
    * https://github.com/numberwolf/h265web.js#能力矩阵
    * 1、Websocket FLV/TS/HEVC
    * 2、HTTP FLV/TS/HEVC/HLS/MP4/MOV/MKV/PS
+   * 3、LIVE: FLV/TS/HEVC/HLS
+   * 4、VOD: MP4/FLV/TS/MOV/MKV/PS
    */
   function createHEVCPlayer() {
     $h5streamCanvas.hide()
