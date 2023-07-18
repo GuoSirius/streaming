@@ -16,7 +16,7 @@ var ZLMRTCClient = (function (exports) {
 	};
 
 	const VERSION$1 = '1.0.1';
-	const BUILD_DATE = 'Tue Dec 06 2022 18:12:45 GMT+0800 (中国标准时间)';
+	const BUILD_DATE = 'Mon Mar 27 2023 19:11:59 GMT+0800 (China Standard Time)';
 
 	// Copyright (C) <2018> Intel Corporation
 	//
@@ -7838,6 +7838,7 @@ var ZLMRTCClient = (function (exports) {
 	    };
 	    this._remoteStream = null;
 	    this._localStream = null;
+	    this._tracks = [];
 	    this.pc = new RTCPeerConnection(null);
 	    this.pc.onicecandidate = this.e.onicecandidate;
 	    this.pc.onicecandidateerror = this.e.onicecandidateerror;
@@ -8026,17 +8027,24 @@ var ZLMRTCClient = (function (exports) {
 
 	  _onIceCandidate(event) {
 	    if (event.candidate) {
-	      log('Remote ICE candidate: \n ' + event.candidate.candidate);
+	      log(this.TAG, 'Remote ICE candidate: \n ' + event.candidate.candidate);
 	      // Send the candidate to the remote peer
 	    }
 	  }
 	  _onTrack(event) {
+	    this._tracks.push(event.track);
 	    if (this.options.element && event.streams && event.streams.length > 0) {
 	      this.options.element.srcObject = event.streams[0];
 	      this._remoteStream = event.streams[0];
 	      this.dispatch(Events$1.WEBRTC_ON_REMOTE_STREAMS, event);
 	    } else {
-	      error('element pararm is failed');
+	      if (this.pc.getReceivers().length == this._tracks.length) {
+	        log(this.TAG, 'play remote stream ');
+	        this._remoteStream = new MediaStream(this._tracks);
+	        this.options.element.srcObject = this._remoteStream;
+	      } else {
+	        error(this.TAG, 'wait stream track finish');
+	      }
 	    }
 	  }
 	  _onIceCandidateError(event) {
@@ -8093,6 +8101,10 @@ var ZLMRTCClient = (function (exports) {
 	        track.stop();
 	      });
 	    }
+	    this._tracks.forEach((track, idx) => {
+	      track.stop();
+	    });
+	    this._tracks = [];
 	  }
 	  get remoteStream() {
 	    return this._remoteStream;
