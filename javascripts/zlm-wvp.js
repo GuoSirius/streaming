@@ -79,6 +79,8 @@ $(function() {
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var mayBeH265 = false
+
   var player = null
   var timerId = 0
   var initialDuration = 0
@@ -228,6 +230,8 @@ $(function() {
       })
 
       $gsH5streamActionPlayPause.on('click', function(e) {
+        if (mayBeH265) return
+
         $h5streamVideo.triggerHandler('click')
       })
 
@@ -652,7 +656,27 @@ $(function() {
     player.on('play', function() {
       // console.log('play')
 
-      startFaceTrack(h5streamVideoDom)
+      // 20230718 新增 H265 播放处理
+      startFaceTrack(h5streamVideoDom).catch(function(error) {
+        mayBeH265 = true
+
+        $gsH5streamPlayAction.hide()
+
+        if (needPausePlay) {
+          needPausePlay = false
+          pauseH5Stream()
+
+          return
+        }
+
+        dealPlayIcon()
+
+        try {
+          h5streamVideoDom.play()
+        } catch(error) {
+          // TODO 播放异常
+        }
+      })
     })
 
     player.on('pause', function() {
@@ -860,6 +884,8 @@ $(function() {
   }
 
   function mouseDownHandler(e) {
+    if (mayBeH265) return
+
     isMouseDown = true
 
     pauseH5Stream()

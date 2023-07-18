@@ -140,6 +140,8 @@ $(function() {
     $parent = $faceVideo.parent()
     parentDom = $parent.get(0)
 
+    if (!parentDom) return false
+
     $canvas = $('<canvas></canvas>').css({
       display: 'block',
       width: '100%',
