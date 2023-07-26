@@ -80,6 +80,8 @@ $(function() {
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var mayBeH265 = false
+  var h265PlayUrl = ''
+  var h265TimerId = 0
 
   var player = null
   var timerId = 0
@@ -295,18 +297,18 @@ $(function() {
 
         $h5streamVideo
           .on('click', function(e) {
-            // console.log('h5streamVideo click')
+            console.log('h5streamVideo click')
             e.stopPropagation()
             e.preventDefault()
 
             togglePlay()
           })
           .on('volumechange ', function(e) {
-            // console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+            console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
             $gsH5streamControlMuted.triggerHandler('click', false)
           })
           .on('play', function(e) {
-            // console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
+            console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
             isPlaying = true
 
             dealPlayIcon()
@@ -335,7 +337,7 @@ $(function() {
             if (player) startFaceTrack(h5streamVideoDom)
           })
           .on('canplay', function(e) {
-            // console.log('h5streamVideo canplay')
+            console.log('h5streamVideo canplay')
 
             if (!muted && hasAudio) {
               if (h5streamVideoDom) h5streamVideoDom.muted = false
@@ -345,9 +347,14 @@ $(function() {
             }
 
             if (isPlayback) updateSpeed()
+
+            if (!useWebRTC) return
+
+            clearTimeout(h265TimerId)
+            h265TimerId = 0
           })
           .on('playing', function(e) {
-            // console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
+            console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
 
             if (needPausePlay || needForcePausePlay) {
               needPausePlay = false
@@ -367,7 +374,7 @@ $(function() {
             if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
           })
           .on('waiting', function(e) {
-            // console.log('h5streamVideo waiting')
+            console.log('h5streamVideo waiting')
 
             if (!isPlayback) return
 
@@ -375,7 +382,7 @@ $(function() {
             updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('pause', function(e) {
-            // console.log('h5streamVideo pause')
+            console.log('h5streamVideo pause')
             isPlaying = hasHiddenTab
 
             pauseH5Stream()
@@ -387,7 +394,7 @@ $(function() {
             updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('ended', function(e) {
-            // console.log('h5streamVideo ended')
+            console.log('h5streamVideo ended')
 
             if (!useWebRTC) return
 
@@ -397,7 +404,7 @@ $(function() {
             stopFaceTrack()
           })
           .on('error', function(e) {
-            // console.log('h5streamVideo error')
+            console.log('h5streamVideo error')
 
             if (!useWebRTC) return
 
@@ -488,37 +495,49 @@ $(function() {
       player.result = result
 
       player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
-        // console.log('WEBRTC_NOT_SUPPORT', arguments)
+        console.log('WEBRTC_NOT_SUPPORT', arguments)
         needPausePlay = false
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
-        // console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+        console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
         needPausePlay = false
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
-        // console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+        console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
         needPausePlay = false
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
-        // console.log('WEBRTC_ON_REMOTE_STREAMS', e)
+        console.log('WEBRTC_ON_REMOTE_STREAMS', e)
 
         onRemoteStreamHandler()
         // onRemoteStreamDebouncedHandler()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_LOCAL_STREAM, function() {
-        // console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
+        console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function(state) {
         // new connecting connected completed closed disconnected failed
-        // console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
+        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
         var stopLists = ['completed', 'closed', 'disconnected', 'failed']
 
         if (~stopLists.indexOf(state)) stopH5Stream()
+
+        if (state !== 'connected') return
+
+        clearTimeout(h265TimerId)
+        h265TimerId = 0
+
+        h265TimerId = setTimeout(function(e) {
+          console.log('h265TimerId', h265TimerId)
+          h265TimerId = 0
+
+          WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
+        }, 1500)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
@@ -538,7 +557,7 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.CAPTURE_STREAM_FAILED, function() {
-        // console.log('CAPTURE_STREAM_FAILED', arguments)
+        console.log('CAPTURE_STREAM_FAILED', arguments)
       })
 
       return player
@@ -619,7 +638,7 @@ $(function() {
     h5streamVideoDom = $h5streamVideo.get(0)
 
     player.on('load', function() {
-      // console.log('load', arguments)
+      console.log('load')
     })
 
     player.on('timeUpdate', function(pts) {
@@ -627,19 +646,19 @@ $(function() {
     })
 
     player.on('videoInfo', function(e) {
-      // console.log('videoInfo', e)
+      console.log('videoInfo', e)
     })
 
     player.on('audioInfo', function(e) {
-      // console.log('audioInfo', arguments)
+      console.log('audioInfo', e)
     })
 
     player.on('log', function() {
-      // console.log('log', arguments)
+      console.log('log', arguments)
     })
 
     player.on('error', function(error) {
-      // console.log('error', error)
+      console.log('error', error)
       needPausePlay = false
 
       if (!needForcePausePlay) recreatePlayer()
@@ -650,11 +669,11 @@ $(function() {
     })
 
     player.on('start', function() {
-      // console.log('start')
+      console.log('start')
     })
 
     player.on('play', function() {
-      // console.log('play')
+      console.log('play')
 
       // 20230718 新增 H265 播放处理
       startFaceTrack(h5streamVideoDom).catch(function(error) {
@@ -680,7 +699,7 @@ $(function() {
     })
 
     player.on('pause', function() {
-      // console.log('pause')
+      console.log('pause')
     })
 
     player.on('stats', function(e) {
@@ -688,7 +707,7 @@ $(function() {
     })
 
     player.on('timeout', function(error) {
-      // console.log('timeout', error)
+      console.log('timeout', error)
       needPausePlay = false
       needForcePausePlay = true
 
@@ -696,12 +715,12 @@ $(function() {
     })
 
     player.on('loadingTimeout', function() {
-      // console.log('loadingTimeout')
+      console.log('loadingTimeout')
       needPausePlay = false
     })
 
     player.on('delayTimeout', function() {
-      // console.log('delayTimeout')
+      console.log('delayTimeout')
       needPausePlay = false
     })
 
@@ -749,7 +768,7 @@ $(function() {
   }
 
   function playH5Stream(isForce) {
-    // console.log('playH5Stream============================', isForce, betterStartPlayPromise)
+    console.log('playH5Stream============================', isForce, betterStartPlayPromise)
     if (playH5streamPromise) return playH5streamPromise
 
     isForce = isForce || !betterStartPlayPromise
@@ -783,24 +802,26 @@ $(function() {
           // TODO 播放异常
         }
 
-        if (!useWebRTC && playerInstance.isPlaying()) {
-          playerInstance.pause().then(function() {
-            playerInstance.play()
-          })
+        if (!useWebRTC) {
+          if (playerInstance.isPlaying()) {
+            playerInstance.pause().then(function() {
+              playerInstance.play()
+            })
+          } // else playerInstance.play()
         }
 
         return playerInstance
       })
       .finally(function() {
         playH5streamPromise = null
-        // console.log('playH5Stream============================OK', isForce)
+        console.log('playH5Stream============================OK', isForce)
       })
 
     return playH5streamPromise
   }
 
   function pauseH5Stream(needStop) {
-    // console.log('pauseH5Stream============================', needStop)
+    console.log('pauseH5Stream============================', needStop)
     dealPauseIcon(void 0, needStop)
 
     try {
@@ -954,10 +975,16 @@ $(function() {
       setTimeout(function(e) {
         if (!player) return
 
+        if (!useWebRTC) player.play()
+
         seekApi(deltaTime)
         playH5Stream()
       }, 300)
-    } else seekApi(deltaTime)
+    } else {
+      if (!useWebRTC && player) player.play()
+
+      seekApi(deltaTime)
+    }
 
     return true
   }
