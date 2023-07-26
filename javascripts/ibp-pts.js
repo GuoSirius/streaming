@@ -14,6 +14,8 @@ $(function() {
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
 
+  var useIBPPTS = !FALSITY_REGEXP.test(queryString.useIBPPTS)
+
   // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
   startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
@@ -24,6 +26,8 @@ $(function() {
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
   var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+
+  var ibpPTS = IBPPTS.createIBPPTS()
 
   var elapsedTotalDuration = 0
   var elapsedNormalDuration = 0
@@ -66,6 +70,12 @@ $(function() {
 
   // 重置 已消逝的 时长
   function resetElapsedDuration(video, needDelay) {
+    if (useIBPPTS) {
+      if (video) ibpPTS.vSct = video
+
+      return ibpPTS.resetElapsedDuration(needDelay)
+    }
+
     elapsedTotalDuration = 0
     elapsedNormalDuration = 0
     elapsedDraggedDuration = 0
@@ -91,6 +101,12 @@ $(function() {
 
   // 更新 已消逝的 时长
   function updateElapsedDuration(video, elapsedVideoDuration, speed) {
+    if (useIBPPTS) {
+      if (video) ibpPTS.vSct = video
+
+      return ibpPTS.updateElapsedDuration(elapsedVideoDuration, speed)
+    }
+
     var elapsedDuration = updateElapsedTotalDuration(elapsedVideoDuration, video, speed)
 
     updateElapsedDraggedDuration(video)
@@ -100,6 +116,12 @@ $(function() {
 
   // 更新 已消逝的 总播放时长
   function updateElapsedTotalDuration(elapsedVideoDuration, video, speed) {
+    if (useIBPPTS) {
+      if (elapsedVideoDuration) ibpPTS.vSct = elapsedVideoDuration
+
+      return ibpPTS.updateElapsedTotalDuration(video, speed)
+    }
+
     var $elapsedVideoDuration = $(elapsedVideoDuration)
 
     var isVideo = $elapsedVideoDuration.is('video')
@@ -127,6 +149,12 @@ $(function() {
 
   // 更新 已消逝的 倍速时长
   function updateElapsedSpeedDuration(video, speed, needUpdate) {
+    if (useIBPPTS) {
+      if (video) ibpPTS.vSct = video
+
+      return ibpPTS.updateElapsedSpeedDuration(speed, needUpdate)
+    }
+
     var $video = $(video)
 
     speed = +speed || 1
@@ -174,6 +202,12 @@ $(function() {
 
   // 更新 已消逝的 暂停时长
   function updateElapsedPausedDuration(video, needUpdate) {
+    if (useIBPPTS) {
+      if (video) ibpPTS.vSct = video
+
+      return ibpPTS.updateElapsedPausedDuration(needUpdate)
+    }
+
     var $video = $(video)
 
     if (!$video.is('video')) return false

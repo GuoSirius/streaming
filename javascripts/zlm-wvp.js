@@ -82,6 +82,8 @@ $(function() {
   var mayBeH265 = false
   var h265PlayUrl = ''
   var h265TimerId = 0
+  var simulateCurrentTime = null
+  var needForbiddenH265Playback = false
 
   var player = null
   var timerId = 0
@@ -232,7 +234,15 @@ $(function() {
       })
 
       $gsH5streamActionPlayPause.on('click', function(e) {
-        if (mayBeH265) return
+        if (mayBeH265) {
+          if (needForbiddenH265Playback) return
+
+          var paused = togglePlay()
+
+          if (paused && player) player.play()
+
+          return
+        }
 
         $h5streamVideo.triggerHandler('click')
       })
@@ -328,8 +338,10 @@ $(function() {
             }
 
             if (isPlayback) {
-              updateElapsedPausedDuration(h5streamVideoDom, false)
-              updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
+              var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+              updateElapsedPausedDuration(vSct, false)
+              updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
             }
 
             if (!useWebRTC) return
@@ -368,7 +380,9 @@ $(function() {
 
             if (!isPlayback) return
 
-            var elapsedTotalDuration = updateElapsedTotalDuration(h5streamVideoDom, void 0, $gsH5streamSelectSpeed.val())
+            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+            var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
             elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
 
             if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
@@ -378,8 +392,10 @@ $(function() {
 
             if (!isPlayback) return
 
-            updateElapsedPausedDuration(h5streamVideoDom, false)
-            updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
+            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+            updateElapsedPausedDuration(vSct, false)
+            updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
           })
           .on('pause', function(e) {
             console.log('h5streamVideo pause')
@@ -390,8 +406,10 @@ $(function() {
 
             if (!isPlayback) return
 
-            updateElapsedPausedDuration(h5streamVideoDom, false)
-            updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
+            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+            updateElapsedPausedDuration(vSct, false)
+            updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
           })
           .on('ended', function(e) {
             console.log('h5streamVideo ended')
@@ -579,6 +597,7 @@ $(function() {
       if (!player) return
 
       player.result = result
+      console.log('===============================================================')
 
       if (player.hasLoaded()) {
         player.play(url).then(function() {
@@ -591,6 +610,8 @@ $(function() {
           })
         })
       }
+
+      simulateCurrentTime = IBPPTS.createSimulateCurrentTime()
 
       return player
     })
@@ -643,6 +664,15 @@ $(function() {
 
     player.on('timeUpdate', function(pts) {
       // console.log('timeUpdate', pts)
+
+      if (!isPlayback) return
+
+      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+      var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
+      elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
+
+      if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
     })
 
     player.on('videoInfo', function(e) {
@@ -677,9 +707,10 @@ $(function() {
 
       // 20230718 新增 H265 播放处理
       startFaceTrack(h5streamVideoDom).catch(function(error) {
+        console.log('mayBeH265', mayBeH265)
         mayBeH265 = true
 
-        $gsH5streamPlayAction.hide()
+        if (needForbiddenH265Playback) $gsH5streamPlayAction.hide()
 
         if (needPausePlay) {
           needPausePlay = false
@@ -700,6 +731,12 @@ $(function() {
 
     player.on('pause', function() {
       console.log('pause')
+      if (!isPlayback) return
+
+      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+      updateElapsedPausedDuration(vSct, false)
+      updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
     })
 
     player.on('stats', function(e) {
@@ -905,7 +942,7 @@ $(function() {
   }
 
   function mouseDownHandler(e) {
-    if (mayBeH265) return
+    if (needForbiddenH265Playback && mayBeH265) return
 
     isMouseDown = true
 
@@ -940,8 +977,10 @@ $(function() {
 
     deltaTime = Math.floor(deltaTime)
 
+    var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
     dealProgressBar(deltaTime)
-    updateElapsedDuration(h5streamVideoDom, deltaTime)
+    updateElapsedDuration(vSct, deltaTime)
 
     if (needUpdateSeek) updateSeek(deltaTime, needPlay)
   }
@@ -1485,8 +1524,10 @@ $(function() {
 
     isAbruptChange = true
 
+    var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
     dealProgressBar(deltaTime)
-    updateElapsedDuration(h5streamVideoDom, deltaTime)
+    updateElapsedDuration(vSct, deltaTime)
 
     updateSeek(deltaTime, true)
   }
