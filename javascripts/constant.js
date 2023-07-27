@@ -3,13 +3,14 @@ $(function() {
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
-    ZLM_WVP_BASE_URL: 'http://10.74.1.17:18080',
+    ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
     SRS_VHOST_PLACEHOLDER: '...vhost...',
     h5streamIP: '10.74.3.9',
     h5streamPort: '8080',
-    h5streamToken: 'device3--35',
-    h5streamSession: 'd4294c82-edd1-4943-ba9a-cc15b30fc997',
+    h5streamToken: 'e53c--41',
+    h5streamSession: 'c42ede75-612b-4bf8-b0a2-be89f6cead2e',
+    // h5streamSession: 'd4294c82-edd1-4943-ba9a-cc15b30fc997',
     // h5streamSession: 'c1782caf-b670-42d8-ba90-2244d0b0ee83',
     h5streamRootpath: '/',
     h5streamProfile: 'main', // main sub

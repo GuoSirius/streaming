@@ -243,6 +243,8 @@ $(function() {
 
   /**
    * https://github.com/numberwolf/h265web.js#能力矩阵
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】API使用
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】创建播放器
    * 1、Websocket FLV/TS/HEVC
    * 2、HTTP FLV/TS/HEVC/HLS/MP4/MOV/MKV/PS
    * 3、LIVE: FLV/TS/HEVC/HLS

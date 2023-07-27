@@ -6,6 +6,7 @@ $(function() {
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
@@ -22,15 +23,21 @@ $(function() {
   var token = queryString.token || DSW_CONSTANT.h5streamToken
   var session = queryString.session || DSW_CONSTANT.h5streamSession
 
+  protocol = lodash.trim(protocol, ': ')
+  protocol = !protocol || NONE_REGEXP.test(protocol) ? location.protocol : protocol
+  protocol = lodash.trim(protocol, ': ')
+  protocol += ':'
+
   var baseUrl = protocol + '//' + host
   var apiPrefix = queryString.apiPrefix
 
   if (apiPrefix == null) apiPrefix = '/api/v1'
   if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
 
-  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = lodash.trimStart(baseUrl, ' ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
   baseUrl = baseUrl + '/' + apiPrefix
-  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
   var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
   var streamcheck = queryString.streamcheck || DSW_CONSTANT.h5streamCheck

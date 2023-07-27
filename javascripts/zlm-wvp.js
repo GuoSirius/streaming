@@ -9,6 +9,7 @@ $(function() {
   var IE_NAME = DSW_CONSTANT.IE_NAME
   var ZLM_WVP_BASE_URL = DSW_CONSTANT.ZLM_WVP_BASE_URL
   var ZLM_WVP_API_PREFIX = DSW_CONSTANT.ZLM_WVP_API_PREFIX
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
@@ -29,28 +30,37 @@ $(function() {
   var port = queryString.port || ''
   var host = queryString.host || ''
 
+  protocol = lodash.trim(protocol, ': ')
+  protocol = !protocol || NONE_REGEXP.test(protocol) ? location.protocol : protocol
+  protocol = lodash.trim(protocol, ': ')
+  protocol += ':'
+
+  var isHttps = /^https:$/i.test(protocol)
+
   if (!host && ip) host = ip + (port ? ':' + port : port)
 
   var baseUrl = queryString.baseUrl
   var apiPrefix = queryString.apiPrefix
 
   if (!baseUrl) {
-    if (host) {
-      protocol = lodash.trim(protocol, ': ') + ':'
-      baseUrl = protocol + '//' + host
-    } else baseUrl = ZLM_WVP_BASE_URL
+    if (host) baseUrl = protocol + '//' + host
+    else baseUrl = ZLM_WVP_BASE_URL
   }
 
   if (apiPrefix == null) apiPrefix = ZLM_WVP_API_PREFIX
   if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
 
-  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = lodash.trimStart(baseUrl, ' ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
   baseUrl = baseUrl + '/' + apiPrefix
-  baseUrl = lodash.trim(baseUrl, '/ ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
   var deviceId = queryString.deviceId || '' || '34020000001110000001'
   var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
   var streamId = queryString.streamId
+
+  var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
+  var useH265WebPlayer = !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -554,8 +564,10 @@ $(function() {
           console.log('h265TimerId', h265TimerId)
           h265TimerId = 0
 
+          if (openH265WebPlayer()) return
+
           WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
-        }, 1500)
+        }, h265Timeout)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
@@ -597,7 +609,6 @@ $(function() {
       if (!player) return
 
       player.result = result
-      console.log('===============================================================')
 
       if (player.hasLoaded()) {
         player.play(url).then(function() {
@@ -663,7 +674,7 @@ $(function() {
     })
 
     player.on('timeUpdate', function(pts) {
-      // console.log('timeUpdate', pts)
+      // console.log('timeUpdate', pts, isPlayback)
 
       if (!isPlayback) return
 
@@ -677,6 +688,12 @@ $(function() {
 
     player.on('videoInfo', function(e) {
       console.log('videoInfo', e)
+
+      var encType = e && e.encType
+
+      mayBeH265 = mayBeH265 || /h265/i.test(encType)
+
+      openH265WebPlayer()
     })
 
     player.on('audioInfo', function(e) {
@@ -710,6 +727,8 @@ $(function() {
         console.log('mayBeH265', mayBeH265)
         mayBeH265 = true
 
+        if (openH265WebPlayer()) return
+
         if (needForbiddenH265Playback) $gsH5streamPlayAction.hide()
 
         if (needPausePlay) {
@@ -730,7 +749,8 @@ $(function() {
     })
 
     player.on('pause', function() {
-      console.log('pause')
+      console.log('pause', isPlayback)
+
       if (!isPlayback) return
 
       var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
@@ -745,6 +765,7 @@ $(function() {
 
     player.on('timeout', function(error) {
       console.log('timeout', error)
+
       needPausePlay = false
       needForcePausePlay = true
 
@@ -1485,6 +1506,19 @@ $(function() {
     })
   }
   // 接口定义 end
+
+  // h265 播放处理 start
+  function openH265WebPlayer() {
+    if (!useH265WebPlayer) return false
+
+    if (player) {
+      if (useWebRTC) player.close()
+      else player.destroy()
+    }
+
+    return true
+  }
+  // h265 播放处理 end
 
   // postmate-iframe start
   function play() {
