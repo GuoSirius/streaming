@@ -153,7 +153,9 @@ $(function() {
       bottom: 0,
       pointerEvents: 'none'
     })
+
     canvasDom = $canvas.get(0)
+    $canvas.addClass('gs-h5stream-recognization-canvas')
 
     $faceVideo.after($canvas)
 

@@ -61,6 +61,7 @@ $(function() {
 
   var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
   var useH265WebPlayer = !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
+  var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -158,6 +159,7 @@ $(function() {
   // 流媒体控制 end
 
   var appDom = $app.get(0)
+  var h5streamCanvasDom = null
   var h5streamVideoDom = $h5streamVideo.get(0)
   var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
 
@@ -501,9 +503,14 @@ $(function() {
       var data = result.data
 
       var url = lodash.get(data, 'rtc.url')
-      url = url || lodash.get(data, 'rtcs.url')
       url = url || lodash.get(data, 'rtc')
-      url = url || lodash.get(data, 'rtcs')
+
+      if (isHttps || !url) {
+        url = lodash.get(data, 'rtcs.url')
+        url = url || lodash.get(data, 'rtcs')
+      }
+
+      getH265PlayUrl(data)
 
       var options = {
         debug: consolelog,
@@ -602,9 +609,14 @@ $(function() {
       var data = result.data
 
       var url = lodash.get(data, 'ws_flv.url')
-      url = url || lodash.get(data, 'wss_flv.url')
       url = url || lodash.get(data, 'ws_flv')
-      url = url || lodash.get(data, 'wss_flv')
+
+      if (isHttps || !url) {
+        url = lodash.get(data, 'wss_flv.url')
+        url = url || lodash.get(data, 'wss_flv')
+      }
+
+      getH265PlayUrl(data)
 
       if (!player) return
 
@@ -728,6 +740,8 @@ $(function() {
         mayBeH265 = true
 
         if (openH265WebPlayer()) return
+
+        h5streamCanvasDom = $h5streamVideoBox.children('canvas').not('.gs-h5stream-recognization-canvas').get(0)
 
         if (needForbiddenH265Playback) $gsH5streamPlayAction.hide()
 
@@ -1174,6 +1188,16 @@ $(function() {
     $gsH5streamControlMuted.triggerHandler('click', false)
 
     $gsH5streamControlSnapshot.on('click', function(e) {
+      if (mayBeH265) {
+        CanvasFamily.getCanvasBlobImage(h5streamCanvasDom).then(function(result) {
+          var base64Image = result.base64Image
+
+          FileSaver.saveAs(base64Image, dayjs().format())
+        })
+
+        return
+      }
+
       H5sSnapshot(h5streamVideoDom, dayjs().format())
     })
 
@@ -1514,9 +1538,36 @@ $(function() {
     if (player) {
       if (useWebRTC) player.close()
       else player.destroy()
+
+      player = null
     }
 
     return true
+  }
+
+  function getH265PlayUrl(data) {
+    if (useH265WebSocket) {
+      h265PlayUrl = lodash.get(data, 'ws_flv.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'ws_flv')
+
+      if (isHttps || !h265PlayUrl) {
+        h265PlayUrl = lodash.get(data, 'wss_flv.url')
+        h265PlayUrl = h265PlayUrl || lodash.get(data, 'wss_flv')
+      }
+    } else if (isPlayback) {
+      h265PlayUrl = lodash.get(data, 'fmp4.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'fmp4')
+    } else {
+      h265PlayUrl = lodash.get(data, 'flv.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'flv')
+
+      if (isHttps || !h265PlayUrl) {
+        h265PlayUrl = lodash.get(data, 'https_flv.url')
+        h265PlayUrl = h265PlayUrl || lodash.get(data, 'https_flv')
+      }
+    }
+
+    return h265PlayUrl
   }
   // h265 播放处理 end
 
@@ -1532,6 +1583,8 @@ $(function() {
   }
 
   function snapshot(needBlob, needRealSize) {
+    if (mayBeH265) return CanvasFamily.getCanvasBlobImage(h5streamCanvasDom)
+
     return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
   }
 
