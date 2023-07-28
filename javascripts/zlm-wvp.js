@@ -14,6 +14,8 @@ $(function() {
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var getFilePath = DSW_CONSTANT.getFilePath
+  var getWindowSize = DSW_CONSTANT.getWindowSize
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
@@ -59,9 +61,15 @@ $(function() {
   var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
   var streamId = queryString.streamId
 
+  var type = queryString.mimeType || queryString.type
+  // var token = queryString.token
+  var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
+  var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
+
   var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
-  var useH265WebPlayer = !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
   var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
+  var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
+  var useH265WebPlayer = queryString.useH265WebPlayer != null && !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -282,13 +290,13 @@ $(function() {
           if (document.visibilityState === 'hidden') {
             hasHiddenTab = true
 
-            if (!useWebRTC) return
+            if (!useWebRTC && !enableH265Player) return
 
             pauseH5Stream()
           } else {
             hasHiddenTab = false
 
-            if (!useWebRTC) return
+            if (!useWebRTC && !enableH265Player) return
 
             if (isPlaying) playH5Stream()
           }
@@ -305,163 +313,15 @@ $(function() {
 
     resetElapsedDuration()
 
-    if (useWebRTC) playerPromise = createZLMRTCClient()
+    if (enableH265Player) playerPromise = createHEVCPlayer()
+    else if (useWebRTC) playerPromise = createZLMRTCClient()
     else playerPromise = createJessibucaPlayer()
 
     var _createPlayerPromise = playerPromise
       .then(function(playerInstance) {
-        window.seekApi = seekApi
-        window.updateSpeed = updateSpeed
-        window.playerInstance = playerInstance
         createPlayerPromise = _createPlayerPromise
 
-        $h5streamVideo.off('click').off('volumechange').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
-
-        $h5streamVideo
-          .on('click', function(e) {
-            console.log('h5streamVideo click')
-            e.stopPropagation()
-            e.preventDefault()
-
-            togglePlay()
-          })
-          .on('volumechange ', function(e) {
-            console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
-            $gsH5streamControlMuted.triggerHandler('click', false)
-          })
-          .on('play', function(e) {
-            console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
-            isPlaying = true
-
-            dealPlayIcon()
-
-            if (!player) playH5Stream(true)
-            else if (isPlayback) resumePlaybackApi()
-
-            if (!muted && hasAudio) {
-              if (isFromEvent) {
-                if (h5streamVideoDom) h5streamVideoDom.muted = false
-
-                $h5streamVideo.prop('muted', false)
-              }
-
-              $h5streamVideo.removeProp('muted')
-              $gsH5streamControlMuted.triggerHandler('click', false)
-            }
-
-            if (isPlayback) {
-              var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-              updateElapsedPausedDuration(vSct, false)
-              updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
-            }
-
-            if (!useWebRTC) return
-
-            if (player) startFaceTrack(h5streamVideoDom)
-          })
-          .on('canplay', function(e) {
-            console.log('h5streamVideo canplay')
-
-            if (!muted && hasAudio) {
-              if (h5streamVideoDom) h5streamVideoDom.muted = false
-
-              $h5streamVideo.prop('muted', false)
-              $gsH5streamControlMuted.triggerHandler('click', false)
-            }
-
-            if (isPlayback) updateSpeed()
-
-            if (!useWebRTC) return
-
-            clearTimeout(h265TimerId)
-            h265TimerId = 0
-          })
-          .on('playing', function(e) {
-            console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
-
-            if (needPausePlay || needForcePausePlay) {
-              needPausePlay = false
-              needForcePausePlay = false
-
-              pauseH5Stream()
-            }
-          })
-          .on('timeupdate', function(e) {
-            // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
-
-            if (!isPlayback) return
-
-            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-            var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
-            elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
-
-            if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
-          })
-          .on('waiting', function(e) {
-            console.log('h5streamVideo waiting')
-
-            if (!isPlayback) return
-
-            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-            updateElapsedPausedDuration(vSct, false)
-            updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
-          })
-          .on('pause', function(e) {
-            console.log('h5streamVideo pause')
-            isPlaying = hasHiddenTab
-
-            pauseH5Stream()
-            stopFaceTrack()
-
-            if (!isPlayback) return
-
-            var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-            updateElapsedPausedDuration(vSct, false)
-            updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
-          })
-          .on('ended', function(e) {
-            console.log('h5streamVideo ended')
-
-            if (!useWebRTC) return
-
-            isPlaying = false
-
-            stopH5Stream()
-            stopFaceTrack()
-          })
-          .on('error', function(e) {
-            console.log('h5streamVideo error')
-
-            if (!useWebRTC) return
-
-            isPlaying = false
-
-            stopH5Stream()
-            stopFaceTrack()
-          })
-
-        $h5streamVideo.prop('muted', 'muted')
-
-        if (controls) $h5streamVideo.prop('controls', 'controls')
-        else {
-          $h5streamVideo.prop('controls', false)
-          $h5streamVideo.removeProp('controls')
-        }
-
-        if (autoplay) {
-          $h5streamVideo.prop('autoplay', 'autoplay')
-
-          playH5Stream()
-        } else {
-          $h5streamVideo.prop('autoplay', false)
-          $h5streamVideo.removeProp('autoplay')
-        }
-
-        return playerInstance
+        return bindVideoEvent(playerInstance)
       })
       .catch(function(error) {
         stopH5Stream()
@@ -473,6 +333,162 @@ $(function() {
     createPlayerPromise = _createPlayerPromise
 
     return createPlayerPromise
+  }
+
+  function bindVideoEvent(playerInstance) {
+    window.seekApi = seekApi
+    window.updateSpeed = updateSpeed
+    window.playerInstance = playerInstance
+
+    $h5streamVideo.off('click').off('volumechange').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
+
+    $h5streamVideo
+      .on('click', function(e) {
+        console.log('h5streamVideo click')
+        e.stopPropagation()
+        e.preventDefault()
+
+        togglePlay()
+      })
+      .on('volumechange ', function(e) {
+        console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+        $gsH5streamControlMuted.triggerHandler('click', false)
+      })
+      .on('play', function(e) {
+        console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
+        isPlaying = true
+
+        dealPlayIcon()
+
+        if (!player) playH5Stream(true)
+        else if (isPlayback) resumePlaybackApi()
+
+        if (!muted && hasAudio) {
+          if (isFromEvent) {
+            if (h5streamVideoDom) h5streamVideoDom.muted = false
+
+            $h5streamVideo.prop('muted', false)
+          }
+
+          $h5streamVideo.removeProp('muted')
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
+
+        if (isPlayback) {
+          var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+          updateElapsedPausedDuration(vSct, false)
+          updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+        }
+
+        if (!useWebRTC && !enableH265Player) return
+
+        if (player) startFaceTrack(h5streamVideoDom)
+      })
+      .on('canplay', function(e) {
+        console.log('h5streamVideo canplay')
+
+        if (!muted && hasAudio) {
+          if (h5streamVideoDom) h5streamVideoDom.muted = false
+
+          $h5streamVideo.prop('muted', false)
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
+
+        if (isPlayback) updateSpeed()
+
+        if (!useWebRTC || enableH265Player) return
+
+        clearTimeout(h265TimerId)
+        h265TimerId = 0
+      })
+      .on('playing', function(e) {
+        console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
+
+        if (needPausePlay || needForcePausePlay) {
+          needPausePlay = false
+          needForcePausePlay = false
+
+          pauseH5Stream()
+        }
+      })
+      .on('timeupdate', function(e) {
+        // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
+        elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
+
+        if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
+      })
+      .on('waiting', function(e) {
+        console.log('h5streamVideo waiting')
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        updateElapsedPausedDuration(vSct, false)
+        updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+      })
+      .on('pause', function(e) {
+        console.log('h5streamVideo pause')
+        isPlaying = hasHiddenTab
+
+        pauseH5Stream()
+        stopFaceTrack()
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        updateElapsedPausedDuration(vSct, false)
+        updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+      })
+      .on('ended', function(e) {
+        console.log('h5streamVideo ended')
+
+        // TODO enableH265Player
+        if (!useWebRTC) return
+
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+      .on('error', function(e) {
+        console.log('h5streamVideo error')
+
+        // TODO enableH265Player
+        if (!useWebRTC) return
+
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+
+    $h5streamVideo.prop('muted', 'muted')
+
+    if (controls) $h5streamVideo.prop('controls', 'controls')
+    else {
+      $h5streamVideo.prop('controls', false)
+      $h5streamVideo.removeProp('controls')
+    }
+
+    if (autoplay) {
+      $h5streamVideo.prop('autoplay', 'autoplay')
+
+      playH5Stream()
+    } else {
+      $h5streamVideo.prop('autoplay', false)
+      $h5streamVideo.removeProp('autoplay')
+    }
+
+    return playerInstance
   }
 
   function recreatePlayer(needImmediateStop) {
@@ -828,6 +844,134 @@ $(function() {
     return playerPromise
   }
 
+  /**
+   * https://github.com/numberwolf/h265web.js#能力矩阵
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】API使用
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】创建播放器
+   * 1、Websocket FLV/TS/HEVC
+   * 2、HTTP FLV/TS/HEVC/HLS/MP4/MOV/MKV/PS
+   * 3、LIVE: FLV/TS/HEVC/HLS
+   * 4、VOD: MP4/FLV/TS/MOV/MKV/PS
+   */
+  function createHEVCPlayer() {
+    var _resolve = null
+
+    $h5streamVideo.hide()
+    $h5streamVideoBox.show()
+
+    return betterStartPlay().then(function(result) {
+      var data = result.data
+
+      var url = getH265PlayUrl(data)
+
+      var windowSize = getWindowSize()
+      var width = windowSize.width
+      var height = windowSize.height
+
+      var token = 'base64:QXV0aG9yOmNoYW5neWFubG9uZ3xudW1iZXJ3b2xmLEdpdGh1YjpodHRwczovL2dpdGh1Yi5jb20vbnVtYmVyd29sZixFbWFpbDpwb3JzY2hlZ3QyM0Bmb3htYWlsLmNvbSxRUTo1MzEzNjU4NzIsSG9tZVBhZ2U6aHR0cDovL3h2aWRlby52aWRlbyxEaXNjb3JkOm51bWJlcndvbGYjODY5NCx3ZWNoYXI6bnVtYmVyd29sZjExLEJlaWppbmcsV29ya0luOkJhaWR1'
+
+      player = new265webjs(url, {
+        // type: type, // mp4/hls/ts/raw265/flv 播放文件的类型,不填写自动识别
+        token: token,
+        player: 'h5streamVideoBox', // 播放窗口的dom的id值
+        width: width,
+        height: height,
+        extInfo: {
+          core: 0, // 0: 默认播放内核 1: 备用播放内核
+          rawFps: 30, // HEVC/AVC裸流播放时候的帧率设定
+          autoCrop: false, // 如果播放器配置的长宽与视频纵横比不匹配，自动裁剪黑边区域
+          moovStartFlag: moovStartFlag, // Mp4 的 moov box 是否前置 关联到动态加载
+          coreProbePart: 0.3, // 探测 Mp4 媒体的属性，百分比 0.0~1.0, 正常 moov 前置的文件都用0.1(10%)可以（只适用于备用播放内核)
+          ignoreAudio: +!hasAudio, // 0: 带音频播放 1: 忽略音频播放(只对H265视频生效)
+          probeSize: 8192, // HTTP-FLV直播模式下的探测长度
+          autoPlay: autoplay, // 是否开启自动播放 HTTP-FLV 265+264、 HTTP-TS 265+264、 HLS 264
+          cacheLength: 50, // 是否手动设置缓存长度 MP4 265
+        }
+      })
+
+      player.result = result
+
+      // 媒体文件当前加载成功，可以进行播放
+      player.onLoadFinish = function() {
+        console.log('onLoadFinish')
+
+        needPausePlay = false
+      }
+
+      // 播放器封面图加载完成
+      player.onReadyShowDone = function() {
+        console.log('onReadyShowDone', autoplay, player.isPlaying())
+
+        if (autoplay && !player.isPlaying()) player.play()
+
+        $h5streamVideo = $h5streamVideoBox.find('video').eq(0)
+        h5streamVideoDom = $h5streamVideo.get(0)
+
+        if (lodash.isFunction(_resolve)) _resolve(player)
+      }
+
+      // 当前正在缓存帧数据
+      player.onLoadCache = function() {
+        console.log('onLoadCache')
+      }
+
+      // 帧数据缓存完成
+      player.onLoadCacheFinshed = function() {
+        console.log('onLoadCacheFinshed')
+      }
+
+      // 播放器缓冲进度
+      player.onCacheProcess = function(cachePTS) {
+        // console.log('onCacheProcess', cachePTS)
+      }
+
+      // 播放器当前播放PTS时刻更新
+      player.onPlayTime = function(videoPTS) {
+        // console.log('onPlayTime', videoPTS)
+      }
+
+      // 播放器媒体播放结束
+      player.onPlayFinish = function() {
+        console.log('onPlayFinish')
+      }
+
+      // 主要用于SEEK完成做一些操作
+      player.onSeekFinish = function() {
+        console.log('onSeekFinish')
+      }
+
+      // 播放器播放状态
+      player.onPlayState = function(isPlaying) {
+        console.log('onPlayState', isPlaying)
+      }
+
+      // 开启全屏
+      player.onOpenFullScreen = function() {
+        console.log('onOpenFullScreen')
+      }
+
+      // 关闭全屏事件
+      player.onCloseFullScree = function() {
+        console.log('onCloseFullScree', arguments)
+      }
+
+      // 可以利用事件回调的YUV做全屏播放
+      // 需要调用 setRenderScreen 函数开启才可以收到事件回调数据
+      player.onRender = function(width, height, imageBufferY, imageBufferB, imageBufferR) {
+        // console.log('onRender', width, height, imageBufferY, imageBufferB, imageBufferR)
+      }
+
+      player.do()
+      player.setRenderScreen(needRenderScreenYUV)
+
+      // return player
+
+      return new Promise(function(resolve, reject) {
+        _resolve = resolve
+      })
+    })
+  }
+
   function togglePlay() {
     var paused = !h5streamVideoDom || h5streamVideoDom.paused
 
@@ -874,7 +1018,9 @@ $(function() {
           // TODO 播放异常
         }
 
-        if (!useWebRTC) {
+        if (enableH265Player) {
+          if (!playerInstance.isPlaying()) playerInstance.play()
+        } else if (!useWebRTC) {
           if (playerInstance.isPlaying()) {
             playerInstance.pause().then(function() {
               playerInstance.play()
@@ -915,11 +1061,12 @@ $(function() {
 
     if (!player) return
 
-    if (!useWebRTC) player.pause()
+    if (!useWebRTC || enableH265Player) player.pause()
 
     if (!needStop) return
 
-    if (useWebRTC) player.close()
+    if (enableH265Player) player.release()
+    else if (useWebRTC) player.close()
     else player.destroy()
 
     player = null
@@ -955,7 +1102,7 @@ $(function() {
 
     if (screenfull.isFullscreen) screenfull.exit()
     else {
-      if (useWebRTC) screenfull.request(appDom || h5streamVideoDom)
+      if (useWebRTC && !enableH265Player) screenfull.request(appDom || h5streamVideoDom)
       else screenfull.request(appDom || h5streamVideoBoxDom)
     }
   }
@@ -1049,13 +1196,13 @@ $(function() {
       setTimeout(function(e) {
         if (!player) return
 
-        if (!useWebRTC) player.play()
+        if (!useWebRTC || enableH265Player) player.play()
 
         seekApi(deltaTime)
         playH5Stream()
       }, 300)
     } else {
-      if (!useWebRTC && player) player.play()
+      if ((!useWebRTC || enableH265Player) && player) player.play()
 
       seekApi(deltaTime)
     }
@@ -1174,12 +1321,18 @@ $(function() {
       // console.log('isMuted', isMuted, isPlayerMuted)
 
       if (isMuted) {
-        if (player && lodash.isFunction(player.mute) && !isPlayerMuted) player.mute()
+        if (player && !isPlayerMuted) {
+          if (lodash.isFunction(player.mute)) player.mute()
+          else if (lodash.isFunction(player.setVoice)) player.setVoice(0)
+        }
 
         $gsH5streamControlMuted.attr('title', '关闭静音')
         $gsH5streamControlMutedIcon.removeClass('fa-microphone').addClass('fa-microphone-slash')
       } else {
-        if (player && lodash.isFunction(player.cancelMute) && isPlayerMuted) player.cancelMute()
+        if (player && isPlayerMuted) {
+          if (lodash.isFunction(player.cancelMute)) player.cancelMute()
+          else if (lodash.isFunction(player.setVoice)) player.setVoice(1)
+        }
 
         $gsH5streamControlMuted.attr('title', '开启静音')
         $gsH5streamControlMutedIcon.removeClass('fa-microphone-slash').addClass('fa-microphone')
@@ -1554,7 +1707,7 @@ $(function() {
         h265PlayUrl = lodash.get(data, 'wss_flv.url')
         h265PlayUrl = h265PlayUrl || lodash.get(data, 'wss_flv')
       }
-    } else if (isPlayback) {
+    } else if (isPlayback && !isHttps) {
       h265PlayUrl = lodash.get(data, 'fmp4.url')
       h265PlayUrl = h265PlayUrl || lodash.get(data, 'fmp4')
     } else {

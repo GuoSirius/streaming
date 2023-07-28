@@ -291,7 +291,7 @@ $(function() {
 
     // 播放器封面图加载完成
     player.onReadyShowDone = function() {
-      console.log('onReadyShowDone')
+      console.log('onReadyShowDone', autoplay, player.isPlaying())
 
       if (autoplay && !player.isPlaying()) player.play()
 
