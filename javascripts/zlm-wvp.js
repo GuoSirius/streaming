@@ -68,8 +68,8 @@ $(function() {
 
   var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
   var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
+  var useH265WebPlayer = !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
   var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
-  var useH265WebPlayer = queryString.useH265WebPlayer != null && !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -1061,7 +1061,11 @@ $(function() {
 
     if (!player) return
 
-    if (!useWebRTC || enableH265Player) player.pause()
+    if (!useWebRTC || enableH265Player) {
+      player.pause()
+
+      if (!isPlayback && enableH265Player) betterStartPlayPromise = null
+    }
 
     if (!needStop) return
 
@@ -1200,11 +1204,15 @@ $(function() {
 
         seekApi(deltaTime)
         playH5Stream()
+
+        if (enableH265Player) player.seek(deltaTime)
       }, 300)
     } else {
       if ((!useWebRTC || enableH265Player) && player) player.play()
 
       seekApi(deltaTime)
+
+      if (enableH265Player) player.seek(deltaTime)
     }
 
     return true
@@ -1218,6 +1226,8 @@ $(function() {
     speed = +speed || 1
 
     speedApi(speed, stream)
+
+    if (enableH265Player) player.setPlaybackRate(speed)
 
     return true
   }
@@ -1686,6 +1696,10 @@ $(function() {
 
   // h265 播放处理 start
   function openH265WebPlayer() {
+    // mayBeH265
+
+    // if (enableH265Player) return true
+
     if (!useH265WebPlayer) return false
 
     if (player) {
