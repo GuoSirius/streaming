@@ -68,7 +68,7 @@ $(function() {
 
   var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
   var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
-  var useH265WebPlayer = !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
+  var useH265WebPlayer = queryString.useH265WebPlayer != null && !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
   var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
 
   var startDatetime = queryString.startDatetime || ''
@@ -721,7 +721,7 @@ $(function() {
 
       mayBeH265 = mayBeH265 || /h265/i.test(encType)
 
-      openH265WebPlayer()
+      if (mayBeH265) openH265WebPlayer()
     })
 
     player.on('audioInfo', function(e) {
@@ -1696,11 +1696,13 @@ $(function() {
 
   // h265 播放处理 start
   function openH265WebPlayer() {
-    // mayBeH265
-
-    // if (enableH265Player) return true
-
     if (!useH265WebPlayer) return false
+
+    if (useWebRTC || mayBeH265) {
+      WindowQueryString.openWindowWithSpecifiedData(location.href, { enableH265Player: true }, false)
+
+      return true
+    }
 
     if (player) {
       if (useWebRTC) player.close()
