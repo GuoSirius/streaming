@@ -223,6 +223,8 @@ $(function() {
       $h5streamVideo.prop('muted', 'muted')
       $gsH5streamPlayAction.hide()
 
+      resizePlayer()
+
       dealPauseIcon(true)
       initializeControlAction()
       initializePTZControl()
@@ -501,6 +503,20 @@ $(function() {
     }, 3000)
   }
 
+  function resizePlayer() {
+    if (!player || !lodash.isFunction(player.resize)) return
+
+    var windowSize = getWindowSize()
+    var width = windowSize.width
+    var height = windowSize.height
+
+    try {
+      player.resize(width, height)
+    } catch (error) {
+      // TODO videoCodec === 0 异常？？？
+    }
+  }
+
   function onRemoteStreamHandler() {
     // console.log('onRemoteStreamHandler')
 
@@ -620,6 +636,8 @@ $(function() {
   function createJessibucaPlayer() {
     $h5streamVideo.hide()
     $h5streamVideoBox.show()
+
+    $gsH5streamSelectSpeed.hide()
 
     var playerPromise = betterStartPlay().then(function(result) {
       var data = result.data
