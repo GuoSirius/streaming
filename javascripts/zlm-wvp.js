@@ -617,9 +617,7 @@ $(function() {
 
         if (~stopLists.indexOf(state)) stopH5Stream()
 
-        if (state !== 'connected') return
-
-        trySwitch265Stream()
+        if (state === 'connected') trySwitch265Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
