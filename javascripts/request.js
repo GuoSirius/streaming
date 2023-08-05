@@ -3,8 +3,8 @@ $(function() {
   var lodash = Vendors.lodash
 
   var HOST = '10.74.1.18:8081'
-  var BASE_URL = 'http://' + HOST // + '/prod-api'
-  var SRS_BASE_URL = 'http://10.74.1.18:1985/api/v1'
+  var BASE_URL = '://' + HOST // + '/prod-api'
+  var SRS_BASE_URL = '://10.74.1.18:1985/api/v1'
 
   var requestInstance = null
 

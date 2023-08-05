@@ -524,6 +524,20 @@ $(function() {
     needPausePlay = needPausePlay && !autoplay
   }
 
+  function trySwitch265Stream() {
+    clearTimeout(h265TimerId)
+    h265TimerId = 0
+
+    h265TimerId = setTimeout(function(e) {
+      console.log('h265TimerId', h265TimerId)
+      h265TimerId = 0
+
+      if (openH265WebPlayer()) return
+
+      WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
+    }, h265Timeout)
+  }
+
   function createZLMRTCClient() {
     $h5streamVideo.show()
     $h5streamVideoBox.hide()
@@ -563,17 +577,26 @@ $(function() {
 
       player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
         console.log('WEBRTC_NOT_SUPPORT', arguments)
+
         needPausePlay = false
+
+        trySwitch265Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
         console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+
         needPausePlay = false
+
+        trySwitch265Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
         console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+
         needPausePlay = false
+
+        trySwitch265Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
@@ -594,19 +617,7 @@ $(function() {
 
         if (~stopLists.indexOf(state)) stopH5Stream()
 
-        if (state !== 'connected') return
-
-        clearTimeout(h265TimerId)
-        h265TimerId = 0
-
-        h265TimerId = setTimeout(function(e) {
-          console.log('h265TimerId', h265TimerId)
-          h265TimerId = 0
-
-          if (openH265WebPlayer()) return
-
-          WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
-        }, h265Timeout)
+        if (state === 'connected') trySwitch265Stream()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
