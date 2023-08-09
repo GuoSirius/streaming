@@ -291,12 +291,14 @@ $(function() {
         $document.on('visibilitychange', function(e) {
           if (document.visibilityState === 'hidden') {
             hasHiddenTab = true
+            needForcePausePlay = true
 
             if (!useWebRTC && !enableH265Player) return
 
             pauseH5Stream()
           } else {
             hasHiddenTab = false
+            needForcePausePlay = false
 
             if (!useWebRTC && !enableH265Player) return
 
