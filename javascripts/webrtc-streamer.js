@@ -23,7 +23,7 @@ $(function() {
   // ffmpeg -f gdigrab -i desktop -offset_x 0 -offset_y 0 -video_size 1920*1080 -vcodec libx264 -preset:v ultrafast -tune:v zerolatency -f rtsp  rtsp://10.74.1.18/live/gzc-demo
   var rtspUrl = queryString.rtspUrl || 'rtsp://admin:dsw6395530@10.74.1.72'
   var audioUrl = queryString.audioUrl
-  var webrtcUrl = queryString.webrtcUrl || '://10.74.1.16:18888' || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
+  var webrtcUrl = queryString.webrtcUrl || '//10.74.1.16:18888' || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
   var webrtcOptions = queryString.webrtcOptions || 'rtptransport=tcp&timeout=60'
 
   var janusUrl = queryString.janusUrl || 'https://janus.conf.meetecho.com/janus'
