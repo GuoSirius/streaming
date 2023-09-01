@@ -1777,13 +1777,22 @@ $(function() {
       playH5Stream()
         .then(function() {
           resolve()
+
+          if (!enableH265Player && !useWebRTC && !playerInstance.isPlaying()) playerInstance.play()
         })
         .catch(reject)
     })
   }
 
   function snapshot(needBlob, needRealSize) {
-    if (mayBeH265) return CanvasFamily.getCanvasBlobImage(h5streamCanvasDom)
+    if (mayBeH265) {
+      return CanvasFamily.getCanvasBlobImage(h5streamCanvasDom).then(function(result) {
+        delete result.canvas
+        delete result.context
+
+        return result
+      })
+    }
 
     return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
   }
