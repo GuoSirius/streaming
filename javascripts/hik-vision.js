@@ -9,6 +9,7 @@ $(function() {
   var IE_NAME = DSW_CONSTANT.IE_NAME
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var getWindowSize = DSW_CONSTANT.getWindowSize
@@ -35,9 +36,11 @@ $(function() {
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay)
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
-  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
-  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
-  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
   var totalDuration = formatDuration(deltaDatetime, 'second')

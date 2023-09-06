@@ -84,9 +84,9 @@ $(function() {
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
-  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
-  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
-  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
   var totalDuration = formatDuration(deltaDatetime, 'second')
@@ -1368,7 +1368,7 @@ $(function() {
         }
 
         $gsH5streamControlMuted.attr('title', '关闭静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone').addClass('fa-microphone-slash')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-high').addClass('fa-volume-xmark')
       } else {
         if (player && isPlayerMuted) {
           if (lodash.isFunction(player.cancelMute)) player.cancelMute()
@@ -1376,7 +1376,7 @@ $(function() {
         }
 
         $gsH5streamControlMuted.attr('title', '开启静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone-slash').addClass('fa-microphone')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-xmark').addClass('fa-volume-high')
       }
     })
     $gsH5streamControlMuted.triggerHandler('click', false)

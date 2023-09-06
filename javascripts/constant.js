@@ -21,6 +21,7 @@ $(function() {
     NONE_REGEXP: /^\s*(?:null|undefined)\s*$/i,
     TRUTH_REGEXP: /^\s*(?:on|true|1)\s*$/i,
     FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i,
+    TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth
       var height = window.innerHeight || document.documentElement.clientHeight
