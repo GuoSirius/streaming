@@ -305,7 +305,7 @@ $(function() {
 
             if (!useWebRTC && !enableH265Player) return
 
-            if (isPlaying) playH5Stream()
+            if (isPlaying) playH5Stream(void 0, false)
           }
         })
       }
@@ -1011,13 +1011,13 @@ $(function() {
 
     isFromEvent = true
 
-    if (paused) playH5Stream()
+    if (paused) playH5Stream(void 0, false)
     else pauseH5Stream()
 
     return paused
   }
 
-  function playH5Stream(isForce) {
+  function playH5Stream(isForce, needMuted) {
     console.log('playH5Stream============================', isForce, betterStartPlayPromise)
     if (playH5streamPromise) return playH5streamPromise
 
@@ -1033,7 +1033,7 @@ $(function() {
 
     playH5streamPromise = playerPromise
       .then(function(playerInstance) {
-        $h5streamVideo.prop('muted', 'muted')
+        if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
 
         if (isPlayback) {
           startListenProgress()
@@ -1225,7 +1225,7 @@ $(function() {
 
     var hasH5streamPlayer = !!player
 
-    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
@@ -1237,7 +1237,7 @@ $(function() {
         if (!useWebRTC || enableH265Player) player.play()
 
         seekApi(deltaTime)
-        playH5Stream()
+        playH5Stream(void 0, false)
 
         if (enableH265Player) player.seek(deltaTime)
       }, 300)
@@ -1775,9 +1775,11 @@ $(function() {
   // h265 播放处理 end
 
   // postmate-iframe start
-  function play() {
+  function play(needMuted) {
+    needMuted = needMuted === true
+
     return new Promise(function(resolve, reject) {
-      playH5Stream()
+      playH5Stream(void 0, needMuted)
         .then(function() {
           resolve()
 

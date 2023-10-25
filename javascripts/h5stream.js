@@ -257,7 +257,7 @@ $(function() {
         } else {
           hasHiddenTab = false
 
-          if (isPlaying) playH5Stream()
+          if (isPlaying) playH5Stream(void 0, false)
         }
       })
     }
@@ -286,7 +286,7 @@ $(function() {
         e.stopPropagation()
         e.preventDefault()
 
-        if (paused) playH5Stream()
+        if (paused) playH5Stream(void 0, false)
         else if (isPlayback) pauseH5Stream()
         else stopH5Stream()
       })
@@ -302,7 +302,7 @@ $(function() {
         clearTimeout(timerId)
         dealPlayIcon()
 
-        if (!h5streamPlayer || isPlayback) playH5Stream(false)
+        if (!h5streamPlayer || isPlayback) playH5Stream(false, !h5streamPlayer)
 
         if (!muted) {
           $h5streamVideo.prop('muted', false)
@@ -366,8 +366,8 @@ $(function() {
     return h5streamPlayer
   }
 
-  function playH5Stream(needPlay) {
-    $h5streamVideo.prop('muted', 'muted')
+  function playH5Stream(needPlay, needMuted) {
+    if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
 
     dealPlayIcon()
 
@@ -529,7 +529,7 @@ $(function() {
 
     var hasH5streamPlayer = !!h5streamPlayer
 
-    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
@@ -703,7 +703,7 @@ $(function() {
       stopH5Stream()
 
       setTimeout(function(e) {
-        playH5Stream()
+        playH5Stream(void 0, false)
       }, 100)
     })
     $gsH5streamControlProfile.triggerHandler('click', false)
@@ -786,6 +786,12 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
+  function play(needMuted) {
+    needMuted = needMuted === true
+
+    playH5Stream(void 0, needMuted)
+  }
+
   function snapshot(needBlob, needRealSize) {
     return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
   }
@@ -856,7 +862,7 @@ $(function() {
     })
   }
 
-  DSW_HANDSHAKE_MODEL.play = playH5Stream
+  DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
   DSW_HANDSHAKE_MODEL.stop = stopH5Stream
   DSW_HANDSHAKE_MODEL.snapshot = snapshot
