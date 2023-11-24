@@ -31,7 +31,7 @@ html, body {
   object-fit: contain;
 }
 
-.video-js.vjs-fluid:not(.vjs-audio-only-mode) {
+.video-js.vjs-fluid:not(.vjs-audio-only-mode), .video-js.vjs-fluid.video-dimensions:not(.vjs-audio-only-mode) {
   height: 100%;
   padding-top: 0;
 }
