@@ -38,7 +38,7 @@ $(function() {
   protocol = lodash.trim(protocol, ': ')
   protocol += ':'
 
-  var isHttps = /^https:$/i.test(protocol)
+  var isHttps = /^\s*https:$/i.test(protocol)
 
   if (!host && ip) host = ip + (port ? ':' + port : port)
 
@@ -67,7 +67,12 @@ $(function() {
   var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
-  var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
+  var appType = queryString.appType || 'app'
+  var appStream = queryString.appStream || streamId // || '' || '71'
+  var mediaServerId = queryString.mediaServerId
+
+  var defaultH265Timeout = appStream ? 5000 : 2000
+  var h265Timeout = Math.max(1000, +queryString.h265Timeout || defaultH265Timeout)
   var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
   var useH265WebPlayer = queryString.useH265WebPlayer != null && !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
   var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
@@ -529,7 +534,7 @@ $(function() {
     needPausePlay = needPausePlay && !autoplay
   }
 
-  function trySwitch265Stream() {
+  function trySwitch265Stream(isImmediate) {
     clearTimeout(h265TimerId)
     h265TimerId = 0
 
@@ -540,7 +545,7 @@ $(function() {
       if (openH265WebPlayer()) return
 
       WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
-    }, h265Timeout)
+    }, isImmediate ? 1000 : h265Timeout)
   }
 
   function createZLMRTCClient() {
@@ -585,7 +590,7 @@ $(function() {
 
         needPausePlay = false
 
-        trySwitch265Stream()
+        trySwitch265Stream(true)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
@@ -593,7 +598,7 @@ $(function() {
 
         needPausePlay = false
 
-        trySwitch265Stream()
+        trySwitch265Stream(true)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
@@ -601,7 +606,7 @@ $(function() {
 
         needPausePlay = false
 
-        trySwitch265Stream()
+        trySwitch265Stream(true)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
@@ -1512,7 +1517,10 @@ $(function() {
   function getStreamId(stream) {
     stream = stream || streamId
 
-    if (!stream && deviceId && channelId) stream = deviceId + '_' + channelId
+    if (stream) return stream
+
+    if (appStream) stream = appStream
+    else if (deviceId && channelId) stream = deviceId + '_' + channelId
 
     return stream
   }
@@ -1552,13 +1560,67 @@ $(function() {
     })
   }
 
+  // 开始 代理播放
+  function startProxyPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/start',
+      params: { app: appType, stream: appStream }
+    })
+      .then(function(result) {
+        // console.log('======startProxyPlayApi======')
+
+        return getProxyPushUrlApi()
+      })
+      .catch(function(error) {
+        var code = error.code
+
+        // TODO 重复启动推流引起的异常？？？
+        if (code == 100) return getProxyPushUrlApi()
+
+        return Promise.reject(error)
+      })
+  }
+
+  // 获取 代理推流地址
+  function getProxyPushUrlApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/push/getPlayUrl',
+      params: { app: appType, stream: appStream, mediaServerId: mediaServerId }
+    }).then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+      // console.log('======getProxyPushUrlApi======')
+
+      return result
+    })
+  }
+
+  // 停止 代理播放
+  function stopProxyPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/stop',
+      params: { app: appType, stream: appStream }
+    }).then(function(result) {
+      // console.log('======stopProxyPlayApi======')
+      resetPlayStream()
+
+      return result
+    })
+  }
+
   // 更好的 开始播放
-  function betterStartPlay(isForce) {
+  function betterStartPlay(isForce, isRetry) {
     var startPlayRequest = null
 
     if (!isForce && betterStartPlayPromise) return betterStartPlayPromise
 
-    if (isPlayback) startPlayRequest = startPlaybackApi()
+    if (appStream && !isRetry) {
+      startPlayRequest = startProxyPlayApi()
+    } else if (isPlayback) startPlayRequest = startPlaybackApi()
     else startPlayRequest = startPlayApi()
 
     var _betterStartPlayPromise = startPlayRequest
@@ -1572,6 +1634,8 @@ $(function() {
         return result
       })
       .catch(function(error) {
+        if (appStream && !isRetry) return betterStartPlay(isForce, true)
+
         resetPlayStream()
 
         return Promise.reject(error)
