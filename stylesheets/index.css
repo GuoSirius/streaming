@@ -34,6 +34,7 @@ html, body {
 .video-js.vjs-fluid:not(.vjs-audio-only-mode), .video-js.vjs-fluid.video-dimensions:not(.vjs-audio-only-mode) {
   height: 100%;
   padding-top: 0;
+  overflow: hidden;
 }
 
 .danger, .danger:hover, .danger:focus {
