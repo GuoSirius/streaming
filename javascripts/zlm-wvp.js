@@ -106,6 +106,9 @@ $(function() {
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  // Live or Video-On-Demand
+  appType = TRUTH_REGEXP.test(appType) ? (isPlayback ? 'vod' : 'live') : appType
+
   var mayBeH265 = false
   var h265PlayUrl = ''
   var h265TimerId = 0
@@ -658,7 +661,7 @@ $(function() {
     $h5streamVideo.hide()
     $h5streamVideoBox.show()
 
-    $gsH5streamSelectSpeed.hide()
+    if (!appStream) $gsH5streamSelectSpeed.hide()
 
     var playerPromise = betterStartPlay().then(function(result) {
       var data = result.data
@@ -1560,26 +1563,34 @@ $(function() {
     })
   }
 
-  // 开始 代理播放
-  function startProxyPlayApi() {
+  // 获取 代理推流状态
+  function getProxyPushStatusApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/proxy/start',
+      url: baseUrl + '/proxy/one',
       params: { app: appType, stream: appStream }
     })
-      .then(function(result) {
+  }
+
+  // 开始 代理播放
+  function startProxyPlayApi() {
+    return getProxyPushStatusApi().then(function(result) {
+      var data = result.data
+
+      var status = lodash.get(data, 'status')
+
+      if (status) return getProxyPushUrlApi()
+
+      return request({
+        method: 'GET',
+        url: baseUrl + '/proxy/start',
+        params: { app: appType, stream: appStream }
+      }).then(function(result) {
         // console.log('======startProxyPlayApi======')
 
         return getProxyPushUrlApi()
       })
-      .catch(function(error) {
-        var code = error.code
-
-        // TODO 重复启动推流引起的异常？？？
-        if (code == 100) return getProxyPushUrlApi()
-
-        return Promise.reject(error)
-      })
+    })
   }
 
   // 获取 代理推流地址
@@ -1619,7 +1630,8 @@ $(function() {
     if (!isForce && betterStartPlayPromise) return betterStartPlayPromise
 
     if (appStream && !isRetry) {
-      startPlayRequest = startProxyPlayApi()
+      if (isPlayback) startPlayRequest = startProxyPlaybackApi()
+      else startPlayRequest = startProxyPlayApi()
     } else if (isPlayback) startPlayRequest = startPlaybackApi()
     else startPlayRequest = startPlayApi()
 
@@ -1634,7 +1646,7 @@ $(function() {
         return result
       })
       .catch(function(error) {
-        if (appStream && !isRetry) return betterStartPlay(isForce, true)
+        if (appStream && !isRetry && deviceId && channelId) return betterStartPlay(true, true)
 
         resetPlayStream()
 
@@ -1663,6 +1675,35 @@ $(function() {
     } else stopPlayRequest = Promise.resolve()
 
     return stopPlayRequest
+  }
+
+  // 开始 代理回放
+  function startProxyPlaybackApi() {
+    var promiseResolve = null
+    var promiseReject = null
+
+    var promise = new Promise(function(resolve, reject) {
+      promiseResolve = resolve
+      promiseReject = reject
+    })
+
+    stopPlaybackApi().finally(function() {
+      return startProxyPlayApi()
+        .then(function(result) {
+          updateSpeed()
+
+          return result
+        })
+        .then(promiseResolve)
+        .catch(promiseReject)
+    })
+
+    return promise
+  }
+
+  // 停止 代理回放
+  function stopProxyPlaybackApi() {
+    return stopProxyPlayApi()
   }
 
   // 开始 回放
@@ -1704,6 +1745,15 @@ $(function() {
 
     streamId = ''
 
+    // 20231127 新版流ID格式发生变化，可能跟时间关联，不能手动停止，以免影响其他观看者
+    var _startDatetime = startDatetime.format('YYYYMMDDHHmmss')
+    var _endDatetime = endDatetime.format('YYYYMMDDHHmmss')
+    var _streamId = deviceId + '_' + channelId + '_' + _startDatetime + '_' + _endDatetime
+
+    if (appStream || stream === appStream || stream === _streamId) return Promise.resolve()
+
+    if (appStream) return stopProxyPlaybackApi()
+
     return request({
       method: 'GET',
       url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
@@ -1715,9 +1765,44 @@ $(function() {
     })
   }
 
+  // 暂停 代理回放
+  function pauseProxyPlaybackApi(needPause) {
+    needPause = !!needPause
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/pause',
+      params: { app: appType, stream: appStream, pause: needPause }
+    }).then(function(result) {
+      if (!needPause) updateSpeed()
+
+      return result
+    })
+  }
+
+  // 倍速代理
+  function speedProxyApi(speedRate) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/speed',
+      params: { app: appType, stream: appStream, speed: speedRate }
+    })
+  }
+
+  // 寻找代理
+  function seekProxyApi(seekSecond) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/seek',
+      params: { app: appType, stream: appStream, seek: seekSecond }
+    })
+  }
+
   // 暂停 回放
   function pausePlaybackApi(stream) {
     stream = getStreamId(stream)
+
+    if (appStream) return pauseProxyPlaybackApi(true)
 
     return request({
       method: 'GET',
@@ -1728,6 +1813,8 @@ $(function() {
   // 重启 回放
   function resumePlaybackApi(stream) {
     stream = getStreamId(stream)
+
+    if (appStream) return pauseProxyPlaybackApi(false)
 
     return request({
       method: 'GET',
@@ -1743,6 +1830,8 @@ $(function() {
   function speedApi(speedRate, stream) {
     stream = getStreamId(stream)
 
+    if (appStream) return speedProxyApi(speedRate)
+
     return request({
       method: 'GET',
       url: baseUrl + '/playback/speed/' + stream + '/' + speedRate
@@ -1752,6 +1841,8 @@ $(function() {
   // 寻找
   function seekApi(seekSecond, stream) {
     stream = getStreamId(stream)
+
+    if (appStream) return seekProxyApi(seekSecond)
 
     return request({
       method: 'GET',
