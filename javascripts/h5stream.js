@@ -470,13 +470,16 @@ $(function() {
     $gsH5streamActionProgressDot.css('transition-duration', transitionDuration)
   }
 
+  // var throttleMouseMoveHandler = mouseMoveHandler
+  var throttleMouseMoveHandler = lodash.throttle(mouseMoveHandler, 50, { leading: true, trailing: true })
+
   function mouseDownHandler(e) {
     isMouseDown = true
 
     pauseH5Stream()
-    mouseMoveHandler(e)
+    throttleMouseMoveHandler(e)
 
-    $gsH5streamPlayAction.on('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.on('mousemove', throttleMouseMoveHandler)
     $gsH5streamPlayAction.one('mouseleave', mouseUpHandler)
 
     $document.one('mouseup', mouseUpHandler)
@@ -514,7 +517,9 @@ $(function() {
 
     mouseMoveHandler(e, true)
 
-    $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
+    if (lodash.isFunction(throttleMouseMoveHandler.cancel)) throttleMouseMoveHandler.cancel()
+
+    $gsH5streamPlayAction.off('mousemove', throttleMouseMoveHandler)
     $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
 
     $document.off('mouseup', mouseUpHandler)
