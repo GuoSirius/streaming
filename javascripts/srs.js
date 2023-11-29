@@ -396,11 +396,10 @@ $(function() {
           $h5streamVideo.prop('autoplay', 'autoplay')
 
           playH5Stream()
-        } else {
-          $h5streamVideo.prop('autoplay', 'autoplay')
-          // $h5streamVideo.prop('autoplay', false)
-          // $h5streamVideo.removeProp('autoplay')
-        }
+        } else if (srsType) {
+          $h5streamVideo.prop('autoplay', false)
+          $h5streamVideo.removeProp('autoplay')
+        } else $h5streamVideo.prop('autoplay', 'autoplay')
 
         return playerInstance
       })
@@ -456,6 +455,8 @@ $(function() {
 
   function createNativePlayer() {
     var parsed = SRS.parseUrl(src)
+
+    var schema = parsed.schema
     var stream = parsed.stream
 
     var _player = null
@@ -481,16 +482,33 @@ $(function() {
         return
       }
 
-      srsType = /(?<![?&=#])([^/?&=#]+)\.flv(?:$|\?|#)/i.test(stream) ? 'flv' : 'mpegts'
+      if (/(?<![?&=#])([^/?&=#]+)\.flv(?:$|\?|#)/i.test(stream)) {
+        if (/^\s*wss?:?\s*$/i.test(schema)) srsType = 'mse' // MPEG2-TS/FLV over WebSocket
+        else srsType = 'flv' // HTTP FLV
+      } else srsType = 'mpegts' // MPEG2-TS over HTTP
 
-      _player = mpegts.createPlayer({ type: srsType, url: src, isLive: isLive })
+      _player = mpegts.createPlayer({
+        type: srsType,
+        url: src,
+        isLive: isLive,
+        cors: true,
+        hasVideo: true ,
+        hasAudio: hasAudio
+      })
 
       _player.attachMediaElement(h5streamVideoDom)
 
       _player.load()
-      _player.play()
+      // _player.play()
+
+      if (autoplay) {
+        player = _player
+
+        playH5Stream()
+      }
     } else if (/(?<![?&=#])([^/?&=#]+)\.m3u8(?:$|\?|#)/i.test(stream)) {
       // Start play HLS.
+      // https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
       if (!Hls.isSupported()) {
         alert('当前浏览器不支持播放该视频格式')
 
@@ -499,18 +517,25 @@ $(function() {
 
       srsType = 'm3u8'
 
-      _player = new Hls()
+      _player = new Hls({ debug: consolelog })
+
+      _player.on(Hls.Events.MEDIA_ATTACHED, function(eventName, data) {
+        player = _player
+
+        if (autoplay) playH5Stream()
+      })
 
       _player.loadSource(src)
 
       _player.attachMedia(h5streamVideoDom)
     } else if (/(?<![?&=#])([^/?&=#]+)\.mpd(?:$|\?|#)/i.test(stream)) {
       // Start play MPEG-DASH.
+      // https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd
       srsType = 'mpd'
 
       _player = dashjs.MediaPlayer().create()
 
-      _player.initialize(h5streamVideoDom, src, true)
+      _player.initialize(h5streamVideoDom, src, autoplay)
     }
 
     if (_player) player = _player
@@ -530,7 +555,7 @@ $(function() {
   }
 
   function playH5Stream(isForce, needMuted) {
-    // console.log('playH5Stream============================', isForce)
+    console.log('playH5Stream============================', isForce, needMuted)
     if (playH5streamPromise) return playH5streamPromise
 
     if (isForce) stopH5Stream()
@@ -558,6 +583,12 @@ $(function() {
           // TODO 播放异常
         }
 
+        try {
+          if (lodash.isFunction(player.play)) player.play()
+        } catch(error) {
+          // TODO 播放异常
+        }
+
         return playerInstance
       })
       .finally(function() {
@@ -578,6 +609,12 @@ $(function() {
       // TODO 暂停异常
     }
 
+    try {
+      if (lodash.isFunction(player.pause)) player.pause()
+    } catch(error) {
+      // TODO 暂停异常
+    }
+
     if (isPlayback) {
       if (isValidDatetime) updateTransitionDuration(0)
     }
@@ -585,6 +622,9 @@ $(function() {
     if (!player) return
 
     if (!needStop) return
+
+    if (lodash.isFunction(player.detachMedia)) player.detachMedia()
+    else if (lodash.isFunction(player.detachMediaElement)) player.detachMediaElement()
 
     if (lodash.isFunction(player.close)) player.close()
     else if (lodash.isFunction(player.destroy)) player.destroy()
