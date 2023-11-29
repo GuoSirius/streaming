@@ -520,6 +520,8 @@ $(function() {
       _player = new Hls({ debug: consolelog })
 
       _player.on(Hls.Events.MEDIA_ATTACHED, function(eventName, data) {
+        console.log(Hls.Events.MEDIA_ATTACHED, eventName, data)
+
         player = _player
 
         if (autoplay) playH5Stream()
