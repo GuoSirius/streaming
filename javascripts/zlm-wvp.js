@@ -1238,7 +1238,7 @@ $(function() {
 
     var hasH5streamPlayer = !!player
 
-    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
+    if ((!appStream && h5streamVideoDom.paused) || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
@@ -1249,8 +1249,9 @@ $(function() {
 
         if (!useWebRTC || enableH265Player) player.play()
 
-        seekApi(deltaTime)
-        playH5Stream(void 0, false)
+        seekApi(deltaTime).finally(function() {
+          playH5Stream(void 0, false)
+        })
 
         if (enableH265Player) player.seek(deltaTime)
       }, 300)
@@ -1755,7 +1756,8 @@ $(function() {
     var _endDatetime = endDatetime.format('YYYYMMDDHHmmss')
     var _streamId = deviceId + '_' + channelId + '_' + _startDatetime + '_' + _endDatetime
 
-    if (appStream || stream === appStream || stream === _streamId) return Promise.resolve()
+    // 20231212 RTSP 播放模式时仍然可以停止吗???
+    if (appStream === null || stream === appStream || stream === _streamId) return Promise.resolve()
 
     if (appStream) return stopProxyPlaybackApi()
 
