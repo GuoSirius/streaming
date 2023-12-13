@@ -19,8 +19,8 @@ $(function() {
     h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
     ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
     NONE_REGEXP: /^\s*(?:null|undefined)\s*$/i,
-    TRUTH_REGEXP: /^\s*(?:on|true|1)\s*$/i,
-    FALSITY_REGEXP: /^\s*(?:off|false|0)\s*$/i,
+    TRUTH_REGEXP: /^\s*(?:on|yes|true|1)\s*$/i,
+    FALSITY_REGEXP: /^\s*(?:off|no|false|0)\s*$/i,
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth

@@ -68,7 +68,7 @@ $(function() {
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
   var appType = queryString.appType || 'app'
-  var appStream = queryString.appStream || streamId // || '' || '71'
+  var appStream = queryString.appStream || '' || streamId || '' // || '71'
   var mediaServerId = queryString.mediaServerId
 
   var defaultH265Timeout = appStream ? 5000 : 2000
