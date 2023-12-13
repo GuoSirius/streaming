@@ -113,6 +113,7 @@ $(function() {
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
 
+  var $gsH5streamControlRefresh = $('#gsH5streamControlRefresh')
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 

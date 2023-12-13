@@ -174,6 +174,7 @@ $(function() {
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
 
+  var $gsH5streamControlRefresh = $('#gsH5streamControlRefresh')
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -428,7 +429,7 @@ $(function() {
         }
       })
       .on('timeupdate', function(e) {
-        // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+        console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
 
         if (!isPlayback) return
 
@@ -436,6 +437,8 @@ $(function() {
 
         var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
         elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
+
+        console.log('elapsedTotalDuration ========= ', elapsedTotalDuration)
 
         if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
       })
@@ -1432,10 +1435,14 @@ $(function() {
       fullscreenHandler()
     })
 
-    $gsH5streamControlClose.on('click', function(e) {
-      stopH5Stream()
+    $gsH5streamControlRefresh.on('click', function(e) {
+      var needReload = e.ctrlKey
 
-      if (isValidDatetime) dealProgressBar(0)
+      refresh(needReload)
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stop()
     })
   }
 
@@ -1951,6 +1958,14 @@ $(function() {
     })
   }
 
+  function stop() {
+    var result = stopH5Stream()
+
+    if (isValidDatetime) dealProgressBar(0)
+
+    return result
+  }
+
   function snapshot(needBlob, needRealSize) {
     if (mayBeH265) {
       return CanvasFamily.getCanvasBlobImage(h5streamCanvasDom).then(function(result) {
@@ -2032,9 +2047,25 @@ $(function() {
     })
   }
 
+  var refreshTimerId = 0
+  function refresh(needReload) {
+    if (needReload) return void location.reload()
+
+    if (refreshTimerId) return
+
+    stop()
+
+    refreshTimerId = setTimeout(function(e) {
+      refreshTimerId = 0
+
+      playH5Stream()
+    }, 1000)
+  }
+
   DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
-  DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.snapshot = snapshot
   DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
   DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
