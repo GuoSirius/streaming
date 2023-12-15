@@ -429,7 +429,7 @@ $(function() {
         }
       })
       .on('timeupdate', function(e) {
-        console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+        // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
 
         if (!isPlayback) return
 
@@ -438,7 +438,7 @@ $(function() {
         var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
         elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
 
-        console.log('elapsedTotalDuration ========= ', elapsedTotalDuration)
+        // console.log('elapsedTotalDuration ========= ', elapsedTotalDuration)
 
         if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
       })
