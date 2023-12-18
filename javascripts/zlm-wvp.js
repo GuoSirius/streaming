@@ -1590,9 +1590,10 @@ $(function() {
     return getProxyPushStatusApi().then(function(result) {
       var data = result.data
 
-      var status = lodash.get(data, 'status')
+      var status = lodash.get(data, 'status') // 是否在线
+      var enable = lodash.get(data, 'enable') // 是否启用（是否正在推流）
 
-      if (status) return getProxyPushUrlApi()
+      if (status && enable) return getProxyPushUrlApi()
 
       return request({
         method: 'GET',
