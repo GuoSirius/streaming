@@ -285,7 +285,7 @@ $(function() {
         var speed = $gsH5streamSelectSpeed.val()
         var transitionDuration = +speed ? 1 / speed : 0
 
-        updateSpeed(speed)
+        throttleUpdateSpeed(speed)
         updateTransitionDuration(transitionDuration)
       })
 
@@ -355,6 +355,7 @@ $(function() {
     window.seekApi = seekApi
     window.updateSpeed = updateSpeed
     window.playerInstance = playerInstance
+    window.throttleUpdateSpeed = throttleUpdateSpeed
 
     $h5streamVideo.off('click').off('volumechange').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
 
@@ -411,7 +412,7 @@ $(function() {
           $gsH5streamControlMuted.triggerHandler('click', false)
         }
 
-        if (isPlayback) updateSpeed()
+        if (isPlayback) throttleUpdateSpeed()
 
         if (!useWebRTC || enableH265Player) return
 
@@ -1052,7 +1053,7 @@ $(function() {
           if (!isForce) resumePlaybackApi()
 
           if (isValidDatetime) {
-            updateSpeed()
+            throttleUpdateSpeed()
             updateTransitionDuration()
           }
         }
@@ -1268,6 +1269,9 @@ $(function() {
 
     return true
   }
+
+  // var throttleUpdateSpeed = updateSpeed
+  var throttleUpdateSpeed = lodash.throttle(updateSpeed, 1000, { leading: true, trailing: true })
 
   function updateSpeed(speed, stream) {
     if (!player || !isValidDatetime) return false
@@ -1704,7 +1708,7 @@ $(function() {
     stopPlaybackApi().finally(function() {
       return startProxyPlayApi()
         .then(function(result) {
-          updateSpeed()
+          throttleUpdateSpeed()
 
           return result
         })
@@ -1742,7 +1746,7 @@ $(function() {
           streamId = lodash.get(data, 'stream')
           // console.log('======startPlaybackApi======')
 
-          updateSpeed(void 0, streamId)
+          throttleUpdateSpeed(void 0, streamId)
 
           return result
         })
@@ -1789,7 +1793,7 @@ $(function() {
       url: baseUrl + '/proxy/pause',
       params: { app: appType, stream: appStream, pause: needPause }
     }).then(function(result) {
-      if (!needPause) updateSpeed()
+      if (!needPause) throttleUpdateSpeed()
 
       return result
     })
@@ -1835,7 +1839,7 @@ $(function() {
       method: 'GET',
       url: baseUrl + '/playback/resume/' + stream
     }).then(function(result) {
-      updateSpeed(void 0, stream)
+      throttleUpdateSpeed(void 0, stream)
 
       return result
     })
