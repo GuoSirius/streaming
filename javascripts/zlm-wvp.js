@@ -751,6 +751,7 @@ $(function() {
       // console.log('timeUpdate', pts, isPlayback)
 
       if (!isPlayback) return
+      if (isPlayback !== 'none-null-undefined') return // 20231219 统一在 video 中处理
 
       var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
@@ -828,6 +829,7 @@ $(function() {
       console.log('pause', isPlayback)
 
       if (!isPlayback) return
+      if (isPlayback !== 'none-null-undefined') return // 20231219 统一在 video 中处理
 
       var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 

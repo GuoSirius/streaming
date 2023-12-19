@@ -166,13 +166,13 @@ $(function() {
     if (!$video.is('video')) return false
 
     if (needUpdate === false) {
-      speedCurrentTime = +$video.prop('currentTime') || 0
-      canUpdateElapsedSpeedDuration = false
+      // speedCurrentTime = +$video.prop('currentTime') || 0
+      canUpdateElapsedSpeedDuration = null
 
-      return null
+      // return null
     }
 
-    if (!canUpdateElapsedSpeedDuration) {
+    if (canUpdateElapsedSpeedDuration === false) {
       speedCurrentTime = +$video.prop('currentTime') || 0
       canUpdateElapsedSpeedDuration = true
 
@@ -184,6 +184,7 @@ $(function() {
     elapsedSpeedDuration = elapsedSpeedDuration + (currentTime - speedCurrentTime) * speed
 
     speedCurrentTime = currentTime
+    canUpdateElapsedSpeedDuration = !!canUpdateElapsedSpeedDuration
 
     return true
   }
