@@ -260,7 +260,7 @@ $(function() {
       }
 
       $h5streamVideoBox.on('click', function(e) {
-        // console.log('h5streamVideoBox click')
+        console.log('h5streamVideoBox click')
         e.stopPropagation()
         e.preventDefault()
 
@@ -447,6 +447,7 @@ $(function() {
         console.log('h5streamVideo waiting')
 
         if (!isPlayback) return
+        if (isPlayback !== 'none-null-undefined') return // 20231219 TODO 有待实践，是否真的需要处理时间
 
         var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
@@ -1770,8 +1771,8 @@ $(function() {
     var _endDatetime = endDatetime.format('YYYYMMDDHHmmss')
     var _streamId = deviceId + '_' + channelId + '_' + _startDatetime + '_' + _endDatetime
 
-    // 20231212 RTSP 播放模式时仍然可以停止吗???
-    if (appStream === null || stream === appStream || stream === _streamId) return Promise.resolve()
+    // 20231212 RTSP 播放模式时仍然可以停止吗??? 如果不可以，请把 null 去掉
+    if (appStream === null || stream === _streamId) return Promise.resolve()
 
     if (appStream) return stopProxyPlaybackApi()
 
