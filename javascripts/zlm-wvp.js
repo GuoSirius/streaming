@@ -327,6 +327,9 @@ $(function() {
     if (isForce || !betterStartPlayPromise) stopH5Stream()
     else if (createPlayerPromise) return createPlayerPromise
 
+    // 20231220 强制时必须要置空吗??? 有待验证
+    if (isForce) betterStartPlayPromise = null
+
     resetElapsedDuration()
 
     if (enableH265Player) playerPromise = createHEVCPlayer()
@@ -1108,15 +1111,13 @@ $(function() {
       if (isValidDatetime) updateTransitionDuration(0)
     } else if (needStop) resetPlayStream()
 
-    if (!player) return
-
     if (!useWebRTC || enableH265Player) {
-      player.pause()
+      if (player) player.pause()
 
       if (!isPlayback && enableH265Player) betterStartPlayPromise = null
     }
 
-    if (!needStop) return
+    if (!player || !needStop) return
 
     if (enableH265Player) player.release()
     else if (useWebRTC) player.close()
