@@ -327,8 +327,8 @@ $(function() {
     if (isForce || !betterStartPlayPromise) stopH5Stream()
     else if (createPlayerPromise) return createPlayerPromise
 
-    // 20231220 强制时必须要置空吗??? 有待验证
-    if (isForce) betterStartPlayPromise = null
+    // 20231220 强制时必须要重置吗??? 有待验证
+    // if (isForce) resetPlayStream()
 
     resetElapsedDuration()
 
@@ -1585,23 +1585,29 @@ $(function() {
   }
 
   // 获取 代理推流状态
-  function getProxyPushStatusApi() {
+  function getProxyPushStatusApi(needResult) {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/one',
       params: { app: appType, stream: appStream }
-    })
-  }
-
-  // 开始 代理播放
-  function startProxyPlayApi() {
-    return getProxyPushStatusApi().then(function(result) {
+    }).then(function(result) {
       var data = result.data
 
       var status = lodash.get(data, 'status') // 是否在线
       var enable = lodash.get(data, 'enable') // 是否启用（是否正在推流）
 
-      if (status && enable) return getProxyPushUrlApi()
+      var isPushingStream = !!(status && enable)
+
+      if (needResult) return result
+
+      return isPushingStream
+    })
+  }
+
+  // 开始 代理播放
+  function startProxyPlayApi() {
+    return getProxyPushStatusApi().then(function(isPushingStream) {
+      if (isPushingStream) return getProxyPushUrlApi()
 
       return request({
         method: 'GET',
@@ -1633,15 +1639,19 @@ $(function() {
 
   // 停止 代理播放
   function stopProxyPlayApi() {
-    return request({
-      method: 'GET',
-      url: baseUrl + '/proxy/stop',
-      params: { app: appType, stream: appStream }
-    }).then(function(result) {
-      // console.log('======stopProxyPlayApi======')
-      resetPlayStream()
+    return getProxyPushStatusApi().then(function(isPushingStream) {
+      if (!isPushingStream) return resetPlayStream()
 
-      return result
+      return request({
+        method: 'GET',
+        url: baseUrl + '/proxy/stop',
+        params: { app: appType, stream: appStream }
+      }).then(function(result) {
+        // console.log('======stopProxyPlayApi======')
+        resetPlayStream()
+
+        return result
+      })
     })
   }
 
