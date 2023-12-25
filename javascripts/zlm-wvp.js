@@ -79,7 +79,7 @@ $(function() {
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
-  var useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
+  var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
@@ -117,8 +117,10 @@ $(function() {
 
   var player = null
   var timerId = 0
-  var initialDuration = 0
+  var progressPromise = null
+  var initialDuration = null
   var elapsedDuration = 0
+  var elapsedDraggedDuration = 0
   var needPausePlay = true
   var needForcePausePlay = false
   var createPlayerPromise = null
@@ -415,7 +417,7 @@ $(function() {
           $gsH5streamControlMuted.triggerHandler('click', false)
         }
 
-        if (isPlayback) throttleUpdateSpeed()
+        if (isPlayback && !appStream) throttleUpdateSpeed()
 
         if (!useWebRTC || enableH265Player) return
 
@@ -1251,6 +1253,8 @@ $(function() {
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
+    elapsedDraggedDuration = true
+
     if (needPlay) {
       setTimeout(function(e) {
         if (!player) return
@@ -1506,20 +1510,32 @@ $(function() {
     if (useLocalProgress) return
 
     var handler = function() {
-      progressApi()
+      progressPromise = progressApi()
         .then(function(result) {
           var data = +lodash.get(result, 'data') || 0
 
-          if (!initialDuration && data) initialDuration = data
+          if (initialDuration == null) initialDuration = data
+          else if (elapsedDraggedDuration === true) {
+            var currentProgress = getCurrentProgress()
+
+            initialDuration = data
+            elapsedDraggedDuration = +currentProgress.deltaTime || 0
+            elapsedDraggedDuration *= 1000
+          }
 
           elapsedDuration = (data - initialDuration) || 0
+          elapsedDuration += elapsedDraggedDuration
           elapsedDuration = Math.round(elapsedDuration / 1000)
+
+          console.log(elapsedDuration, initialDuration, data, elapsedDraggedDuration)
 
           if (consolelog) console.log('elapsedDuration', elapsedDuration)
 
-          dealProgressBar(elapsedDuration)
+          if (progressPromise) dealProgressBar(elapsedDuration)
         })
         .finally(function() {
+          if (!progressPromise) return
+
           timerId = setTimeout(function(e) {
             handler()
           }, 1000)
@@ -1531,6 +1547,8 @@ $(function() {
 
   // 停止 监听、获取 进度
   function stopListenProgress() {
+    progressPromise = null
+
     if (!timerId) return
 
     clearTimeout(timerId)
@@ -1552,6 +1570,9 @@ $(function() {
   // 重置 播放刘
   function resetPlayStream() {
     streamId = ''
+    initialDuration = null
+    progressPromise = null
+    elapsedDraggedDuration = 0
     betterStartPlayPromise = null
   }
 
@@ -1678,7 +1699,12 @@ $(function() {
         return result
       })
       .catch(function(error) {
-        if (appStream && !isRetry && deviceId && channelId) return betterStartPlay(true, true)
+        if (appStream && !isRetry && deviceId && channelId) {
+          appStream = ''
+          useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
+
+          return betterStartPlay(true, true)
+        }
 
         resetPlayStream()
 
@@ -1831,6 +1857,16 @@ $(function() {
     })
   }
 
+  // 进度代理
+  function progressProxyApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/play/pts/' + appType + '/' + stream
+    })
+  }
+
   // 暂停 回放
   function pausePlaybackApi(stream) {
     stream = getStreamId(stream)
@@ -1886,6 +1922,8 @@ $(function() {
   // 进度
   function progressApi(stream) {
     stream = getStreamId(stream)
+
+    if (appStream) return progressProxyApi(stream)
 
     return request({
       method: 'GET',
