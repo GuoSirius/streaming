@@ -451,8 +451,7 @@ $(function() {
       .on('waiting', function(e) {
         console.log('h5streamVideo waiting')
 
-        if (!isPlayback) return
-        if (isPlayback !== 'none-null-undefined') return // 20231219 TODO 有待实践，是否真的需要处理时间
+        if (!isPlayback || appStream) return
 
         var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
@@ -756,8 +755,7 @@ $(function() {
     player.on('timeUpdate', function(pts) {
       // console.log('timeUpdate', pts, isPlayback)
 
-      if (!isPlayback) return
-      if (isPlayback !== 'none-null-undefined') return // 20231219 统一在 video 中处理
+      if (!isPlayback || appStream) return
 
       var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
@@ -834,8 +832,7 @@ $(function() {
     player.on('pause', function() {
       console.log('pause', isPlayback)
 
-      if (!isPlayback) return
-      if (isPlayback !== 'none-null-undefined') return // 20231219 统一在 video 中处理
+      if (!isPlayback || appStream) return
 
       var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
@@ -1524,10 +1521,16 @@ $(function() {
           }
 
           elapsedDuration = (data - initialDuration) || 0
+
+          // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，TODO 有待验证 30 秒的矫正是否正确
+          if (!initialDuration && Math.abs(elapsedDuration) > 30000) {
+            console.log('拖动后的突变 ========= ', data, initialDuration, elapsedDuration)
+            initialDuration = data
+            elapsedDuration = 0
+          }
+
           elapsedDuration += elapsedDraggedDuration
           elapsedDuration = Math.round(elapsedDuration / 1000)
-
-          console.log(elapsedDuration, initialDuration, data, elapsedDraggedDuration)
 
           if (consolelog) console.log('elapsedDuration', elapsedDuration)
 
