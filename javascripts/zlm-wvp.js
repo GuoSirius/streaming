@@ -82,7 +82,8 @@ $(function() {
   var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
-  var useWebRTC = (!FALSITY_REGEXP.test(queryString.useWebRTC) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useWebRTC))
+  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  // var useWebRTC = (!FALSITY_REGEXP.test(queryString.useWebRTC) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
