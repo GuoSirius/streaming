@@ -82,7 +82,7 @@ $(function() {
   var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
-  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var useWebRTC = (!FALSITY_REGEXP.test(queryString.useWebRTC) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
@@ -737,7 +737,9 @@ $(function() {
       keepScreenOn: true,
       showBandwidth: true,
       controlAutoHide: true,
+      useWebFullScreen: false,
       wasmDecodeErrorReplay: true,
+      wasmDecodeAudioSyncVideo: true,
       supportDblclickFullscreen: true,
       operateBtns: { fullscreen: true, screenshot: true, play: true, audio: true, record: true }
     }
@@ -1649,7 +1651,8 @@ $(function() {
   function getProxyPushUrlApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/push/getPlayUrl',
+      url: baseUrl + '/proxy/getPlayUrl',
+      // url: baseUrl + '/push/getPlayUrl',
       params: { app: appType, stream: appStream, mediaServerId: mediaServerId }
     }).then(function(result) {
       var data = result.data
@@ -1704,6 +1707,8 @@ $(function() {
       .catch(function(error) {
         if (appStream && !isRetry && deviceId && channelId) {
           appStream = ''
+
+          useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
           useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
 
           return betterStartPlay(true, true)
