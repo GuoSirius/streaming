@@ -400,6 +400,8 @@ $(function() {
         if (isPlayback) {
           var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
 
+          startListenProgress()
+
           updateElapsedPausedDuration(vSct, false)
           updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
         }
@@ -409,7 +411,7 @@ $(function() {
         if (player) startFaceTrack(h5streamVideoDom)
       })
       .on('canplay', function(e) {
-        console.log('h5streamVideo canplay')
+        // console.log('h5streamVideo canplay')
 
         if (!muted && hasAudio) {
           if (h5streamVideoDom) h5streamVideoDom.muted = false
@@ -426,7 +428,7 @@ $(function() {
         h265TimerId = 0
       })
       .on('playing', function(e) {
-        console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
+        // console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
 
         if (needPausePlay || needForcePausePlay) {
           needPausePlay = false
@@ -450,7 +452,7 @@ $(function() {
         if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
       })
       .on('waiting', function(e) {
-        console.log('h5streamVideo waiting')
+        // console.log('h5streamVideo waiting')
 
         if (!isPlayback || appStream) return
 
@@ -476,6 +478,8 @@ $(function() {
       .on('ended', function(e) {
         console.log('h5streamVideo ended')
 
+        stopListenProgress()
+
         // TODO enableH265Player
         if (!useWebRTC) return
 
@@ -486,6 +490,8 @@ $(function() {
       })
       .on('error', function(e) {
         console.log('h5streamVideo error')
+
+        stopListenProgress()
 
         // TODO enableH265Player
         if (!useWebRTC) return
@@ -820,7 +826,7 @@ $(function() {
           pauseH5Stream()
 
           return
-        }
+        } else if (isPlayback) startListenProgress()
 
         dealPlayIcon()
 
@@ -834,6 +840,8 @@ $(function() {
 
     player.on('pause', function() {
       console.log('pause', isPlayback)
+
+      stopListenProgress()
 
       if (!isPlayback || appStream) return
 
@@ -1253,7 +1261,7 @@ $(function() {
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
 
-    elapsedDraggedDuration = true
+    if (!useLocalProgress && isPlayback) elapsedDraggedDuration = true
 
     if (needPlay) {
       setTimeout(function(e) {
@@ -1507,13 +1515,19 @@ $(function() {
   function startListenProgress() {
     stopListenProgress()
 
-    if (useLocalProgress) return
+    if (useLocalProgress || !isPlayback) return
+
+    console.log('startListenProgress======')
 
     var handler = function() {
       var deltaTimestamp = Date.now()
 
-      progressPromise = progressApi()
+      console.log('startListenProgress handler======', deltaTimestamp)
+
+      var _progressPromise = progressApi()
         .then(function(result) {
+          if (progressPromise !== _progressPromise) return
+
           var data = +lodash.get(result, 'data') || 0
 
           if (initialDuration == null) initialDuration = data
@@ -1529,7 +1543,7 @@ $(function() {
 
           // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，理论上不应该出现负数，TODO 有待验证 30 秒的矫正和负数是否正确
           if ((!initialDuration && Math.abs(elapsedDuration) > 30000) || elapsedDuration < 0) {
-            console.log('拖动后的突变 ========= ', data, initialDuration, elapsedDuration)
+            console.log('拖动后的突变=========', data, initialDuration, elapsedDuration)
             initialDuration = data
             elapsedDuration = 0
           }
@@ -1539,10 +1553,10 @@ $(function() {
 
           if (consolelog) console.log('elapsedDuration', elapsedDuration)
 
-          if (progressPromise) dealProgressBar(elapsedDuration)
+          dealProgressBar(elapsedDuration)
         })
         .finally(function() {
-          if (!progressPromise) return
+          if (progressPromise !== _progressPromise) return
 
           deltaTimestamp = Date.now() - deltaTimestamp
           deltaTimestamp = Math.max(deltaTimestamp, 0) || 0
@@ -1551,6 +1565,8 @@ $(function() {
             handler()
           }, deltaTimestamp)
         })
+
+      progressPromise = _progressPromise
     }
 
     handler()
@@ -1558,6 +1574,7 @@ $(function() {
 
   // 停止 监听、获取 进度
   function stopListenProgress() {
+    console.log('stopListenProgress======')
     progressPromise = null
 
     if (!timerId) return
