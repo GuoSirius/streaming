@@ -1525,8 +1525,8 @@ $(function() {
 
           elapsedDuration = (data - initialDuration) || 0
 
-          // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，TODO 有待验证 30 秒的矫正是否正确
-          if (!initialDuration && Math.abs(elapsedDuration) > 30000) {
+          // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，理论上不应该出现负数，TODO 有待验证 30 秒的矫正和负数是否正确
+          if ((!initialDuration && Math.abs(elapsedDuration) > 30000) || elapsedDuration < 0) {
             console.log('拖动后的突变 ========= ', data, initialDuration, elapsedDuration)
             initialDuration = data
             elapsedDuration = 0
