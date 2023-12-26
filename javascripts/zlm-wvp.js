@@ -1510,6 +1510,8 @@ $(function() {
     if (useLocalProgress) return
 
     var handler = function() {
+      var deltaTimestamp = Date.now()
+
       progressPromise = progressApi()
         .then(function(result) {
           var data = +lodash.get(result, 'data') || 0
@@ -1542,9 +1544,12 @@ $(function() {
         .finally(function() {
           if (!progressPromise) return
 
+          deltaTimestamp = Date.now() - deltaTimestamp
+          deltaTimestamp = Math.max(deltaTimestamp, 0) || 0
+
           timerId = setTimeout(function(e) {
             handler()
-          }, 1000)
+          }, deltaTimestamp)
         })
     }
 
