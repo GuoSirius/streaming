@@ -78,5 +78,11 @@ $(function() {
     }
   }
 
+  $(document).on('contextmenu', function(e) {
+    e.preventDefault()
+
+    console.log('Built on 2023-12-26 15:47:09')
+  })
+
   window.DSW_CONSTANT = DSW_CONSTANT
 })
