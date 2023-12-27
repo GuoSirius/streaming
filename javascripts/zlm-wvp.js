@@ -113,6 +113,7 @@ $(function() {
   var mayBeH265 = false
   var h265PlayUrl = ''
   var h265TimerId = 0
+  var needRubbishApiFlag = false
   var simulateCurrentTime = null
   var needForbiddenH265Playback = false
 
@@ -388,7 +389,7 @@ $(function() {
         dealPlayIcon()
 
         if (!player) playH5Stream(true)
-        else if (isPlayback) resumePlaybackApi()
+        else if (isPlayback && getRubbishApiFlag()) resumePlaybackApi()
 
         if (!muted && hasAudio) {
           if (isFromEvent) {
@@ -469,7 +470,7 @@ $(function() {
         console.log('h5streamVideo pause')
         isPlaying = hasHiddenTab
 
-        pauseH5Stream()
+        pauseH5Stream(void 0, !appStream)
         stopFaceTrack()
 
         if (!isPlayback) return
@@ -1070,10 +1071,11 @@ $(function() {
         if (isPlayback) {
           startListenProgress()
 
-          if (!isForce) resumePlaybackApi()
+          if (!isForce && getRubbishApiFlag()) resumePlaybackApi()
 
           if (isValidDatetime) {
-            throttleUpdateSpeed()
+            if (!appStream) throttleUpdateSpeed()
+
             updateTransitionDuration()
           }
         }
@@ -1104,7 +1106,7 @@ $(function() {
     return playH5streamPromise
   }
 
-  function pauseH5Stream(needStop) {
+  function pauseH5Stream(needStop, needPauseApi) {
     console.log('pauseH5Stream============================', needStop)
     dealPauseIcon(void 0, needStop)
 
@@ -1119,7 +1121,7 @@ $(function() {
 
       if (streamId) {
         if (needStop) stopPlaybackApi()
-        else pausePlaybackApi()
+        else if (needPauseApi !== false) pausePlaybackApi()
       }
 
       if (isValidDatetime) updateTransitionDuration(0)
@@ -1199,7 +1201,7 @@ $(function() {
 
     isMouseDown = true
 
-    pauseH5Stream()
+    pauseH5Stream(void 0, !appStream)
     throttleMouseMoveHandler(e)
 
     $gsH5streamPlayAction.on('mousemove', throttleMouseMoveHandler)
@@ -1563,6 +1565,7 @@ $(function() {
           if (progressPromise !== _progressPromise) return
 
           deltaTimestamp = Date.now() - deltaTimestamp
+          deltaTimestamp = 1000 - deltaTimestamp
           deltaTimestamp = Math.max(deltaTimestamp, 0) || 0
 
           timerId = setTimeout(function(e) {
@@ -1599,11 +1602,21 @@ $(function() {
     return stream
   }
 
+  // 获取 垃圾 API 调用标志
+  function getRubbishApiFlag(needResetFlag) {
+    var _needRubbishApiFlag = !appStream || needRubbishApiFlag
+
+    if (needResetFlag !== false) needRubbishApiFlag = false
+
+    return _needRubbishApiFlag
+  }
+
   // 重置 播放刘
   function resetPlayStream() {
     streamId = ''
     initialDuration = null
     progressPromise = null
+    needRubbishApiFlag = false
     elapsedDraggedDuration = 0
     betterStartPlayPromise = null
   }
@@ -1667,9 +1680,12 @@ $(function() {
         url: baseUrl + '/proxy/start',
         params: { app: appType, stream: appStream }
       }).then(function(result) {
+        var data = result.data
+
+        streamId = lodash.get(data, 'stream')
         // console.log('======startProxyPlayApi======')
 
-        return getProxyPushUrlApi()
+        return result
       })
     })
   }
@@ -1783,7 +1799,7 @@ $(function() {
     stopPlaybackApi().finally(function() {
       return startProxyPlayApi()
         .then(function(result) {
-          throttleUpdateSpeed()
+          if (!appStream) throttleUpdateSpeed()
 
           return result
         })
@@ -1868,7 +1884,9 @@ $(function() {
       url: baseUrl + '/proxy/pause',
       params: { app: appType, stream: appStream, pause: needPause }
     }).then(function(result) {
-      if (!needPause) throttleUpdateSpeed()
+      if (!needPause && !appStream) throttleUpdateSpeed()
+
+      if (needPause) needRubbishApiFlag = !!needPause
 
       return result
     })
@@ -1915,6 +1933,9 @@ $(function() {
   }
 
   // 重启 回放
+  // var throttleResumePlaybackApi = resumePlaybackApi
+  var throttleResumePlaybackApi = lodash.throttle(resumePlaybackApi, 50, { leading: true, trailing: true })
+
   function resumePlaybackApi(stream) {
     stream = getStreamId(stream)
 
