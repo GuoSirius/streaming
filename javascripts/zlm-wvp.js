@@ -329,16 +329,18 @@ $(function() {
     })
   }
 
-  function createPlayer(isForce) {
+  function createPlayer(isForce, needReset) {
     var playerPromise = null
 
-    if (isForce || !betterStartPlayPromise) stopH5Stream()
-    else if (createPlayerPromise) return createPlayerPromise
+    if (needReset !== false) {
+      if (isForce || !betterStartPlayPromise) stopH5Stream()
+      else if (createPlayerPromise) return createPlayerPromise
 
-    // 20231220 强制时必须要重置吗??? 有待验证
-    // if (isForce) resetPlayStream()
+      // 20231220 强制时必须要重置吗??? 有待验证
+      // if (isForce) resetPlayStream()
 
-    resetElapsedDuration()
+      resetElapsedDuration()
+    }
 
     if (enableH265Player) playerPromise = createHEVCPlayer()
     else if (useWebRTC) playerPromise = createZLMRTCClient()
@@ -1119,9 +1121,9 @@ $(function() {
     if (isPlayback) {
       stopListenProgress()
 
-      if (streamId) {
+      if (streamId && needPauseApi !== false) {
         if (needStop) stopPlaybackApi()
-        else if (needPauseApi !== false) pausePlaybackApi()
+        else pausePlaybackApi()
       }
 
       if (isValidDatetime) updateTransitionDuration(0)
@@ -1140,12 +1142,13 @@ $(function() {
     else player.destroy()
 
     player = null
-    previousDeltaTime = -1
+
+    if (needPauseApi !== false) previousDeltaTime = -1
     // resetElapsedDuration()
   }
 
-  function stopH5Stream() {
-    return pauseH5Stream(true)
+  function stopH5Stream(needPauseApi) {
+    return pauseH5Stream(true, needPauseApi)
   }
 
   function dealPlayIcon() {
@@ -1276,6 +1279,16 @@ $(function() {
         if (!useWebRTC || enableH265Player) player.play()
 
         seekApi(deltaTime).finally(function() {
+          if (appStream) {
+            needRubbishApiFlag = true
+            betterStartPlayPromise = null
+
+            stopH5Stream(false)
+            createPlayer(void 0, false)
+
+            return
+          }
+
           playH5Stream(void 0, false)
         })
 
@@ -1284,7 +1297,19 @@ $(function() {
     } else {
       if ((!useWebRTC || enableH265Player) && player) player.play()
 
-      seekApi(deltaTime)
+      seekApi(deltaTime).finally(function() {
+        if (appStream) {
+          needRubbishApiFlag = true
+          betterStartPlayPromise = null
+
+          stopH5Stream(false)
+          createPlayer(void 0, false)
+
+          return
+        }
+
+        playH5Stream(void 0, false)
+      })
 
       if (enableH265Player) player.seek(deltaTime)
     }
@@ -1796,7 +1821,11 @@ $(function() {
       promiseReject = reject
     })
 
-    stopPlaybackApi().finally(function() {
+    var stopProxyPlaybackPromise = Promise.resolve()
+
+    if (!getRubbishApiFlag()) stopProxyPlaybackPromise = stopPlaybackApi()
+
+    stopProxyPlaybackPromise.finally(function() {
       return startProxyPlayApi()
         .then(function(result) {
           if (!appStream) throttleUpdateSpeed()
@@ -1886,7 +1915,7 @@ $(function() {
     }).then(function(result) {
       if (!needPause && !appStream) throttleUpdateSpeed()
 
-      if (needPause) needRubbishApiFlag = !!needPause
+      if (needPause) needRubbishApiFlag = needPause
 
       return result
     })
@@ -1934,7 +1963,7 @@ $(function() {
 
   // 重启 回放
   // var throttleResumePlaybackApi = resumePlaybackApi
-  var throttleResumePlaybackApi = lodash.throttle(resumePlaybackApi, 50, { leading: true, trailing: true })
+  var throttleResumePlaybackApi = lodash.throttle(resumePlaybackApi, 1000, { leading: true, trailing: true })
 
   function resumePlaybackApi(stream) {
     stream = getStreamId(stream)
@@ -2071,8 +2100,8 @@ $(function() {
     })
   }
 
-  function stop() {
-    var result = stopH5Stream()
+  function stop(needPauseApi) {
+    var result = stopH5Stream(needPauseApi)
 
     if (isValidDatetime) dealProgressBar(0)
 
