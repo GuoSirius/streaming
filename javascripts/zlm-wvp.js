@@ -1321,7 +1321,7 @@ $(function() {
   var throttleUpdateSpeed = lodash.throttle(updateSpeed, 1000, { leading: true, trailing: true })
 
   function updateSpeed(speed, stream) {
-    if (!player || !isValidDatetime) return false
+    if (!isValidDatetime) return false
 
     if (speed == null) speed = $gsH5streamSelectSpeed.val()
 
@@ -1329,7 +1329,7 @@ $(function() {
 
     speedApi(speed, stream)
 
-    if (enableH265Player) player.setPlaybackRate(speed)
+    if (player && enableH265Player) player.setPlaybackRate(speed)
 
     return true
   }
@@ -1696,9 +1696,9 @@ $(function() {
   }
 
   // 开始 代理播放
-  function startProxyPlayApi() {
+  function startProxyPlayApi(hasStarted) {
     return getProxyPushStatusApi().then(function(isPushingStream) {
-      if (isPushingStream) return getProxyPushUrlApi()
+      if (isPushingStream || hasStarted === true) return getProxyPushUrlApi()
 
       return request({
         method: 'GET',
@@ -1821,14 +1821,15 @@ $(function() {
       promiseReject = reject
     })
 
+    var needStop = !getRubbishApiFlag()
     var stopProxyPlaybackPromise = Promise.resolve()
 
-    if (!getRubbishApiFlag()) stopProxyPlaybackPromise = stopPlaybackApi()
+    if (needStop) stopProxyPlaybackPromise = stopPlaybackApi()
 
     stopProxyPlaybackPromise.finally(function() {
-      return startProxyPlayApi()
+      return startProxyPlayApi(!needStop)
         .then(function(result) {
-          if (!appStream) throttleUpdateSpeed()
+          throttleUpdateSpeed()
 
           return result
         })
@@ -1913,7 +1914,7 @@ $(function() {
       url: baseUrl + '/proxy/pause',
       params: { app: appType, stream: appStream, pause: needPause }
     }).then(function(result) {
-      if (!needPause && !appStream) throttleUpdateSpeed()
+      if (!needPause) throttleUpdateSpeed()
 
       if (needPause) needRubbishApiFlag = needPause
 

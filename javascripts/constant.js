@@ -34,7 +34,7 @@ $(function() {
 
       path = path || ''
       path = String(path)
-      path = path.replace(/^(\s|\/)+|\s+$/gi, '')
+      path = path.replace(/^[/\s]+|\s+$/gi, '')
 
       pathname = pathname.replace(/\/[^/]*$/i, '/')
 
@@ -81,7 +81,7 @@ $(function() {
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
-    console.log('Built on 2023-12-26 15:47:09')
+    console.log('Built on 2023-12-28 18:00:00')
   })
 
   window.DSW_CONSTANT = DSW_CONSTANT
