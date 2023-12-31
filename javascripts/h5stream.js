@@ -9,6 +9,7 @@ $(function() {
   var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var formatDuration = DSW_CONSTANT.formatDuration
@@ -89,9 +90,11 @@ $(function() {
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
-  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
-  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
-  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
   var totalDuration = formatDuration(deltaDatetime, 'second')
@@ -158,6 +161,7 @@ $(function() {
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
 
+  var $gsH5streamControlRefresh = $('#gsH5streamControlRefresh')
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -254,7 +258,7 @@ $(function() {
         } else {
           hasHiddenTab = false
 
-          if (isPlaying) playH5Stream()
+          if (isPlaying) playH5Stream(void 0, false)
         }
       })
     }
@@ -283,7 +287,7 @@ $(function() {
         e.stopPropagation()
         e.preventDefault()
 
-        if (paused) playH5Stream()
+        if (paused) playH5Stream(void 0, false)
         else if (isPlayback) pauseH5Stream()
         else stopH5Stream()
       })
@@ -299,7 +303,7 @@ $(function() {
         clearTimeout(timerId)
         dealPlayIcon()
 
-        if (!h5streamPlayer || isPlayback) playH5Stream(false)
+        if (!h5streamPlayer || isPlayback) playH5Stream(false, !h5streamPlayer)
 
         if (!muted) {
           $h5streamVideo.prop('muted', false)
@@ -363,8 +367,8 @@ $(function() {
     return h5streamPlayer
   }
 
-  function playH5Stream(needPlay) {
-    $h5streamVideo.prop('muted', 'muted')
+  function playH5Stream(needPlay, needMuted) {
+    if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
 
     dealPlayIcon()
 
@@ -467,13 +471,16 @@ $(function() {
     $gsH5streamActionProgressDot.css('transition-duration', transitionDuration)
   }
 
+  // var throttleMouseMoveHandler = mouseMoveHandler
+  var throttleMouseMoveHandler = lodash.throttle(mouseMoveHandler, 50, { leading: true, trailing: true })
+
   function mouseDownHandler(e) {
     isMouseDown = true
 
     pauseH5Stream()
-    mouseMoveHandler(e)
+    throttleMouseMoveHandler(e)
 
-    $gsH5streamPlayAction.on('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.on('mousemove', throttleMouseMoveHandler)
     $gsH5streamPlayAction.one('mouseleave', mouseUpHandler)
 
     $document.one('mouseup', mouseUpHandler)
@@ -511,7 +518,9 @@ $(function() {
 
     mouseMoveHandler(e, true)
 
-    $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
+    if (lodash.isFunction(throttleMouseMoveHandler.cancel)) throttleMouseMoveHandler.cancel()
+
+    $gsH5streamPlayAction.off('mousemove', throttleMouseMoveHandler)
     $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
 
     $document.off('mouseup', mouseUpHandler)
@@ -526,7 +535,7 @@ $(function() {
 
     var hasH5streamPlayer = !!h5streamPlayer
 
-    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
 
     deltaTime = Math.min(deltaTime, deltaDatetime)
     deltaTime = Math.floor(deltaTime)
@@ -651,10 +660,10 @@ $(function() {
 
       if (isMuted) {
         $gsH5streamControlMuted.attr('title', '关闭静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone').addClass('fa-microphone-slash')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-high').addClass('fa-volume-xmark')
       } else {
         $gsH5streamControlMuted.attr('title', '开启静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone-slash').addClass('fa-microphone')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-xmark').addClass('fa-volume-high')
       }
     })
     $gsH5streamControlMuted.triggerHandler('click', false)
@@ -700,7 +709,7 @@ $(function() {
       stopH5Stream()
 
       setTimeout(function(e) {
-        playH5Stream()
+        playH5Stream(void 0, false)
       }, 100)
     })
     $gsH5streamControlProfile.triggerHandler('click', false)
@@ -709,10 +718,14 @@ $(function() {
       fullscreenHandler()
     })
 
-    $gsH5streamControlClose.on('click', function(e) {
-      stopH5Stream()
+    $gsH5streamControlRefresh.on('click', function(e) {
+      var needReload = e.ctrlKey
 
-      if (isValidDatetime) dealProgressBar(0)
+      refresh(needReload)
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stop()
     })
   }
 
@@ -783,6 +796,20 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
+  function play(needMuted) {
+    needMuted = needMuted === true
+
+    playH5Stream(void 0, needMuted)
+  }
+
+  function stop() {
+    var result = stopH5Stream()
+
+    if (isValidDatetime) dealProgressBar(0)
+
+    return result
+  }
+
   function snapshot(needBlob, needRealSize) {
     return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
   }
@@ -853,9 +880,25 @@ $(function() {
     })
   }
 
-  DSW_HANDSHAKE_MODEL.play = playH5Stream
+  var refreshTimerId = 0
+  function refresh(needReload) {
+    if (needReload) return void location.reload()
+
+    if (refreshTimerId) return
+
+    stop()
+
+    refreshTimerId = setTimeout(function(e) {
+      refreshTimerId = 0
+
+      playH5Stream()
+    }, 1000)
+  }
+
+  DSW_HANDSHAKE_MODEL.play = play
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
-  DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.snapshot = snapshot
   DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
   DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted

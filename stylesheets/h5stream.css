@@ -46,8 +46,14 @@
   color: #fff;
   vertical-align: middle;
   border: none;
+  outline: none;
   background-color: transparent;
   cursor: pointer;
+}
+
+.gs-h5stream-control-button:focus, .gs-h5stream-control-button:active {
+  border: none;
+  outline: none;
 }
 
 .gs-h5stream-control-button:not(:last-child) {

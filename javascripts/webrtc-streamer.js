@@ -9,6 +9,7 @@ $(function() {
   var IE_NAME = DSW_CONSTANT.IE_NAME
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var formatDuration = DSW_CONSTANT.formatDuration
@@ -23,7 +24,7 @@ $(function() {
   // ffmpeg -f gdigrab -i desktop -offset_x 0 -offset_y 0 -video_size 1920*1080 -vcodec libx264 -preset:v ultrafast -tune:v zerolatency -f rtsp  rtsp://10.74.1.18/live/gzc-demo
   var rtspUrl = queryString.rtspUrl || 'rtsp://admin:dsw6395530@10.74.1.72'
   var audioUrl = queryString.audioUrl
-  var webrtcUrl = queryString.webrtcUrl || '://10.74.1.16:18888' || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
+  var webrtcUrl = queryString.webrtcUrl || '//10.74.1.16:18888' || 'https://webrtc-streamer-mpromonet.cloud.okteto.net'
   var webrtcOptions = queryString.webrtcOptions || 'rtptransport=tcp&timeout=60'
 
   var janusUrl = queryString.janusUrl || 'https://janus.conf.meetecho.com/janus'
@@ -54,9 +55,11 @@ $(function() {
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
   var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
 
-  // device3--38 2022-08-25T16:41:28+08:00 2022-08-25T16:42:09+08:00
-  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54+08:00
-  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19+08:00
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
   var totalDuration = formatDuration(deltaDatetime, 'second')
@@ -123,6 +126,7 @@ $(function() {
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
 
+  var $gsH5streamControlRefresh = $('#gsH5streamControlRefresh')
   var $gsH5streamControlClose = $('#gsH5streamControlClose')
   // 流媒体控制 end
 
@@ -764,10 +768,10 @@ $(function() {
 
       if (isMuted) {
         $gsH5streamControlMuted.attr('title', '关闭静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone').addClass('fa-microphone-slash')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-high').addClass('fa-volume-xmark')
       } else {
         $gsH5streamControlMuted.attr('title', '开启静音')
-        $gsH5streamControlMutedIcon.removeClass('fa-microphone-slash').addClass('fa-microphone')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-xmark').addClass('fa-volume-high')
       }
     })
     $gsH5streamControlMuted.triggerHandler('click', false)
@@ -793,10 +797,14 @@ $(function() {
       fullscreenHandler()
     })
 
-    $gsH5streamControlClose.on('click', function(e) {
-      stopH5Stream()
+    $gsH5streamControlRefresh.on('click', function(e) {
+      var needReload = e.ctrlKey
 
-      if (isValidDatetime) dealProgressBar(0)
+      refresh(needReload)
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stop()
     })
   }
 
@@ -817,6 +825,14 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
+  function stop() {
+    var result = stopH5Stream()
+
+    if (isValidDatetime) dealProgressBar(0)
+
+    return result
+  }
+
   function snapshot(needBlob, needRealSize) {
     return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
   }
@@ -825,9 +841,25 @@ $(function() {
     $gsH5streamControlMuted.triggerHandler('click')
   }
 
+  var refreshTimerId = 0
+  function refresh(needReload) {
+    if (needReload) return void location.reload()
+
+    if (refreshTimerId) return
+
+    stop()
+
+    refreshTimerId = setTimeout(function(e) {
+      refreshTimerId = 0
+
+      playH5Stream()
+    }, 1000)
+  }
+
   DSW_HANDSHAKE_MODEL.play = playH5Stream
   DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
-  DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.snapshot = snapshot
   DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
   DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted

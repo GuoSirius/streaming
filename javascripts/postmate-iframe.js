@@ -19,6 +19,7 @@ $(function() {
     play: noop,
     pause: noop,
     stop: noop,
+    refresh: noop,
     snapshot: noop,
     fullscreen: noop,
     toggleMuted: noop,

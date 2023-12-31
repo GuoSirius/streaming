@@ -1,0 +1,1869 @@
+$(function() {
+  var stringify = Vendors.Qs.stringify
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var IE_NAME = DSW_CONSTANT.IE_NAME
+  var ZLM_WVP_BASE_URL = DSW_CONSTANT.ZLM_WVP_BASE_URL
+  var ZLM_WVP_API_PREFIX = DSW_CONSTANT.ZLM_WVP_API_PREFIX
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var getFilePath = DSW_CONSTANT.getFilePath
+  var getWindowSize = DSW_CONSTANT.getWindowSize
+  var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
+
+  var PERFORMANCE_MAP = {
+    0: '表示卡顿',
+    1: '表示流畅',
+    2: '表示非常流程'
+  }
+
+  var queryString = parse(location.search.slice(1))
+
+  var protocol = queryString.protocol || location.protocol
+  var ip = queryString.ip || ''
+  var port = queryString.port || ''
+  var host = queryString.host || ''
+
+  protocol = lodash.trim(protocol, ': ')
+  protocol = !protocol || NONE_REGEXP.test(protocol) ? location.protocol : protocol
+  protocol = lodash.trim(protocol, ': ')
+  protocol += ':'
+
+  var isHttps = /^https:$/i.test(protocol)
+
+  if (!host && ip) host = ip + (port ? ':' + port : port)
+
+  var baseUrl = queryString.baseUrl
+  var apiPrefix = queryString.apiPrefix
+
+  if (!baseUrl) {
+    if (host) baseUrl = protocol + '//' + host
+    else baseUrl = ZLM_WVP_BASE_URL
+  }
+
+  if (apiPrefix == null) apiPrefix = ZLM_WVP_API_PREFIX
+  if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
+
+  baseUrl = lodash.trimStart(baseUrl, ' ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+  baseUrl = baseUrl + '/' + apiPrefix
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+
+  var deviceId = queryString.deviceId || '' || '34020000001110000001'
+  var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
+  var streamId = queryString.streamId
+
+  var type = queryString.mimeType || queryString.type
+  // var token = queryString.token
+  var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
+  var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
+
+  var h265Timeout = Math.max(1000, +queryString.h265Timeout || 1500)
+  var useH265WebSocket = !FALSITY_REGEXP.test(queryString.useH265WebSocket)
+  var useH265WebPlayer = queryString.useH265WebPlayer != null && !FALSITY_REGEXP.test(queryString.useH265WebPlayer)
+  var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
+
+  var startDatetime = queryString.startDatetime || ''
+  var endDatetime = queryString.endDatetime || ''
+  var useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
+
+  var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
+  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
+  var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
+
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var totalDuration = formatDuration(deltaDatetime, 'second')
+
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+
+  var isPlayback = isValidDatetime
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var mayBeH265 = false
+  var h265PlayUrl = ''
+  var h265TimerId = 0
+  var simulateCurrentTime = null
+  var needForbiddenH265Playback = false
+
+  var player = null
+  var timerId = 0
+  var initialDuration = 0
+  var elapsedDuration = 0
+  var needPausePlay = true
+  var needForcePausePlay = false
+  var createPlayerPromise = null
+  var playH5streamPromise = null
+  var betterStartPlayPromise = null
+
+  var isPlaying = false
+  var isFromEvent = false
+  var isMouseDown = false
+  var hasHiddenTab = false
+  var isAbruptChange = false
+  var previousDeltaTime = -1
+
+  var $document = $(document)
+  var $app = $('#app')
+  var $h5streamVideo = $('#h5streamVideo')
+  var $h5streamVideoBox = $('#h5streamVideoBox')
+  var $h5streamVideoPaused = $('#h5streamVideoPaused')
+
+  // 播放控制 start
+  var $gsH5streamPlayAction = $('#gsH5streamPlayAction')
+
+  var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
+  var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
+
+  var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
+  var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
+
+  var $gsH5streamActionTotalDuration = $('#gsH5streamActionTotalDuration')
+  var $gsH5streamActionElapsedDuration = $('#gsH5streamActionElapsedDuration')
+
+  var $gsH5streamActionProgressBar = $('#gsH5streamActionProgressBar')
+  var $gsH5streamActionPercentBar = $('#gsH5streamActionPercentBar')
+  var $gsH5streamActionProgressDot = $('#gsH5streamActionProgressDot')
+  // 播放控制 end
+
+  // 流媒体控制 start
+  var $gsH5streamControlAction = $('#gsH5streamControlAction')
+
+  var $gsH5streamControlMuted = $('#gsH5streamControlMuted')
+  var $gsH5streamControlMutedIcon = $('#gsH5streamControlMutedIcon')
+
+  var $gsH5streamControlSnapshot = $('#gsH5streamControlSnapshot')
+  var $gsH5streamControlCamera = $('#gsH5streamControlCamera')
+
+  var $gsH5streamControlRecord = $('#gsH5streamControlRecord')
+  var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
+
+  var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+  var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
+
+  var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
+  var $gsH5streamControlClose = $('#gsH5streamControlClose')
+  // 流媒体控制 end
+
+  var appDom = $app.get(0)
+  var h5streamCanvasDom = null
+  var h5streamVideoDom = $h5streamVideo.get(0)
+  var h5streamVideoBoxDom = $h5streamVideoBox.get(0)
+
+  var onRemoteStreamDebouncedHandler = lodash.debounce(onRemoteStreamHandler, 300, { leading: true, trailing: false })
+
+  // http://10.74.4.9:18080/api/play/stop/34020000001110000001/34020000001320000002
+  // http://10.74.4.9:18080/api/play/start/34020000001110000001/34020000001320000002
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=34020000001110000001_34020000001320000002&type=play
+
+  // http://10.74.4.9:18080/api/playback/stop/34020000001110000001/34020000001320000002/34020000001110000001_34020000001320000002
+  // http://10.74.4.9:18080/api/playback/start/34020000001110000001/34020000001320000002?startTime=2022-12-17%2022:31:39&endTime=2022-12-18%2001:11:37
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+  // http://10.74.4.9:18080/api/playback/pause/4003F1E9
+  // http://10.74.4.9:18080/api/playback/resume/4003F1E9
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+  // http://10.74.4.9:18080/api/playback/speed/4003F1E9/2.0
+  // http://10.74.4.9:18080/api/playback/seek/4003F1E9/1727
+  // http://10.74.4.9:8088/index/api/webrtc?app=rtp&stream=4003F1E9&type=play
+
+  initializePlayer()
+
+  function initializePlayer() {
+    $h5streamVideo.hide()
+    $h5streamVideoBox.hide()
+
+    if (platform.name === IE_NAME) {
+      alert('请使用非 IE 内核浏览器进行播放，推荐使用 Chrome 内核浏览器！')
+
+      return
+    }
+
+    screenfull.on('change', function(e) {
+      if (screenfull.isFullscreen) {
+        $gsH5streamControlFullscreen.attr('title', '退出全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '退出全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $gsH5streamControlFullscreen.attr('title', '开启全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '开启全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullscreenHandler()
+
+    createPlayer().then(function(playerInstance) {
+      $h5streamVideo.prop('muted', 'muted')
+      $gsH5streamPlayAction.hide()
+
+      resizePlayer()
+
+      dealPauseIcon(true)
+      initializeControlAction()
+      initializePTZControl()
+
+      if (isPlayback) {
+        controls = false
+
+        if (isValidDatetime) {
+          dealProgressBar(0)
+          bindProgressDrag()
+
+          $gsH5streamPlayAction.show()
+          $gsH5streamActionTotalDuration.text(totalDuration)
+        }
+      }
+
+      if (controls) $h5streamVideo.prop('controls', 'controls')
+      else {
+        $h5streamVideo.prop('controls', false)
+        $h5streamVideo.removeProp('controls')
+      }
+
+      $h5streamVideoBox.on('click', function(e) {
+        // console.log('h5streamVideoBox click')
+        e.stopPropagation()
+        e.preventDefault()
+
+        togglePlay()
+      })
+
+      $gsH5streamActionPlayPause.on('click', function(e) {
+        if (mayBeH265) {
+          if (needForbiddenH265Playback) return
+
+          var paused = togglePlay()
+
+          if (paused && player) player.play()
+
+          return
+        }
+
+        $h5streamVideo.triggerHandler('click')
+      })
+
+      $gsH5streamSelectSpeed.on('change', function(e) {
+        var speed = $gsH5streamSelectSpeed.val()
+        var transitionDuration = +speed ? 1 / speed : 0
+
+        updateSpeed(speed)
+        updateTransitionDuration(transitionDuration)
+      })
+
+      $gsH5streamControlButtonFullscreen.on('click', function(e) {
+        fullscreenHandler()
+      })
+
+      $(window).on('beforeunload', function(e) {
+        betterStopPlay().finally(function() {
+          stopH5Stream()
+        })
+      })
+
+      if (needCheckVisibilityChange) {
+        $document.on('visibilitychange', function(e) {
+          if (document.visibilityState === 'hidden') {
+            hasHiddenTab = true
+            needForcePausePlay = true
+
+            if (!useWebRTC && !enableH265Player) return
+
+            pauseH5Stream()
+          } else {
+            hasHiddenTab = false
+            needForcePausePlay = false
+
+            if (!useWebRTC && !enableH265Player) return
+
+            if (isPlaying) playH5Stream()
+          }
+        })
+      }
+    })
+  }
+
+  function createPlayer(isForce) {
+    var playerPromise = null
+
+    if (isForce || !betterStartPlayPromise) stopH5Stream()
+    else if (createPlayerPromise) return createPlayerPromise
+
+    resetElapsedDuration()
+
+    if (enableH265Player) playerPromise = createHEVCPlayer()
+    else if (useWebRTC) playerPromise = createZLMRTCClient()
+    else playerPromise = createJessibucaPlayer()
+
+    var _createPlayerPromise = playerPromise
+      .then(function(playerInstance) {
+        createPlayerPromise = _createPlayerPromise
+
+        return bindVideoEvent(playerInstance)
+      })
+      .catch(function(error) {
+        stopH5Stream()
+        createPlayerPromise = null
+
+        return Promise.reject(error)
+      })
+
+    createPlayerPromise = _createPlayerPromise
+
+    return createPlayerPromise
+  }
+
+  function bindVideoEvent(playerInstance) {
+    window.seekApi = seekApi
+    window.updateSpeed = updateSpeed
+    window.playerInstance = playerInstance
+
+    $h5streamVideo.off('click').off('volumechange').off('play').off('canplay').off('playing').off('timeupdate').off('waiting').off('pause').off('ended').off('error')
+
+    $h5streamVideo
+      .on('click', function(e) {
+        console.log('h5streamVideo click')
+        e.stopPropagation()
+        e.preventDefault()
+
+        togglePlay()
+      })
+      .on('volumechange ', function(e) {
+        console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+        $gsH5streamControlMuted.triggerHandler('click', false)
+      })
+      .on('play', function(e) {
+        console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
+        isPlaying = true
+
+        dealPlayIcon()
+
+        if (!player) playH5Stream(true)
+        else if (isPlayback) resumePlaybackApi()
+
+        if (!muted && hasAudio) {
+          if (isFromEvent) {
+            if (h5streamVideoDom) h5streamVideoDom.muted = false
+
+            $h5streamVideo.prop('muted', false)
+          }
+
+          $h5streamVideo.removeProp('muted')
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
+
+        if (isPlayback) {
+          var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+          updateElapsedPausedDuration(vSct, false)
+          updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+        }
+
+        if (!useWebRTC && !enableH265Player) return
+
+        if (player) startFaceTrack(h5streamVideoDom)
+      })
+      .on('canplay', function(e) {
+        console.log('h5streamVideo canplay')
+
+        if (!muted && hasAudio) {
+          if (h5streamVideoDom) h5streamVideoDom.muted = false
+
+          $h5streamVideo.prop('muted', false)
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
+
+        if (isPlayback) updateSpeed()
+
+        if (!useWebRTC || enableH265Player) return
+
+        clearTimeout(h265TimerId)
+        h265TimerId = 0
+      })
+      .on('playing', function(e) {
+        console.log('h5streamVideo playing', needPausePlay, needForcePausePlay)
+
+        if (needPausePlay || needForcePausePlay) {
+          needPausePlay = false
+          needForcePausePlay = false
+
+          pauseH5Stream()
+        }
+      })
+      .on('timeupdate', function(e) {
+        // console.log('h5streamVideo timeupdate', $h5streamVideo.prop('currentTime'))
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
+        elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
+
+        if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
+      })
+      .on('waiting', function(e) {
+        console.log('h5streamVideo waiting')
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        updateElapsedPausedDuration(vSct, false)
+        updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+      })
+      .on('pause', function(e) {
+        console.log('h5streamVideo pause')
+        isPlaying = hasHiddenTab
+
+        pauseH5Stream()
+        stopFaceTrack()
+
+        if (!isPlayback) return
+
+        var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+        updateElapsedPausedDuration(vSct, false)
+        updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+      })
+      .on('ended', function(e) {
+        console.log('h5streamVideo ended')
+
+        // TODO enableH265Player
+        if (!useWebRTC) return
+
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+      .on('error', function(e) {
+        console.log('h5streamVideo error')
+
+        // TODO enableH265Player
+        if (!useWebRTC) return
+
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+
+    $h5streamVideo.prop('muted', 'muted')
+
+    if (controls) $h5streamVideo.prop('controls', 'controls')
+    else {
+      $h5streamVideo.prop('controls', false)
+      $h5streamVideo.removeProp('controls')
+    }
+
+    if (autoplay) {
+      $h5streamVideo.prop('autoplay', 'autoplay')
+
+      playH5Stream()
+    } else {
+      $h5streamVideo.prop('autoplay', false)
+      $h5streamVideo.removeProp('autoplay')
+    }
+
+    return playerInstance
+  }
+
+  function recreatePlayer(needImmediateStop) {
+    if (needImmediateStop) stopH5Stream()
+
+    setTimeout(function() {
+      if (!needImmediateStop) stopH5Stream()
+
+      playH5Stream()
+    }, 3000)
+  }
+
+  function resizePlayer() {
+    if (!player || !lodash.isFunction(player.resize)) return
+
+    var windowSize = getWindowSize()
+    var width = windowSize.width
+    var height = windowSize.height
+
+    try {
+      player.resize(width, height)
+    } catch (error) {
+      // TODO videoCodec === 0 异常？？？
+    }
+  }
+
+  function onRemoteStreamHandler() {
+    // console.log('onRemoteStreamHandler')
+
+    playH5Stream()
+    needPausePlay = needPausePlay && !autoplay
+  }
+
+  function trySwitch265Stream() {
+    clearTimeout(h265TimerId)
+    h265TimerId = 0
+
+    h265TimerId = setTimeout(function(e) {
+      console.log('h265TimerId', h265TimerId)
+      h265TimerId = 0
+
+      if (openH265WebPlayer()) return
+
+      WindowQueryString.openWindowWithSpecifiedData(location.href, { useWebRTC: false }, false)
+    }, h265Timeout)
+  }
+
+  function createZLMRTCClient() {
+    $h5streamVideo.show()
+    $h5streamVideoBox.hide()
+
+    $h5streamVideo = $('#h5streamVideo')
+    h5streamVideoDom = $h5streamVideo.get(0)
+
+    return betterStartPlay().then(function(result) {
+      var data = result.data
+
+      var url = lodash.get(data, 'rtc.url')
+      url = url || lodash.get(data, 'rtc')
+
+      if (isHttps || !url) {
+        url = lodash.get(data, 'rtcs.url')
+        url = url || lodash.get(data, 'rtcs')
+      }
+
+      getH265PlayUrl(data)
+
+      var options = {
+        debug: consolelog,
+        element: h5streamVideoDom,
+        zlmsdpUrl: url,
+        recvOnly: true,
+        simulcast: false,
+        useCamera: false,
+        audioEnable: hasAudio,
+        videoEnable: true,
+        usedatachannel: false,
+        resolution: { w: 0, h: 0 }
+      }
+
+      player = new ZLMRTCClient.Endpoint(options)
+
+      player.result = result
+
+      player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
+        console.log('WEBRTC_NOT_SUPPORT', arguments)
+
+        needPausePlay = false
+
+        trySwitch265Stream()
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
+        console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+
+        needPausePlay = false
+
+        trySwitch265Stream()
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
+        console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+
+        needPausePlay = false
+
+        trySwitch265Stream()
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
+        console.log('WEBRTC_ON_REMOTE_STREAMS', e)
+
+        onRemoteStreamHandler()
+        // onRemoteStreamDebouncedHandler()
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_LOCAL_STREAM, function() {
+        console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function(state) {
+        // new connecting connected completed closed disconnected failed
+        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
+        var stopLists = ['completed', 'closed', 'disconnected', 'failed']
+
+        if (~stopLists.indexOf(state)) stopH5Stream()
+
+        if (state === 'connected') trySwitch265Stream()
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_OPEN, function() {
+        // console.log('WEBRTC_ON_DATA_CHANNEL_OPEN', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_CLOSE, function() {
+        // console.log('WEBRTC_ON_DATA_CHANNEL_CLOSE', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_ERR, function() {
+        // console.log('WEBRTC_ON_DATA_CHANNEL_ERR', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.WEBRTC_ON_DATA_CHANNEL_MSG, function() {
+        // console.log('WEBRTC_ON_DATA_CHANNEL_MSG', arguments)
+      })
+
+      player.on(ZLMRTCClient.Events.CAPTURE_STREAM_FAILED, function() {
+        console.log('CAPTURE_STREAM_FAILED', arguments)
+      })
+
+      return player
+    })
+  }
+
+  function createJessibucaPlayer() {
+    $h5streamVideo.hide()
+    $h5streamVideoBox.show()
+
+    $gsH5streamSelectSpeed.hide()
+
+    var playerPromise = betterStartPlay().then(function(result) {
+      var data = result.data
+
+      var url = lodash.get(data, 'ws_flv.url')
+      url = url || lodash.get(data, 'ws_flv')
+
+      if (isHttps || !url) {
+        url = lodash.get(data, 'wss_flv.url')
+        url = url || lodash.get(data, 'wss_flv')
+      }
+
+      getH265PlayUrl(data)
+
+      if (!player) return
+
+      player.result = result
+
+      if (player.hasLoaded()) {
+        player.play(url).then(function() {
+          needPausePlay = needPausePlay && !autoplay
+        })
+      } else {
+        player.on('load', function() {
+          player.play(url).then(function() {
+            needPausePlay = needPausePlay && !autoplay
+          })
+        })
+      }
+
+      simulateCurrentTime = IBPPTS.createSimulateCurrentTime()
+
+      return player
+    })
+
+    var options = {
+      debug: consolelog,
+      hasAudio: hasAudio,
+      container: h5streamVideoBoxDom,
+      videoBuffer: 0.2,
+      decoder: 'vendors/jessibuca/decoder.js',
+      rotate: 0,
+      isFlv: false,
+      hotKey: true,
+      useWCS: false,
+      useMSE: true,
+      autoWasm: true,
+      isResize: true,
+      isFullResize: false,
+      forceNoOffscreen: true,
+      wcsUseVideoRender: true,
+      timeout: 10,
+      loadingTimeout: 10,
+      loadingTimeoutReplay: true,
+      loadingTimeoutReplayTimes: 3,
+      heartTimeout: 10,
+      heartTimeoutReplay: true,
+      heartTimeoutReplayTimes: 3,
+      hiddenAutoPause: needCheckVisibilityChange,
+      loadingText: '视频加载中……',
+      // background: '',
+      recordType: 'mp4', // webm mp4
+      isNotMute: !muted && hasAudio,
+      keepScreenOn: true,
+      showBandwidth: true,
+      controlAutoHide: true,
+      wasmDecodeErrorReplay: true,
+      supportDblclickFullscreen: true,
+      operateBtns: { fullscreen: true, screenshot: true, play: true, audio: true, record: true }
+    }
+
+    player = new Jessibuca(options)
+    playerPromise.player = player
+
+    $h5streamVideo = $h5streamVideoBox.children('video').eq(0)
+    h5streamVideoDom = $h5streamVideo.get(0)
+
+    player.on('load', function() {
+      console.log('load')
+    })
+
+    player.on('timeUpdate', function(pts) {
+      // console.log('timeUpdate', pts, isPlayback)
+
+      if (!isPlayback) return
+
+      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+      var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
+      elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
+
+      if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
+    })
+
+    player.on('videoInfo', function(e) {
+      console.log('videoInfo', e)
+
+      var encType = e && e.encType
+
+      mayBeH265 = mayBeH265 || /h265/i.test(encType)
+
+      if (mayBeH265) openH265WebPlayer()
+    })
+
+    player.on('audioInfo', function(e) {
+      console.log('audioInfo', e)
+    })
+
+    player.on('log', function() {
+      console.log('log', arguments)
+    })
+
+    player.on('error', function(error) {
+      console.log('error', error)
+      needPausePlay = false
+
+      if (!needForcePausePlay) recreatePlayer()
+    })
+
+    player.on('kBps', function(bps) {
+      // console.log('kBps', bps)
+    })
+
+    player.on('start', function() {
+      console.log('start')
+    })
+
+    player.on('play', function() {
+      console.log('play')
+
+      // 20230718 新增 H265 播放处理
+      startFaceTrack(h5streamVideoDom).catch(function(error) {
+        console.log('mayBeH265', mayBeH265)
+        mayBeH265 = true
+
+        if (openH265WebPlayer()) return
+
+        h5streamCanvasDom = $h5streamVideoBox.children('canvas').not('.gs-h5stream-recognization-canvas').get(0)
+
+        if (needForbiddenH265Playback) $gsH5streamPlayAction.hide()
+
+        if (needPausePlay) {
+          needPausePlay = false
+          pauseH5Stream()
+
+          return
+        }
+
+        dealPlayIcon()
+
+        try {
+          h5streamVideoDom.play()
+        } catch(error) {
+          // TODO 播放异常
+        }
+      })
+    })
+
+    player.on('pause', function() {
+      console.log('pause', isPlayback)
+
+      if (!isPlayback) return
+
+      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+      updateElapsedPausedDuration(vSct, false)
+      updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
+    })
+
+    player.on('stats', function(e) {
+      if (consolelog) console.log('stats', e)
+    })
+
+    player.on('timeout', function(error) {
+      console.log('timeout', error)
+
+      needPausePlay = false
+      needForcePausePlay = true
+
+      recreatePlayer(true)
+    })
+
+    player.on('loadingTimeout', function() {
+      console.log('loadingTimeout')
+      needPausePlay = false
+    })
+
+    player.on('delayTimeout', function() {
+      console.log('delayTimeout')
+      needPausePlay = false
+    })
+
+    player.on('fullscreen', function(isFullscreen) {
+      // console.log('fullscreen', isFullscreen)
+    })
+
+    player.on('mute', function(isMuted) {
+      // console.log('mute', isMuted, h5streamVideoDom.muted, player.isMute())
+      // $gsH5streamControlMuted.triggerHandler('click', false)
+    })
+
+    player.on('performance', function(performance) {
+      // console.log('performance', performance, PERFORMANCE_MAP[performance])
+    })
+
+    player.on('recordStart', function() {
+      // console.log('recordStart', arguments)
+    })
+
+    player.on('recordEnd', function() {
+      // console.log('recordEnd', arguments)
+    })
+
+    player.on('recordingTimestamp', function(timestamp) {
+      // console.log('recordingTimestamp', arguments)
+    })
+
+    player.on('playToRenderTimes', function(e) {
+      // console.log('playToRenderTimes', e)
+    })
+
+    return playerPromise
+  }
+
+  /**
+   * https://github.com/numberwolf/h265web.js#能力矩阵
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】API使用
+   * https://github.com/numberwolf/h265web.js/wiki/【说明】创建播放器
+   * 1、Websocket FLV/TS/HEVC
+   * 2、HTTP FLV/TS/HEVC/HLS/MP4/MOV/MKV/PS
+   * 3、LIVE: FLV/TS/HEVC/HLS
+   * 4、VOD: MP4/FLV/TS/MOV/MKV/PS
+   */
+  function createHEVCPlayer() {
+    var _resolve = null
+
+    $h5streamVideo.hide()
+    $h5streamVideoBox.show()
+
+    return betterStartPlay().then(function(result) {
+      var data = result.data
+
+      var url = getH265PlayUrl(data)
+
+      var windowSize = getWindowSize()
+      var width = windowSize.width
+      var height = windowSize.height
+
+      var token = 'base64:QXV0aG9yOmNoYW5neWFubG9uZ3xudW1iZXJ3b2xmLEdpdGh1YjpodHRwczovL2dpdGh1Yi5jb20vbnVtYmVyd29sZixFbWFpbDpwb3JzY2hlZ3QyM0Bmb3htYWlsLmNvbSxRUTo1MzEzNjU4NzIsSG9tZVBhZ2U6aHR0cDovL3h2aWRlby52aWRlbyxEaXNjb3JkOm51bWJlcndvbGYjODY5NCx3ZWNoYXI6bnVtYmVyd29sZjExLEJlaWppbmcsV29ya0luOkJhaWR1'
+
+      player = new265webjs(url, {
+        // type: type, // mp4/hls/ts/raw265/flv 播放文件的类型,不填写自动识别
+        token: token,
+        player: 'h5streamVideoBox', // 播放窗口的dom的id值
+        width: width,
+        height: height,
+        extInfo: {
+          core: 0, // 0: 默认播放内核 1: 备用播放内核
+          rawFps: 30, // HEVC/AVC裸流播放时候的帧率设定
+          autoCrop: false, // 如果播放器配置的长宽与视频纵横比不匹配，自动裁剪黑边区域
+          moovStartFlag: moovStartFlag, // Mp4 的 moov box 是否前置 关联到动态加载
+          coreProbePart: 0.3, // 探测 Mp4 媒体的属性，百分比 0.0~1.0, 正常 moov 前置的文件都用0.1(10%)可以（只适用于备用播放内核)
+          ignoreAudio: +!hasAudio, // 0: 带音频播放 1: 忽略音频播放(只对H265视频生效)
+          probeSize: 8192, // HTTP-FLV直播模式下的探测长度
+          autoPlay: autoplay, // 是否开启自动播放 HTTP-FLV 265+264、 HTTP-TS 265+264、 HLS 264
+          cacheLength: 50, // 是否手动设置缓存长度 MP4 265
+        }
+      })
+
+      player.result = result
+
+      // 媒体文件当前加载成功，可以进行播放
+      player.onLoadFinish = function() {
+        console.log('onLoadFinish')
+
+        needPausePlay = false
+      }
+
+      // 播放器封面图加载完成
+      player.onReadyShowDone = function() {
+        console.log('onReadyShowDone', autoplay, player.isPlaying())
+
+        if (autoplay && !player.isPlaying()) player.play()
+
+        $h5streamVideo = $h5streamVideoBox.find('video').eq(0)
+        h5streamVideoDom = $h5streamVideo.get(0)
+
+        if (lodash.isFunction(_resolve)) _resolve(player)
+      }
+
+      // 当前正在缓存帧数据
+      player.onLoadCache = function() {
+        console.log('onLoadCache')
+      }
+
+      // 帧数据缓存完成
+      player.onLoadCacheFinshed = function() {
+        console.log('onLoadCacheFinshed')
+      }
+
+      // 播放器缓冲进度
+      player.onCacheProcess = function(cachePTS) {
+        // console.log('onCacheProcess', cachePTS)
+      }
+
+      // 播放器当前播放PTS时刻更新
+      player.onPlayTime = function(videoPTS) {
+        // console.log('onPlayTime', videoPTS)
+      }
+
+      // 播放器媒体播放结束
+      player.onPlayFinish = function() {
+        console.log('onPlayFinish')
+      }
+
+      // 主要用于SEEK完成做一些操作
+      player.onSeekFinish = function() {
+        console.log('onSeekFinish')
+      }
+
+      // 播放器播放状态
+      player.onPlayState = function(isPlaying) {
+        console.log('onPlayState', isPlaying)
+      }
+
+      // 开启全屏
+      player.onOpenFullScreen = function() {
+        console.log('onOpenFullScreen')
+      }
+
+      // 关闭全屏事件
+      player.onCloseFullScree = function() {
+        console.log('onCloseFullScree', arguments)
+      }
+
+      // 可以利用事件回调的YUV做全屏播放
+      // 需要调用 setRenderScreen 函数开启才可以收到事件回调数据
+      player.onRender = function(width, height, imageBufferY, imageBufferB, imageBufferR) {
+        // console.log('onRender', width, height, imageBufferY, imageBufferB, imageBufferR)
+      }
+
+      player.do()
+      player.setRenderScreen(needRenderScreenYUV)
+
+      // return player
+
+      return new Promise(function(resolve, reject) {
+        _resolve = resolve
+      })
+    })
+  }
+
+  function togglePlay() {
+    var paused = !h5streamVideoDom || h5streamVideoDom.paused
+
+    isFromEvent = true
+
+    if (paused) playH5Stream()
+    else pauseH5Stream()
+
+    return paused
+  }
+
+  function playH5Stream(isForce) {
+    console.log('playH5Stream============================', isForce, betterStartPlayPromise)
+    if (playH5streamPromise) return playH5streamPromise
+
+    isForce = isForce || !betterStartPlayPromise
+
+    if (isForce) stopH5Stream()
+
+    dealPlayIcon()
+
+    isForce = isForce || !player
+
+    var playerPromise = createPlayer(isForce)
+
+    playH5streamPromise = playerPromise
+      .then(function(playerInstance) {
+        $h5streamVideo.prop('muted', 'muted')
+
+        if (isPlayback) {
+          startListenProgress()
+
+          if (!isForce) resumePlaybackApi()
+
+          if (isValidDatetime) {
+            updateSpeed()
+            updateTransitionDuration()
+          }
+        }
+
+        try {
+          h5streamVideoDom.play()
+        } catch(error) {
+          // TODO 播放异常
+        }
+
+        if (enableH265Player) {
+          if (!playerInstance.isPlaying()) playerInstance.play()
+        } else if (!useWebRTC) {
+          if (playerInstance.isPlaying()) {
+            playerInstance.pause().then(function() {
+              playerInstance.play()
+            })
+          } // else playerInstance.play()
+        }
+
+        return playerInstance
+      })
+      .finally(function() {
+        playH5streamPromise = null
+        console.log('playH5Stream============================OK', isForce)
+      })
+
+    return playH5streamPromise
+  }
+
+  function pauseH5Stream(needStop) {
+    console.log('pauseH5Stream============================', needStop)
+    dealPauseIcon(void 0, needStop)
+
+    try {
+      h5streamVideoDom.pause()
+    } catch(error) {
+      // TODO 暂停异常
+    }
+
+    if (isPlayback) {
+      stopListenProgress()
+
+      if (streamId) {
+        if (needStop) stopPlaybackApi()
+        else pausePlaybackApi()
+      }
+
+      if (isValidDatetime) updateTransitionDuration(0)
+    } else if (needStop) resetPlayStream()
+
+    if (!player) return
+
+    if (!useWebRTC || enableH265Player) {
+      player.pause()
+
+      if (!isPlayback && enableH265Player) betterStartPlayPromise = null
+    }
+
+    if (!needStop) return
+
+    if (enableH265Player) player.release()
+    else if (useWebRTC) player.close()
+    else player.destroy()
+
+    player = null
+    previousDeltaTime = -1
+    // resetElapsedDuration()
+  }
+
+  function stopH5Stream() {
+    return pauseH5Stream(true)
+  }
+
+  function dealPlayIcon() {
+    $h5streamVideoPaused.fadeOut()
+
+    $gsH5streamActionPlayPauseIcon
+      .removeClass('fa-rotate-left')
+      .removeClass('fa-play')
+      .addClass('fa-pause')
+  }
+
+  function dealPauseIcon(needShow, needStop) {
+    if (needShow) $h5streamVideoPaused.show()
+    else $h5streamVideoPaused.fadeIn()
+
+    $gsH5streamActionPlayPauseIcon.removeClass('fa-pause')
+
+    if (needStop) $gsH5streamActionPlayPauseIcon.addClass('fa-rotate-left')
+    else $gsH5streamActionPlayPauseIcon.addClass('fa-play')
+  }
+
+  function fullscreenHandler() {
+    if (!screenfull.isEnabled || (!appDom && !h5streamVideoDom)) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else {
+      if (useWebRTC && !enableH265Player) screenfull.request(appDom || h5streamVideoDom)
+      else screenfull.request(appDom || h5streamVideoBoxDom)
+    }
+  }
+
+  function bindProgressDrag() {
+    $gsH5streamActionProgressBar.on('mousedown', mouseDownHandler)
+  }
+
+  function updateTransitionDuration(transitionDuration) {
+    if (transitionDuration == null) {
+      transitionDuration = $gsH5streamSelectSpeed.val()
+      transitionDuration = +transitionDuration ? 1 / transitionDuration : 0
+    } else transitionDuration = +transitionDuration || 0
+
+    transitionDuration += 's'
+
+    $gsH5streamActionPercentBar.css('transition-duration', transitionDuration)
+    $gsH5streamActionProgressDot.css('transition-duration', transitionDuration)
+  }
+
+  function mouseDownHandler(e) {
+    if (needForbiddenH265Playback && mayBeH265) return
+
+    isMouseDown = true
+
+    pauseH5Stream()
+    mouseMoveHandler(e)
+
+    $gsH5streamPlayAction.on('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.one('mouseleave', mouseUpHandler)
+
+    $document.one('mouseup', mouseUpHandler)
+  }
+
+  function mouseMoveHandler(e, needUpdateSeek, needPlay) {
+    if (!isMouseDown && !needUpdateSeek) return
+
+    var width = $gsH5streamActionProgressBar.width()
+    var position = $gsH5streamActionProgressBar.position()
+
+    var clientX = e.clientX
+    var positionLeft = position.left
+
+    var deltaX = clientX - positionLeft
+    deltaX = +deltaX || 0
+
+    deltaX = Math.min(deltaX, width)
+    deltaX = Math.max(deltaX, 0)
+
+    var progressPercent = width ? deltaX / width : 0
+    var deltaTime = deltaDatetime * progressPercent
+
+    isAbruptChange = true
+
+    deltaTime = Math.floor(deltaTime)
+
+    var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+    dealProgressBar(deltaTime)
+    updateElapsedDuration(vSct, deltaTime)
+
+    if (needUpdateSeek) updateSeek(deltaTime, needPlay)
+  }
+
+  function mouseUpHandler(e) {
+    isMouseDown = false
+
+    mouseMoveHandler(e, true, true)
+
+    $gsH5streamPlayAction.off('mousemove', mouseMoveHandler)
+    $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
+
+    $document.off('mouseup', mouseUpHandler)
+  }
+
+  function updateSeek(deltaTime, needPlay) {
+    if (!isValidDatetime) return false
+
+    deltaTime = +deltaTime
+
+    if (Number.isNaN(deltaTime)) return false
+
+    var hasH5streamPlayer = !!player
+
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream()
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+    deltaTime = Math.floor(deltaTime)
+
+    if (needPlay) {
+      setTimeout(function(e) {
+        if (!player) return
+
+        if (!useWebRTC || enableH265Player) player.play()
+
+        seekApi(deltaTime)
+        playH5Stream()
+
+        if (enableH265Player) player.seek(deltaTime)
+      }, 300)
+    } else {
+      if ((!useWebRTC || enableH265Player) && player) player.play()
+
+      seekApi(deltaTime)
+
+      if (enableH265Player) player.seek(deltaTime)
+    }
+
+    return true
+  }
+
+  function updateSpeed(speed, stream) {
+    if (!player || !isValidDatetime) return false
+
+    if (speed == null) speed = $gsH5streamSelectSpeed.val()
+
+    speed = +speed || 1
+
+    speedApi(speed, stream)
+
+    if (enableH265Player) player.setPlaybackRate(speed)
+
+    return true
+  }
+
+  function playbackCallback(e, userdata) {
+    var event = JSON.parse(e)
+
+    if (consolelog) console.log(event)
+
+    var type = event.type
+    var pbEnd = event.pbEnd
+    var pbTime = event.pbTime
+    var strTime = event.strTime
+
+    if (pbTime) strTime = pbTime.strTime || strTime
+    else if (pbEnd) strTime = pbEnd.strTime || strTime
+
+    var pbSessionId = event.pbSessionId
+    var strSession = pbSessionId ? pbSessionId.strSession : ''
+
+    if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_END') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
+  }
+
+  function dealProgress(currentDatetime) {
+    if (!currentDatetime || !isValidDatetime) return
+
+    currentDatetime = dayjs(currentDatetime)
+
+    var deltaTime = currentDatetime.diff(startDatetime, 'second')
+
+    dealProgressBar(deltaTime)
+  }
+
+  function dealProgressBar(deltaTime) {
+    deltaTime = +deltaTime
+    deltaTime = Number.isNaN(deltaTime) ? Number.MAX_SAFE_INTEGER : deltaTime
+
+    if (deltaTime >= deltaDatetime) stopH5Stream()
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+
+    updateProgressBar(deltaTime)
+    updateProgressTime(deltaTime)
+  }
+
+  function updateProgressBar(deltaTime) {
+    deltaTime = +deltaTime || 0
+
+    var deltaTotal = deltaDatetime || 1
+
+    var progressPercent = deltaTime / deltaTotal * 100
+
+    if (!progressPercent) {
+      updateTransitionDuration(0)
+
+      setTimeout(function(e) {
+        updateTransitionDuration()
+      }, 50)
+    }
+
+    progressPercent += '%'
+
+    $gsH5streamActionPercentBar.css('width', progressPercent)
+    $gsH5streamActionProgressDot.css('left', progressPercent)
+  }
+
+  function updateProgressTime(deltaTime) {
+    deltaTime = +deltaTime || 0
+
+    deltaTime = formatDuration(deltaTime, 'second')
+
+    $gsH5streamActionElapsedDuration.text(deltaTime)
+
+    emitCurrentProgress()
+  }
+
+  function initializeControlAction() {
+    // 静音、截图、拍照、录像、云台、全屏、关闭
+    $gsH5streamControlAction.on('click', function(e) {
+      e.stopPropagation()
+    })
+
+    $gsH5streamControlMuted.on('click', function(e, needUpdate) {
+      needUpdate = needUpdate !== false
+
+      var isMuted = $h5streamVideo.prop('muted')
+      // console.log('needUpdate', needUpdate, isMuted)
+
+      if (needUpdate && hasAudio) {
+        if (isMuted) {
+          $h5streamVideo.prop('muted', false)
+          $h5streamVideo.removeProp('muted')
+        } else $h5streamVideo.prop('muted', 'muted')
+      }
+
+      isMuted = $h5streamVideo.prop('muted')
+
+      var isPlayerMuted = !player || !lodash.isFunction(player.isMute) || player.isMute()
+      // console.log('isMuted', isMuted, isPlayerMuted)
+
+      if (isMuted) {
+        if (player && !isPlayerMuted) {
+          if (lodash.isFunction(player.mute)) player.mute()
+          else if (lodash.isFunction(player.setVoice)) player.setVoice(0)
+        }
+
+        $gsH5streamControlMuted.attr('title', '关闭静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-high').addClass('fa-volume-xmark')
+      } else {
+        if (player && isPlayerMuted) {
+          if (lodash.isFunction(player.cancelMute)) player.cancelMute()
+          else if (lodash.isFunction(player.setVoice)) player.setVoice(1)
+        }
+
+        $gsH5streamControlMuted.attr('title', '开启静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-xmark').addClass('fa-volume-high')
+      }
+    })
+    $gsH5streamControlMuted.triggerHandler('click', false)
+
+    $gsH5streamControlSnapshot.on('click', function(e) {
+      if (mayBeH265) {
+        CanvasFamily.getCanvasBlobImage(h5streamCanvasDom).then(function(result) {
+          var base64Image = result.base64Image
+
+          FileSaver.saveAs(base64Image, dayjs().format())
+        })
+
+        return
+      }
+
+      H5sSnapshot(h5streamVideoDom, dayjs().format())
+    })
+
+    $gsH5streamControlCamera.on('click', function(e) {
+      // TODO
+    })
+
+    if (isPlayback) {
+      $gsH5streamControlPTZ.remove()
+      $gsH5streamPtzControl.remove()
+      $gsH5streamControlRecord.remove()
+    } else {
+      $gsH5streamControlPTZ.on('click', function(e) {
+        $gsH5streamPtzControl.toggle()
+      })
+      // $gsH5streamControlRecord
+      // $gsH5streamControlRecordIcon
+    }
+
+    $gsH5streamControlFullscreen.on('click', function(e) {
+      fullscreenHandler()
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stopH5Stream()
+
+      if (isValidDatetime) dealProgressBar(0)
+    })
+  }
+
+  function initializePTZControl() {
+    if (isPlayback) return
+
+    var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
+    var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
+
+    var $gsH5streamPtzControlDirection = $('#gsH5streamPtzControlDirection')
+    var $gsH5streamPtzControlAction = $('#gsH5streamPtzControlAction')
+
+    var $gsH5streamPtzControlSet = $($gsH5streamPtzControlAction).add($gsH5streamPtzControlDirection)
+
+    $gsH5streamPtzControl
+      .draggabilly({
+        handle: $gsH5streamPtzControlTitle.get(0),
+        containment: appDom
+      })
+      .on('dragStart', function(e, pointer) {
+        $gsH5streamPtzControl.css({ right: 'auto' })
+      })
+
+    $gsH5streamPtzControlTitleClose.on('click', function(e) {
+      $gsH5streamPtzControl.hide()
+    })
+
+    $gsH5streamPtzControlSet
+      .on('mousedown', '[data-action]', function(e) {
+        var $this = $(this)
+
+        var action = $this.data('action')
+
+        if (!action) return
+
+        ptzControlApi(action)
+
+        $this.addClass('running')
+      })
+      .on('mouseup', '[data-action]', function(e) {
+        var $this = $(this)
+
+        ptzControlApi()
+
+        $this.removeClass('running')
+      })
+  }
+
+  // 开始 监听、获取 进度
+  function startListenProgress() {
+    stopListenProgress()
+
+    if (useLocalProgress) return
+
+    var handler = function() {
+      progressApi()
+        .then(function(result) {
+          var data = +lodash.get(result, 'data') || 0
+
+          if (!initialDuration && data) initialDuration = data
+
+          elapsedDuration = (data - initialDuration) || 0
+          elapsedDuration = Math.round(elapsedDuration / 1000)
+
+          if (consolelog) console.log('elapsedDuration', elapsedDuration)
+
+          dealProgressBar(elapsedDuration)
+        })
+        .finally(function() {
+          timerId = setTimeout(function(e) {
+            handler()
+          }, 1000)
+        })
+    }
+
+    handler()
+  }
+
+  // 停止 监听、获取 进度
+  function stopListenProgress() {
+    if (!timerId) return
+
+    clearTimeout(timerId)
+    timerId = 0
+  }
+
+  // 获取 流 ID
+  function getStreamId(stream) {
+    stream = stream || streamId
+
+    if (!stream && deviceId && channelId) stream = deviceId + '_' + channelId
+
+    return stream
+  }
+
+  // 重置 播放刘
+  function resetPlayStream() {
+    streamId = ''
+    betterStartPlayPromise = null
+  }
+
+  // 接口定义 start
+  // 开始 播放
+  function startPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/play/start/' + deviceId + '/' + channelId
+    }).then(function(result) {
+      var data = result.data
+
+      streamId = lodash.get(data, 'stream')
+      // console.log('======startPlayApi======')
+
+      return result
+    })
+  }
+
+  // 停止 播放
+  function stopPlayApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId
+    }).then(function(result) {
+      // console.log('======stopPlayApi======')
+      resetPlayStream()
+
+      return result
+    })
+  }
+
+  // 更好的 开始播放
+  function betterStartPlay(isForce) {
+    var startPlayRequest = null
+
+    if (!isForce && betterStartPlayPromise) return betterStartPlayPromise
+
+    if (isPlayback) startPlayRequest = startPlaybackApi()
+    else startPlayRequest = startPlayApi()
+
+    var _betterStartPlayPromise = startPlayRequest
+      .then(function(result) {
+        var data = result.data
+
+        streamId = lodash.get(data, 'stream')
+        betterStartPlayPromise = _betterStartPlayPromise
+        // console.log('======betterStartPlay======')
+
+        return result
+      })
+      .catch(function(error) {
+        resetPlayStream()
+
+        return Promise.reject(error)
+      })
+
+    betterStartPlayPromise = _betterStartPlayPromise
+
+    return _betterStartPlayPromise
+  }
+
+  // 更好的 停止播放
+  function betterStopPlay(stream) {
+    var stopPlayRequest = null
+
+    if (isPlayback) stopPlayRequest = stopPlaybackApi(stream)
+    else if (stream) stopPlayRequest = stopPlayApi()
+
+    if (stopPlayRequest) {
+      stopPlayRequest.then(function(result) {
+        // console.log('======betterStopPlay======')
+        resetPlayStream()
+
+        return result
+      })
+    } else stopPlayRequest = Promise.resolve()
+
+    return stopPlayRequest
+  }
+
+  // 开始 回放
+  function startPlaybackApi(stream) {
+    var promiseResolve = null
+    var promiseReject = null
+
+    var promise = new Promise(function(resolve, reject) {
+      promiseResolve = resolve
+      promiseReject = reject
+    })
+
+    stopPlaybackApi(stream).finally(function() {
+      return request({
+        method: 'GET',
+        url: baseUrl + '/playback/start/' + deviceId + '/' + channelId,
+        params: { startTime: begintime, endTime: endtime }
+      })
+        .then(function(result) {
+          var data = result.data
+
+          streamId = lodash.get(data, 'stream')
+          // console.log('======startPlaybackApi======')
+
+          updateSpeed(void 0, streamId)
+
+          return result
+        })
+        .then(promiseResolve)
+        .catch(promiseReject)
+    })
+
+    return promise
+  }
+
+  // 停止 回放
+  function stopPlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    streamId = ''
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+    }).then(function(result) {
+      // console.log('======stopPlaybackApi======')
+      resetPlayStream()
+
+      return result
+    })
+  }
+
+  // 暂停 回放
+  function pausePlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/pause/' + stream
+    })
+  }
+
+  // 重启 回放
+  function resumePlaybackApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/resume/' + stream
+    }).then(function(result) {
+      updateSpeed(void 0, stream)
+
+      return result
+    })
+  }
+
+  // 倍速
+  function speedApi(speedRate, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate
+    })
+  }
+
+  // 寻找
+  function seekApi(seekSecond, stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond
+    })
+  }
+
+  // 进度
+  function progressApi(stream) {
+    stream = getStreamId(stream)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/playback/pts/' + stream
+    })
+  }
+
+  // 云台控制
+  function ptzControlApi(command, speed) {
+    command = command || 'stop'
+
+    speed = +speed || 60
+    speed = Math.max(speed, 10)
+
+    var params = {
+      command: command,
+      zoomSpeed: speed,
+      horizonSpeed: speed,
+      verticalSpeed: speed
+    }
+
+    return request({
+      method: 'POST',
+      url: baseUrl + '/ptz/control/' + deviceId + '/' + channelId,
+      // data: params,
+      params: params
+    })
+  }
+  // 接口定义 end
+
+  // h265 播放处理 start
+  function openH265WebPlayer() {
+    if (!useH265WebPlayer) return false
+
+    if (useWebRTC || mayBeH265) {
+      WindowQueryString.openWindowWithSpecifiedData(location.href, { enableH265Player: true }, false)
+
+      return true
+    }
+
+    if (player) {
+      if (useWebRTC) player.close()
+      else player.destroy()
+
+      player = null
+    }
+
+    return true
+  }
+
+  function getH265PlayUrl(data) {
+    if (useH265WebSocket) {
+      h265PlayUrl = lodash.get(data, 'ws_flv.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'ws_flv')
+
+      if (isHttps || !h265PlayUrl) {
+        h265PlayUrl = lodash.get(data, 'wss_flv.url')
+        h265PlayUrl = h265PlayUrl || lodash.get(data, 'wss_flv')
+      }
+    } else if (isPlayback && !isHttps) {
+      h265PlayUrl = lodash.get(data, 'fmp4.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'fmp4')
+    } else {
+      h265PlayUrl = lodash.get(data, 'flv.url')
+      h265PlayUrl = h265PlayUrl || lodash.get(data, 'flv')
+
+      if (isHttps || !h265PlayUrl) {
+        h265PlayUrl = lodash.get(data, 'https_flv.url')
+        h265PlayUrl = h265PlayUrl || lodash.get(data, 'https_flv')
+      }
+    }
+
+    return h265PlayUrl
+  }
+  // h265 播放处理 end
+
+  // postmate-iframe start
+  function play() {
+    return new Promise(function(resolve, reject) {
+      playH5Stream()
+        .then(function() {
+          resolve()
+        })
+        .catch(reject)
+    })
+  }
+
+  function snapshot(needBlob, needRealSize) {
+    if (mayBeH265) return CanvasFamily.getCanvasBlobImage(h5streamCanvasDom)
+
+    return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    $gsH5streamControlMuted.triggerHandler('click')
+  }
+
+  function updateProgress(deltaTime) {
+    if (!isPlayback) return
+
+    var datetime = null
+
+    if (!lodash.isFinite(deltaTime)) {
+      datetime = dayjs(deltaTime)
+
+      if (!datetime.isValid()) return
+
+      deltaTime = datetime.diff(startDatetime, 'second')
+    }
+
+    deltaTime = Math.floor(deltaTime)
+
+    if (Number.isNaN(deltaTime) || deltaTime < 0) return
+
+    isAbruptChange = true
+
+    var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
+
+    dealProgressBar(deltaTime)
+    updateElapsedDuration(vSct, deltaTime)
+
+    updateSeek(deltaTime, true)
+  }
+
+  function getCurrentProgress() {
+    var datetime = ''
+    var deltaTime = 0
+
+    if (!isPlayback) return { datetime: datetime, deltaTime: deltaTime }
+
+    deltaTime = $gsH5streamActionElapsedDuration.text()
+    deltaTime = calculateDuration(deltaTime)
+
+    datetime = startDatetime.clone().add(deltaTime, 'second').format()
+
+    var _startDatetime = startDatetime.format()
+    var _endDatetime = endDatetime.format()
+
+    return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
+  }
+
+  function emitCurrentProgress(isForce) {
+    var currentProgress = getCurrentProgress()
+
+    if (!isForce && previousDeltaTime === currentProgress.deltaTime) return
+
+    previousDeltaTime = currentProgress.deltaTime
+
+    handshakeModel.then(function(parent) {
+      var _isAbruptChange = isAbruptChange
+
+      isAbruptChange = false
+
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.REALTIME_PROGRESS_EVENT, currentProgress)
+
+      if (_isAbruptChange) parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+    })
+  }
+
+  DSW_HANDSHAKE_MODEL.play = play
+  DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stopH5Stream
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
+  DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
+  DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress
+  // postmate-iframe end
+})
