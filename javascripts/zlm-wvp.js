@@ -427,7 +427,7 @@ $(function() {
           $gsH5streamControlMuted.triggerHandler('click', false)
         }
 
-        if (isPlayback && !appStream) throttleUpdateSpeed()
+        if (isPlayback === 'none-null-undefined' && !appStream) throttleUpdateSpeed()
 
         if (!useWebRTC || enableH265Player) return
 
