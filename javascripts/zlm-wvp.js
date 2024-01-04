@@ -113,9 +113,11 @@ $(function() {
   var mayBeH265 = false
   var h265PlayUrl = ''
   var h265TimerId = 0
-  var needRubbishApiFlag = false
   var simulateCurrentTime = null
   var needForbiddenH265Playback = false
+
+  var streamResult = null
+  var needRubbishApiFlag = false
 
   var player = null
   var timerId = 0
@@ -313,7 +315,11 @@ $(function() {
             hasHiddenTab = true
             needForcePausePlay = true
 
-            if (!useWebRTC && !enableH265Player) return
+            if (!useWebRTC && !enableH265Player) {
+              if (isPlayback && appStream) pausePlaybackApi()
+
+              return
+            }
 
             pauseH5Stream()
           } else {
@@ -1621,9 +1627,11 @@ $(function() {
     streamId = ''
     initialDuration = null
     progressPromise = null
-    needRubbishApiFlag = false
     elapsedDraggedDuration = 0
     betterStartPlayPromise = null
+
+    streamResult = null
+    needRubbishApiFlag = false
   }
 
   // 接口定义 start
@@ -1677,6 +1685,14 @@ $(function() {
 
   // 开始 代理播放
   function startProxyPlayApi(hasStarted) {
+    var streamData = lodash.get(streamResult, 'data')
+
+    if (lodash.isPlainObject(streamData) && !lodash.isEmpty(streamData)) {
+      streamId = lodash.get(streamData, 'stream')
+
+      if (streamId) return Promise.resolve(streamResult)
+    }
+
     return getProxyPushStatusApi().then(function(isPushingStream) {
       if (isPushingStream || hasStarted === true) return getProxyPushUrlApi()
 
@@ -1686,6 +1702,8 @@ $(function() {
         params: { app: appType, stream: appStream }
       }).then(function(result) {
         var data = result.data
+
+        streamResult = result
 
         streamId = lodash.get(data, 'stream')
         // console.log('======startProxyPlayApi======')
@@ -1704,6 +1722,8 @@ $(function() {
       params: { app: appType, stream: appStream, mediaServerId: mediaServerId }
     }).then(function(result) {
       var data = result.data
+
+      streamResult = result
 
       streamId = lodash.get(data, 'stream')
       // console.log('======getProxyPushUrlApi======')
