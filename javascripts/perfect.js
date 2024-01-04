@@ -297,6 +297,8 @@ $(function() {
           var $item = $(item)
           var value = +$item.val()
 
+          if (lodash.isNaN(value)) return false
+
           return appStream ? value < 1 : value > 4
         })
         .remove()

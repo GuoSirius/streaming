@@ -1,0 +1,267 @@
+<mxfile host="app.diagrams.net" modified="2023-12-29T05:19:15.226Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" etag="gk4h8qCgZD3jTqf6XM4G" version="22.1.15" type="device">
+  <diagram id="6a731a19-8d31-9384-78a2-239565b7b9f0" name="Page-1">
+    <mxGraphModel dx="1195" dy="658" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="none" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="LIVE start" style="shape=mxgraph.flowchart.terminator;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="140" y="40" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="/proxy/getPlayUrl" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.5" y="240" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="/proxy/one" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.5" y="120" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="7" style="fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="2" target="5" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="200" y="100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" style="fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="5" target="4" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="200" y="250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="10" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;entryX=0.5;entryY=0.09;entryPerimeter=0;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryDx=0;entryDy=0;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" parent="1" source="5" target="51" edge="1">
+          <mxGeometry x="381" y="28.5" width="100" height="100" as="geometry">
+            <mxPoint x="249" y="278.5" as="sourcePoint" />
+            <mxPoint x="645.395" y="178.5" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="440" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="创建播放器" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.5" y="360" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="" style="edgeStyle=elbowEdgeStyle;elbow=vertical;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;" parent="1" source="4" target="13" edge="1">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="-120" y="-40" as="sourcePoint" />
+            <mxPoint x="-20" y="-140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="13" target="34" edge="1">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="-120" y="-40" as="sourcePoint" />
+            <mxPoint x="200" y="560" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="34" value="通过播放器&lt;br&gt;暂停、重启" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.5" y="480" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="销毁播放器" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.5" y="600" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="40" value="LIVE end" style="shape=mxgraph.flowchart.terminator;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="140" y="730" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="51" value="/proxy/start" style="shape=mxgraph.flowchart.paper_tape;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" parent="1" vertex="1">
+          <mxGeometry x="360" y="240" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="54" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;entryX=0.095;entryY=0.5;entryPerimeter=0;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;exitX=0.095;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" parent="1" source="38" target="5" edge="1">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="140" y="1220" as="sourcePoint" />
+            <mxPoint x="-20" y="-140" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="60" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-55" value="已经启动" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="200" y="210" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-57" value="尚未启动" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="310" y="130" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-60" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;exitX=0.5;exitY=0.91;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="51">
+          <mxGeometry x="381" y="28.5" width="100" height="100" as="geometry">
+            <mxPoint x="265" y="360" as="sourcePoint" />
+            <mxPoint x="200" y="340" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="440" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-65" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="38" target="40">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-66" value="不需要重播" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="200" y="690" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-68" value="需要重播" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="70" y="620" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-69" value="VOD start" style="shape=mxgraph.flowchart.terminator;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="40" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-70" value="/proxy/getPlayUrl" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="240" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-71" value="/proxy/one" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="120" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-72" style="fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-69" target="qgesBJ5kB7KXnV2OtJsL-71">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-73" style="fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-71" target="qgesBJ5kB7KXnV2OtJsL-70">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-74" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;entryX=0.5;entryY=0.09;entryPerimeter=0;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryDx=0;entryDy=0;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-71" target="qgesBJ5kB7KXnV2OtJsL-81">
+          <mxGeometry x="381" y="28.5" width="100" height="100" as="geometry">
+            <mxPoint x="849" y="278.5" as="sourcePoint" />
+            <mxPoint x="1245.395" y="178.5" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1040" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-75" value="创建播放器" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="480" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-76" value="" style="edgeStyle=elbowEdgeStyle;elbow=vertical;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-70" target="qgesBJ5kB7KXnV2OtJsL-90">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="480" y="-40" as="sourcePoint" />
+            <mxPoint x="580" y="-140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-77" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-75" target="qgesBJ5kB7KXnV2OtJsL-78">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="480" y="-40" as="sourcePoint" />
+            <mxPoint x="800" y="560" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-78" value="播放中&lt;br&gt;控制暂停、启动" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="600" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-79" value="销毁播放器" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="960" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-80" value="VOD end" style="shape=mxgraph.flowchart.terminator;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="1090" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-81" value="/proxy/start" style="shape=mxgraph.flowchart.paper_tape;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="240" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-82" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;entryX=0.095;entryY=0.5;entryPerimeter=0;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;exitX=0.095;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-79" target="qgesBJ5kB7KXnV2OtJsL-71">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="740" y="1220" as="sourcePoint" />
+            <mxPoint x="580" y="-140" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="660" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-83" value="已经启动" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="210" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-84" value="尚未启动" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="910" y="130" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-85" value="" style="edgeStyle=elbowEdgeStyle;elbow=horizontal;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;exitX=0.5;exitY=0.91;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-81">
+          <mxGeometry x="381" y="28.5" width="100" height="100" as="geometry">
+            <mxPoint x="865" y="360" as="sourcePoint" />
+            <mxPoint x="800" y="340" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1040" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-87" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-79" target="qgesBJ5kB7KXnV2OtJsL-80">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-88" value="不需要重播" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1050" width="60" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-89" value="需要重播" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="670" y="970" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-90" value="/proxy/speed" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="720.5" y="360" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-91" value="/proxy/speed" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="720" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-92" value="/proxy/pause&lt;br&gt;true" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="480" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-93" value="/proxy/pause&lt;br&gt;false" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="600" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-94" value="" style="edgeStyle=elbowEdgeStyle;elbow=vertical;fontStyle=1;strokeColor=#003366;strokeWidth=1;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-90" target="qgesBJ5kB7KXnV2OtJsL-75">
+          <mxGeometry width="100" height="100" as="geometry">
+            <mxPoint x="920" y="394" as="sourcePoint" />
+            <mxPoint x="800" y="490" as="targetPoint" />
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-95" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.095;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-78" target="qgesBJ5kB7KXnV2OtJsL-92">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="640" />
+              <mxPoint x="900" y="520" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-99" value="暂停" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="930" y="500" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-100" value="启动" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="930" y="620" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-102" value="倍速" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="930" y="740" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-106" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-78" target="qgesBJ5kB7KXnV2OtJsL-79">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-109" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.095;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-78" target="qgesBJ5kB7KXnV2OtJsL-93">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-110" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.095;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-78" target="qgesBJ5kB7KXnV2OtJsL-91">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="640" />
+              <mxPoint x="900" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-115" value="/proxy/seek" style="shape=mxgraph.flowchart.data;strokeWidth=2;gradientColor=none;gradientDirection=north;fontStyle=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="840" width="159" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-116" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.095;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-78" target="qgesBJ5kB7KXnV2OtJsL-115">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="900" y="640" />
+              <mxPoint x="900" y="880" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-117" value="拖拽" style="text;fontStyle=0;html=1;strokeColor=none;gradientColor=none;fillColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="930" y="860" width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-119" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-93" target="qgesBJ5kB7KXnV2OtJsL-91">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-120" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="34" target="38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-122" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.905;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-115" target="qgesBJ5kB7KXnV2OtJsL-79">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1040" y="940" />
+              <mxPoint x="1040" y="1000" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qgesBJ5kB7KXnV2OtJsL-123" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.905;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.095;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="qgesBJ5kB7KXnV2OtJsL-79" target="qgesBJ5kB7KXnV2OtJsL-79">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
