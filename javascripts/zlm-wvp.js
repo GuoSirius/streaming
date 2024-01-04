@@ -123,7 +123,6 @@ $(function() {
   var timerId = 0
   var progressPromise = null
   var initialDuration = null
-  var elapsedDuration = 0
   var elapsedDraggedDuration = 0
   var needPausePlay = true
   var needForcePausePlay = false
@@ -1556,7 +1555,7 @@ $(function() {
             elapsedDraggedDuration *= 1000
           }
 
-          elapsedDuration = (data - initialDuration) || 0
+          var elapsedDuration = (data - initialDuration) || 0
 
           // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，理论上不应该出现负数，TODO 有待验证 30 秒的矫正和负数是否正确
           if ((!initialDuration && Math.abs(elapsedDuration) > 30000) || elapsedDuration < 0) {
