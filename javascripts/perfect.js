@@ -536,7 +536,7 @@ $(function() {
     if (autoplay) {
       $h5streamVideo.prop('autoplay', 'autoplay')
 
-      playH5Stream()
+      playH5Stream(void 0, void 0, false)
     } else {
       $h5streamVideo.prop('autoplay', false)
       $h5streamVideo.removeProp('autoplay')
@@ -1068,7 +1068,7 @@ $(function() {
     return paused
   }
 
-  function playH5Stream(isForce, needMuted) {
+  function playH5Stream(isForce, needMuted, needResumeApi) {
     console.log('playH5Stream============================', isForce, betterStartPlayPromise)
     if (playH5streamPromise) return playH5streamPromise
 
@@ -1089,7 +1089,7 @@ $(function() {
         if (isPlayback) {
           startListenProgress()
 
-          if (!isForce && getRubbishApiFlag()) resumePlaybackApi()
+          if (!isForce && needResumeApi !== false && getRubbishApiFlag()) resumePlaybackApi()
 
           if (isValidDatetime) {
             if (!appStream) throttleUpdateSpeed()
