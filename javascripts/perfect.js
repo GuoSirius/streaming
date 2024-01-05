@@ -290,17 +290,7 @@ $(function() {
         if (paused && player && lodash.isFunction(player.play)) player.play()
       })
 
-      $gsH5streamSelectSpeed
-        .children('option')
-        .filter(function(index, item) {
-          var $item = $(item)
-          var value = +$item.val()
-
-          if (lodash.isNaN(value)) return false
-
-          return appStream ? value < 1 : value > 4
-        })
-        .remove()
+      updateSpeedOptions()
 
       $gsH5streamSelectSpeed.on('change', function(e) {
         var speed = $gsH5streamSelectSpeed.val()
@@ -1425,6 +1415,23 @@ $(function() {
     emitCurrentProgress()
   }
 
+  function updateSpeedOptions(needDelete) {
+    var $toDeleteOptions = $gsH5streamSelectSpeed
+      .children('option')
+      .show()
+      .filter(function(index, item) {
+        var $item = $(item)
+        var value = +$item.val()
+
+        if (lodash.isNaN(value)) return false
+
+        return appStream ? value < 1 : value > 4
+      })
+      .hide()
+
+    if (needDelete) $toDeleteOptions.remove()
+  }
+
   function initializeControlAction() {
     // 静音、截图、拍照、录像、云台、全屏、关闭
     $gsH5streamControlAction.on('click', function(e) {
@@ -1812,6 +1819,8 @@ $(function() {
 
           useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
           useLocalProgress = !FALSITY_REGEXP.test(queryString.useLocalProgress)
+
+          updateSpeedOptions()
 
           return betterStartPlay(true, true)
         }
