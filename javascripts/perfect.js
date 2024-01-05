@@ -759,6 +759,7 @@ $(function() {
       showBandwidth: true,
       controlAutoHide: true,
       useWebFullScreen: false,
+      openWebglAlignment: false,
       wasmDecodeErrorReplay: true,
       wasmDecodeAudioSyncVideo: true,
       supportDblclickFullscreen: true,
