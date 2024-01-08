@@ -134,6 +134,7 @@ $(function() {
   var isFromEvent = false
   var isMouseDown = false
   var hasHiddenTab = false
+  var hasInteracted = false
   var isAbruptChange = false
   var previousDeltaTime = -1
 
@@ -263,6 +264,11 @@ $(function() {
         $h5streamVideo.prop('controls', false)
         $h5streamVideo.removeProp('controls')
       }
+
+      $app.on('click', function(e) {
+        console.log('The app has been hasInteracted')
+        hasInteracted = true
+      })
 
       $h5streamVideoBox.on('click', function(e) {
         console.log('h5streamVideoBox click')
@@ -516,7 +522,7 @@ $(function() {
         stopFaceTrack()
       })
 
-    $h5streamVideo.prop('muted', 'muted')
+    if (!hasInteracted && (muted || !hasAudio || autoplay)) $h5streamVideo.prop('muted', 'muted')
 
     if (controls) $h5streamVideo.prop('controls', 'controls')
     else {
@@ -1065,6 +1071,7 @@ $(function() {
     if (playH5streamPromise) return playH5streamPromise
 
     isForce = isForce || !betterStartPlayPromise
+    hasInteracted = hasInteracted || needMuted === false
 
     if (isForce) stopH5Stream()
 
@@ -1076,7 +1083,7 @@ $(function() {
 
     playH5streamPromise = playerPromise
       .then(function(playerInstance) {
-        if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
+        if (!hasInteracted && needMuted !== false) $h5streamVideo.prop('muted', 'muted')
 
         if (isPlayback) {
           startListenProgress()
@@ -1113,7 +1120,7 @@ $(function() {
       })
       .finally(function() {
         playH5streamPromise = null
-        console.log('playH5Stream============================OK', isForce)
+        console.log('playH5Stream============================OK', isForce, hasInteracted)
       })
 
     return playH5streamPromise
@@ -1458,7 +1465,8 @@ $(function() {
       isMuted = $h5streamVideo.prop('muted')
 
       var isPlayerMuted = !player || !lodash.isFunction(player.isMute) || player.isMute()
-      // console.log('isMuted', isMuted, isPlayerMuted)
+
+      console.log('isMuted', isMuted, needUpdate, isPlayerMuted)
 
       if (isMuted) {
         if (player && !isPlayerMuted) {
