@@ -1084,6 +1084,8 @@ $(function() {
           } // else playerInstance.play()
         }
 
+        $gsH5streamControlMuted.triggerHandler('click', false)
+
         return playerInstance
       })
       .finally(function() {

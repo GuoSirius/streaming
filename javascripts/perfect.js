@@ -1106,6 +1106,9 @@ $(function() {
           } // else playerInstance.play()
         }
 
+        // 20240108 暂停后重启，依然没有声音??? 那就再试试
+        $gsH5streamControlMuted.triggerHandler('click', false)
+
         return playerInstance
       })
       .finally(function() {
