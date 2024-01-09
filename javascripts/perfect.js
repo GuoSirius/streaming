@@ -1453,7 +1453,7 @@ $(function() {
       needUpdate = needUpdate !== false
 
       var isMuted = $h5streamVideo.prop('muted')
-      // console.log('needUpdate', needUpdate, isMuted)
+      // console.log('isMuted', isMuted, needUpdate)
 
       if (needUpdate && hasAudio) {
         if (isMuted) {
@@ -1466,7 +1466,7 @@ $(function() {
 
       var isPlayerMuted = !player || !lodash.isFunction(player.isMute) || player.isMute()
 
-      console.log('isMuted', isMuted, needUpdate, isPlayerMuted)
+      console.log('isPlayerMuted', isMuted, needUpdate, isPlayerMuted)
 
       if (isMuted) {
         if (player && !isPlayerMuted) {
