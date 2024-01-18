@@ -64,6 +64,7 @@ $(function() {
 
   var type = queryString.mimeType || queryString.type
   // var token = queryString.token
+  var secret = queryString.secret || '1f3f00e2-a812-4219-87dc-bcc4b2f7c987'
   var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
@@ -1692,7 +1693,8 @@ $(function() {
   function startPlayApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/play/start/' + deviceId + '/' + channelId
+      url: baseUrl + '/play/start/' + deviceId + '/' + channelId,
+      params: { secret: secret }
     }).then(function(result) {
       var data = result.data
 
@@ -1707,7 +1709,8 @@ $(function() {
   function stopPlayApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId
+      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId,
+      params: { secret: secret }
     }).then(function(result) {
       // console.log('======stopPlayApi======')
       resetPlayStream()
@@ -1721,7 +1724,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/one',
-      params: { app: appType, stream: appStream }
+      params: { app: appType, stream: appStream, secret: secret }
     }).then(function(result) {
       var data = result.data
 
@@ -1752,7 +1755,7 @@ $(function() {
       return request({
         method: 'GET',
         url: baseUrl + '/proxy/start',
-        params: { app: appType, stream: appStream }
+        params: { app: appType, stream: appStream, secret: secret }
       }).then(function(result) {
         var data = result.data
 
@@ -1772,7 +1775,7 @@ $(function() {
       method: 'GET',
       url: baseUrl + '/proxy/getPlayUrl',
       // url: baseUrl + '/push/getPlayUrl',
-      params: { app: appType, stream: appStream, mediaServerId: mediaServerId }
+      params: { app: appType, stream: appStream, mediaServerId: mediaServerId, secret: secret }
     }).then(function(result) {
       var data = result.data
 
@@ -1793,7 +1796,7 @@ $(function() {
       return request({
         method: 'GET',
         url: baseUrl + '/proxy/stop',
-        params: { app: appType, stream: appStream }
+        params: { app: appType, stream: appStream, secret: secret }
       }).then(function(result) {
         // console.log('======stopProxyPlayApi======')
         resetPlayStream()
@@ -1914,7 +1917,7 @@ $(function() {
       return request({
         method: 'GET',
         url: baseUrl + '/playback/start/' + deviceId + '/' + channelId,
-        params: { startTime: begintime, endTime: endtime }
+        params: { startTime: begintime, endTime: endtime, secret: secret }
       })
         .then(function(result) {
           var data = result.data
@@ -1951,7 +1954,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream,
+      params: { secret: secret }
     }).then(function(result) {
       // console.log('======stopPlaybackApi======')
       resetPlayStream()
@@ -1967,7 +1971,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/pause',
-      params: { app: appType, stream: appStream, pause: needPause }
+      params: { app: appType, stream: appStream, pause: needPause, secret: secret }
     }).then(function(result) {
       if (!needPause) throttleUpdateSpeed()
 
@@ -1982,7 +1986,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/speed',
-      params: { app: appType, stream: appStream, speed: speedRate }
+      params: { app: appType, stream: appStream, speed: speedRate, secret: secret }
     })
   }
 
@@ -1991,7 +1995,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/seek',
-      params: { app: appType, stream: appStream, seek: seekSecond }
+      params: { app: appType, stream: appStream, seek: seekSecond, secret: secret }
     })
   }
 
@@ -2001,7 +2005,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/play/pts/' + appType + '/' + stream
+      url: baseUrl + '/play/pts/' + appType + '/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -2013,7 +2018,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/pause/' + stream
+      url: baseUrl + '/playback/pause/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -2028,7 +2034,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/resume/' + stream
+      url: baseUrl + '/playback/resume/' + stream,
+      params: { secret: secret }
     }).then(function(result) {
       throttleUpdateSpeed(void 0, stream)
 
@@ -2044,7 +2051,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate
+      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate,
+      params: { secret: secret }
     })
   }
 
@@ -2056,7 +2064,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond
+      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond,
+      params: { secret: secret }
     })
   }
 
@@ -2068,7 +2077,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/pts/' + stream
+      url: baseUrl + '/playback/pts/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -2080,6 +2090,7 @@ $(function() {
     speed = Math.max(speed, 10)
 
     var params = {
+      secret: secret,
       command: command,
       zoomSpeed: speed,
       horizonSpeed: speed,
