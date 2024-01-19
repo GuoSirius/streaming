@@ -64,7 +64,7 @@ $(function() {
 
   var type = queryString.mimeType || queryString.type
   // var token = queryString.token
-  var secret = queryString.secret || '1f3f00e2-a812-4219-87dc-bcc4b2f7c987'
+  var secret = queryString.secret || 'c1782caf-b670-42d8-ba90-2244d0b0ee83'
   var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
