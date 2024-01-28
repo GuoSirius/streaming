@@ -58,12 +58,13 @@ $(function() {
   baseUrl = baseUrl + '/' + apiPrefix
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
-  var deviceId = queryString.deviceId || '' || '34020000001110000001'
-  var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
+  var deviceId = queryString.deviceId || ''
+  var channelId = queryString.channelId || ''
   var streamId = queryString.streamId
 
   var type = queryString.mimeType || queryString.type
   // var token = queryString.token
+  var secret = queryString.secret || 'c1782caf-b670-42d8-ba90-2244d0b0ee83'
   var moovStartFlag = !FALSITY_REGEXP.test(queryString.moovStartFlag)
   var needRenderScreenYUV = queryString.needRenderScreenYUV != null && !FALSITY_REGEXP.test(queryString.needRenderScreenYUV)
 
@@ -113,15 +114,16 @@ $(function() {
   var mayBeH265 = false
   var h265PlayUrl = ''
   var h265TimerId = 0
-  var needRubbishApiFlag = false
   var simulateCurrentTime = null
   var needForbiddenH265Playback = false
+
+  var streamResult = null
+  var needRubbishApiFlag = false
 
   var player = null
   var timerId = 0
   var progressPromise = null
   var initialDuration = null
-  var elapsedDuration = 0
   var elapsedDraggedDuration = 0
   var needPausePlay = true
   var needForcePausePlay = false
@@ -133,6 +135,7 @@ $(function() {
   var isFromEvent = false
   var isMouseDown = false
   var hasHiddenTab = false
+  var hasInteracted = false
   var isAbruptChange = false
   var previousDeltaTime = -1
 
@@ -263,8 +266,13 @@ $(function() {
         $h5streamVideo.removeProp('controls')
       }
 
+      $app.on('click', function(e) {
+        // console.log('The app has been hasInteracted')
+        hasInteracted = true
+      })
+
       $h5streamVideoBox.on('click', function(e) {
-        console.log('h5streamVideoBox click')
+        // console.log('h5streamVideoBox click')
         e.stopPropagation()
         e.preventDefault()
 
@@ -313,7 +321,11 @@ $(function() {
             hasHiddenTab = true
             needForcePausePlay = true
 
-            if (!useWebRTC && !enableH265Player) return
+            if (!useWebRTC && !enableH265Player) {
+              if (isPlayback && appStream) pausePlaybackApi()
+
+              return
+            }
 
             pauseH5Stream()
           } else {
@@ -374,18 +386,18 @@ $(function() {
 
     $h5streamVideo
       .on('click', function(e) {
-        console.log('h5streamVideo click')
+        // console.log('h5streamVideo click')
         e.stopPropagation()
         e.preventDefault()
 
         togglePlay()
       })
       .on('volumechange ', function(e) {
-        console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+        // console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
         $gsH5streamControlMuted.triggerHandler('click', false)
       })
       .on('play', function(e) {
-        console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
+        // console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
         isPlaying = true
 
         dealPlayIcon()
@@ -427,7 +439,7 @@ $(function() {
           $gsH5streamControlMuted.triggerHandler('click', false)
         }
 
-        if (isPlayback && !appStream) throttleUpdateSpeed()
+        if (isPlayback === 'none-null-undefined' && !appStream) throttleUpdateSpeed()
 
         if (!useWebRTC || enableH265Player) return
 
@@ -469,7 +481,7 @@ $(function() {
         updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
       })
       .on('pause', function(e) {
-        console.log('h5streamVideo pause')
+        // console.log('h5streamVideo pause')
         isPlaying = hasHiddenTab
 
         pauseH5Stream(void 0, !appStream)
@@ -483,7 +495,7 @@ $(function() {
         updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
       })
       .on('ended', function(e) {
-        console.log('h5streamVideo ended')
+        // console.log('h5streamVideo ended')
 
         stopListenProgress()
 
@@ -496,7 +508,7 @@ $(function() {
         stopFaceTrack()
       })
       .on('error', function(e) {
-        console.log('h5streamVideo error')
+        // console.log('h5streamVideo error')
 
         stopListenProgress()
 
@@ -509,7 +521,7 @@ $(function() {
         stopFaceTrack()
       })
 
-    $h5streamVideo.prop('muted', 'muted')
+    if (!hasInteracted && (muted || !hasAudio || autoplay)) $h5streamVideo.prop('muted', 'muted')
 
     if (controls) $h5streamVideo.prop('controls', 'controls')
     else {
@@ -565,7 +577,7 @@ $(function() {
     h265TimerId = 0
 
     h265TimerId = setTimeout(function(e) {
-      console.log('h265TimerId', h265TimerId)
+      // console.log('h265TimerId', h265TimerId)
       h265TimerId = 0
 
       if (openH265WebPlayer()) return
@@ -612,7 +624,7 @@ $(function() {
       player.result = result
 
       player.on(ZLMRTCClient.Events.WEBRTC_NOT_SUPPORT, function() {
-        console.log('WEBRTC_NOT_SUPPORT', arguments)
+        // console.log('WEBRTC_NOT_SUPPORT', arguments)
 
         needPausePlay = false
 
@@ -620,7 +632,7 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ICE_CANDIDATE_ERROR, function() {
-        console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
+        // console.log('WEBRTC_ICE_CANDIDATE_ERROR', arguments)
 
         needPausePlay = false
 
@@ -628,7 +640,7 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED, function(e) {
-        console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
+        // console.log('WEBRTC_OFFER_ANWSER_EXCHANGE_FAILED', e)
 
         needPausePlay = false
 
@@ -636,19 +648,19 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_REMOTE_STREAMS, function(e) {
-        console.log('WEBRTC_ON_REMOTE_STREAMS', e)
+        // console.log('WEBRTC_ON_REMOTE_STREAMS', e)
 
         onRemoteStreamHandler()
         // onRemoteStreamDebouncedHandler()
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_LOCAL_STREAM, function() {
-        console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
+        // console.log('WEBRTC_ON_LOCAL_STREAM', arguments)
       })
 
       player.on(ZLMRTCClient.Events.WEBRTC_ON_CONNECTION_STATE_CHANGE, function(state) {
         // new connecting connected completed closed disconnected failed
-        console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
+        // console.log('WEBRTC_ON_CONNECTION_STATE_CHANGE', state)
         var stopLists = ['completed', 'closed', 'disconnected', 'failed']
 
         if (~stopLists.indexOf(state)) stopH5Stream()
@@ -673,7 +685,7 @@ $(function() {
       })
 
       player.on(ZLMRTCClient.Events.CAPTURE_STREAM_FAILED, function() {
-        console.log('CAPTURE_STREAM_FAILED', arguments)
+        // console.log('CAPTURE_STREAM_FAILED', arguments)
       })
 
       return player
@@ -752,6 +764,7 @@ $(function() {
       showBandwidth: true,
       controlAutoHide: true,
       useWebFullScreen: false,
+      openWebglAlignment: false,
       wasmDecodeErrorReplay: true,
       wasmDecodeAudioSyncVideo: true,
       supportDblclickFullscreen: true,
@@ -765,24 +778,11 @@ $(function() {
     h5streamVideoDom = $h5streamVideo.get(0)
 
     player.on('load', function() {
-      console.log('load')
-    })
-
-    player.on('timeUpdate', function(pts) {
-      // console.log('timeUpdate', pts, isPlayback)
-
-      if (!isPlayback || appStream) return
-
-      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-      var elapsedTotalDuration = updateElapsedTotalDuration(vSct, void 0, $gsH5streamSelectSpeed.val())
-      elapsedTotalDuration = player ? elapsedTotalDuration : deltaDatetime
-
-      if (useLocalProgress) dealProgressBar(elapsedTotalDuration)
+      // console.log('load')
     })
 
     player.on('videoInfo', function(e) {
-      console.log('videoInfo', e)
+      // console.log('videoInfo', e)
 
       var encType = e && e.encType
 
@@ -792,15 +792,15 @@ $(function() {
     })
 
     player.on('audioInfo', function(e) {
-      console.log('audioInfo', e)
+      // console.log('audioInfo', e)
     })
 
     player.on('log', function() {
-      console.log('log', arguments)
+      // console.log('log', arguments)
     })
 
     player.on('error', function(error) {
-      console.log('error', error)
+      // console.log('error', error)
       needPausePlay = false
 
       if (!needForcePausePlay) recreatePlayer()
@@ -811,15 +811,15 @@ $(function() {
     })
 
     player.on('start', function() {
-      console.log('start')
+      // console.log('start')
     })
 
     player.on('play', function() {
-      console.log('play')
+      // console.log('play')
 
       // 20230718 新增 H265 播放处理
       startFaceTrack(h5streamVideoDom).catch(function(error) {
-        console.log('mayBeH265', mayBeH265)
+        // console.log('mayBeH265', mayBeH265)
         mayBeH265 = true
 
         if (openH265WebPlayer()) return
@@ -846,16 +846,9 @@ $(function() {
     })
 
     player.on('pause', function() {
-      console.log('pause', isPlayback)
+      // console.log('pause', isPlayback)
 
       stopListenProgress()
-
-      if (!isPlayback || appStream) return
-
-      var vSct = mayBeH265 ? simulateCurrentTime : h5streamVideoDom
-
-      updateElapsedPausedDuration(vSct, false)
-      updateElapsedSpeedDuration(vSct, $gsH5streamSelectSpeed.val(), false)
     })
 
     player.on('stats', function(e) {
@@ -863,7 +856,7 @@ $(function() {
     })
 
     player.on('timeout', function(error) {
-      console.log('timeout', error)
+      // console.log('timeout', error)
 
       needPausePlay = false
       needForcePausePlay = true
@@ -872,12 +865,12 @@ $(function() {
     })
 
     player.on('loadingTimeout', function() {
-      console.log('loadingTimeout')
+      // console.log('loadingTimeout')
       needPausePlay = false
     })
 
     player.on('delayTimeout', function() {
-      console.log('delayTimeout')
+      // console.log('delayTimeout')
       needPausePlay = false
     })
 
@@ -962,14 +955,14 @@ $(function() {
 
       // 媒体文件当前加载成功，可以进行播放
       player.onLoadFinish = function() {
-        console.log('onLoadFinish')
+        // console.log('onLoadFinish')
 
         needPausePlay = false
       }
 
       // 播放器封面图加载完成
       player.onReadyShowDone = function() {
-        console.log('onReadyShowDone', autoplay, player.isPlaying())
+        // console.log('onReadyShowDone', autoplay, player.isPlaying())
 
         if (autoplay && !player.isPlaying()) player.play()
 
@@ -981,12 +974,12 @@ $(function() {
 
       // 当前正在缓存帧数据
       player.onLoadCache = function() {
-        console.log('onLoadCache')
+        // console.log('onLoadCache')
       }
 
       // 帧数据缓存完成
       player.onLoadCacheFinshed = function() {
-        console.log('onLoadCacheFinshed')
+        // console.log('onLoadCacheFinshed')
       }
 
       // 播放器缓冲进度
@@ -1001,27 +994,27 @@ $(function() {
 
       // 播放器媒体播放结束
       player.onPlayFinish = function() {
-        console.log('onPlayFinish')
+        // console.log('onPlayFinish')
       }
 
       // 主要用于SEEK完成做一些操作
       player.onSeekFinish = function() {
-        console.log('onSeekFinish')
+        // console.log('onSeekFinish')
       }
 
       // 播放器播放状态
       player.onPlayState = function(isPlaying) {
-        console.log('onPlayState', isPlaying)
+        // console.log('onPlayState', isPlaying)
       }
 
       // 开启全屏
       player.onOpenFullScreen = function() {
-        console.log('onOpenFullScreen')
+        // console.log('onOpenFullScreen')
       }
 
       // 关闭全屏事件
       player.onCloseFullScree = function() {
-        console.log('onCloseFullScree', arguments)
+        // console.log('onCloseFullScree', arguments)
       }
 
       // 可以利用事件回调的YUV做全屏播放
@@ -1053,10 +1046,11 @@ $(function() {
   }
 
   function playH5Stream(isForce, needMuted) {
-    console.log('playH5Stream============================', isForce, betterStartPlayPromise)
+    // console.log('playH5Stream============================', isForce, betterStartPlayPromise)
     if (playH5streamPromise) return playH5streamPromise
 
     isForce = isForce || !betterStartPlayPromise
+    hasInteracted = hasInteracted || needMuted === false
 
     if (isForce) stopH5Stream()
 
@@ -1068,7 +1062,7 @@ $(function() {
 
     playH5streamPromise = playerPromise
       .then(function(playerInstance) {
-        if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
+        if (!hasInteracted && needMuted !== false) $h5streamVideo.prop('muted', 'muted')
 
         if (isPlayback) {
           startListenProgress()
@@ -1098,18 +1092,20 @@ $(function() {
           } // else playerInstance.play()
         }
 
+        $gsH5streamControlMuted.triggerHandler('click', false)
+
         return playerInstance
       })
       .finally(function() {
         playH5streamPromise = null
-        console.log('playH5Stream============================OK', isForce)
+        // console.log('playH5Stream============================OK', isForce, hasInteracted)
       })
 
     return playH5streamPromise
   }
 
   function pauseH5Stream(needStop, needPauseApi) {
-    console.log('pauseH5Stream============================', needStop)
+    // console.log('pauseH5Stream============================', needStop)
     dealPauseIcon(void 0, needStop)
 
     try {
@@ -1548,12 +1544,12 @@ $(function() {
 
     if (useLocalProgress || !isPlayback) return
 
-    console.log('startListenProgress======')
+    // console.log('startListenProgress======')
 
     var handler = function() {
       var deltaTimestamp = Date.now()
 
-      console.log('startListenProgress handler======', deltaTimestamp)
+      // console.log('startListenProgress handler======', deltaTimestamp)
 
       var _progressPromise = progressApi()
         .then(function(result) {
@@ -1570,11 +1566,11 @@ $(function() {
             elapsedDraggedDuration *= 1000
           }
 
-          elapsedDuration = (data - initialDuration) || 0
+          var elapsedDuration = (data - initialDuration) || 0
 
           // 20231225 为了消除拖动后的突变情况，拖动后 data 为 0 ，随后一个超大数字返回，理论上不应该出现负数，TODO 有待验证 30 秒的矫正和负数是否正确
           if ((!initialDuration && Math.abs(elapsedDuration) > 30000) || elapsedDuration < 0) {
-            console.log('拖动后的突变=========', data, initialDuration, elapsedDuration)
+            // console.log('拖动后的突变=========', data, initialDuration, elapsedDuration)
             initialDuration = data
             elapsedDuration = 0
           }
@@ -1606,7 +1602,7 @@ $(function() {
 
   // 停止 监听、获取 进度
   function stopListenProgress() {
-    console.log('stopListenProgress======')
+    // console.log('stopListenProgress======')
     progressPromise = null
 
     if (!timerId) return
@@ -1641,9 +1637,11 @@ $(function() {
     streamId = ''
     initialDuration = null
     progressPromise = null
-    needRubbishApiFlag = false
     elapsedDraggedDuration = 0
     betterStartPlayPromise = null
+
+    streamResult = null
+    needRubbishApiFlag = false
   }
 
   // 接口定义 start
@@ -1651,7 +1649,8 @@ $(function() {
   function startPlayApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/play/start/' + deviceId + '/' + channelId
+      url: baseUrl + '/play/start/' + deviceId + '/' + channelId,
+      params: { secret: secret }
     }).then(function(result) {
       var data = result.data
 
@@ -1666,7 +1665,8 @@ $(function() {
   function stopPlayApi() {
     return request({
       method: 'GET',
-      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId
+      url: baseUrl + '/play/stop/' + deviceId + '/' + channelId,
+      params: { secret: secret }
     }).then(function(result) {
       // console.log('======stopPlayApi======')
       resetPlayStream()
@@ -1680,7 +1680,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/one',
-      params: { app: appType, stream: appStream }
+      params: { app: appType, stream: appStream, secret: secret }
     }).then(function(result) {
       var data = result.data
 
@@ -1697,15 +1697,25 @@ $(function() {
 
   // 开始 代理播放
   function startProxyPlayApi(hasStarted) {
+    var streamData = lodash.get(streamResult, 'data')
+
+    if (lodash.isPlainObject(streamData) && !lodash.isEmpty(streamData)) {
+      streamId = lodash.get(streamData, 'stream')
+
+      if (streamId) return Promise.resolve(streamResult)
+    }
+
     return getProxyPushStatusApi().then(function(isPushingStream) {
       if (isPushingStream || hasStarted === true) return getProxyPushUrlApi()
 
       return request({
         method: 'GET',
         url: baseUrl + '/proxy/start',
-        params: { app: appType, stream: appStream }
+        params: { app: appType, stream: appStream, secret: secret }
       }).then(function(result) {
         var data = result.data
+
+        streamResult = result
 
         streamId = lodash.get(data, 'stream')
         // console.log('======startProxyPlayApi======')
@@ -1721,9 +1731,11 @@ $(function() {
       method: 'GET',
       url: baseUrl + '/proxy/getPlayUrl',
       // url: baseUrl + '/push/getPlayUrl',
-      params: { app: appType, stream: appStream, mediaServerId: mediaServerId }
+      params: { app: appType, stream: appStream, mediaServerId: mediaServerId, secret: secret }
     }).then(function(result) {
       var data = result.data
+
+      streamResult = result
 
       streamId = lodash.get(data, 'stream')
       // console.log('======getProxyPushUrlApi======')
@@ -1740,7 +1752,7 @@ $(function() {
       return request({
         method: 'GET',
         url: baseUrl + '/proxy/stop',
-        params: { app: appType, stream: appStream }
+        params: { app: appType, stream: appStream, secret: secret }
       }).then(function(result) {
         // console.log('======stopProxyPlayApi======')
         resetPlayStream()
@@ -1828,11 +1840,6 @@ $(function() {
 
     stopProxyPlaybackPromise.finally(function() {
       return startProxyPlayApi(!needStop)
-        .then(function(result) {
-          throttleUpdateSpeed()
-
-          return result
-        })
         .then(promiseResolve)
         .catch(promiseReject)
     })
@@ -1859,7 +1866,7 @@ $(function() {
       return request({
         method: 'GET',
         url: baseUrl + '/playback/start/' + deviceId + '/' + channelId,
-        params: { startTime: begintime, endTime: endtime }
+        params: { startTime: begintime, endTime: endtime, secret: secret }
       })
         .then(function(result) {
           var data = result.data
@@ -1896,7 +1903,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream
+      url: baseUrl + '/playback/stop/' + deviceId + '/' + channelId + '/' + stream,
+      params: { secret: secret }
     }).then(function(result) {
       // console.log('======stopPlaybackApi======')
       resetPlayStream()
@@ -1912,10 +1920,8 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/pause',
-      params: { app: appType, stream: appStream, pause: needPause }
+      params: { app: appType, stream: appStream, pause: needPause, secret: secret }
     }).then(function(result) {
-      if (!needPause) throttleUpdateSpeed()
-
       if (needPause) needRubbishApiFlag = needPause
 
       return result
@@ -1927,7 +1933,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/speed',
-      params: { app: appType, stream: appStream, speed: speedRate }
+      params: { app: appType, stream: appStream, speed: speedRate, secret: secret }
     })
   }
 
@@ -1936,7 +1942,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/proxy/seek',
-      params: { app: appType, stream: appStream, seek: seekSecond }
+      params: { app: appType, stream: appStream, seek: seekSecond, secret: secret }
     })
   }
 
@@ -1946,7 +1952,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/play/pts/' + appType + '/' + stream
+      url: baseUrl + '/play/pts/' + appType + '/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -1958,7 +1965,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/pause/' + stream
+      url: baseUrl + '/playback/pause/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -1973,7 +1981,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/resume/' + stream
+      url: baseUrl + '/playback/resume/' + stream,
+      params: { secret: secret }
     }).then(function(result) {
       throttleUpdateSpeed(void 0, stream)
 
@@ -1989,7 +1998,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate
+      url: baseUrl + '/playback/speed/' + stream + '/' + speedRate,
+      params: { secret: secret }
     })
   }
 
@@ -2001,7 +2011,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond
+      url: baseUrl + '/playback/seek/' + stream + '/' + seekSecond,
+      params: { secret: secret }
     })
   }
 
@@ -2013,7 +2024,8 @@ $(function() {
 
     return request({
       method: 'GET',
-      url: baseUrl + '/playback/pts/' + stream
+      url: baseUrl + '/playback/pts/' + stream,
+      params: { secret: secret }
     })
   }
 
@@ -2025,6 +2037,7 @@ $(function() {
     speed = Math.max(speed, 10)
 
     var params = {
+      secret: secret,
       command: command,
       zoomSpeed: speed,
       horizonSpeed: speed,
