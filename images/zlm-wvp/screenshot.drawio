@@ -1,0 +1,61 @@
+<mxfile host="app.diagrams.net" modified="2024-03-19T07:47:28.760Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36" etag="7VNh5BXCn4eYLt1UPw2z" version="22.1.16" type="device">
+  <diagram name="Page-1" id="edf60f1a-56cd-e834-aa8a-f176f3a09ee4">
+    <mxGraphModel dx="1434" dy="790" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" background="none" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-1" target="nDjl1f5LYt0v-jDDygxN-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-1" target="nDjl1f5LYt0v-jDDygxN-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-1" target="nDjl1f5LYt0v-jDDygxN-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-1" target="nDjl1f5LYt0v-jDDygxN-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-1" target="nDjl1f5LYt0v-jDDygxN-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-1" value="web端页面入口&lt;br&gt;10.74.127.126:8081" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="40" y="370" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-2" target="nDjl1f5LYt0v-jDDygxN-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-2" value="后端接口" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="210" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-4" value="文件服务器" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="530" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-6" target="nDjl1f5LYt0v-jDDygxN-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-6" value="流媒体" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="520" y="370" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-8" value="第三方服务" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="360" y="450" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-10" target="nDjl1f5LYt0v-jDDygxN-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-10" value="第三方页面" style="whiteSpace=wrap;html=1;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="360" y="290" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-16" value="所有未授信的连接都要被代理到&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;10.74.127.126:8081" style="whiteSpace=wrap;html=1;rounded=0;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="680" y="370" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.535;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-4" target="nDjl1f5LYt0v-jDDygxN-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nDjl1f5LYt0v-jDDygxN-24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.535;entryY=1.033;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nDjl1f5LYt0v-jDDygxN-8" target="nDjl1f5LYt0v-jDDygxN-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
