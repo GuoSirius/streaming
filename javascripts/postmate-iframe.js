@@ -33,7 +33,12 @@ $(function() {
     FACE_API_FACE_DETECTION_EVENT: FACE_API_FACE_DETECTION_EVENT,
     parentResizeHandler: noop,
     parentScrollHandler: noop,
-    parentPositionHandler: noop
+    parentPositionHandler: noop,
+    // MediaRecorder start
+    start: noop,
+    resume: noop,
+    destroy: noop
+    // MediaRecorder end
   }
 
   var queryString = parse(location.search.slice(1))

@@ -1,0 +1,16 @@
+#app {
+  overflow: hidden;
+  user-select: none;
+  background-color: #495563;
+}
+
+.media-recorder-action-box {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.media-recorder-action-box .button {
+  margin: 0 8px;
+}
