@@ -70,8 +70,12 @@ $(function() {
       dealButtonStatus('resume')
     })
 
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, e, blob, chunkLists) {
+    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, blob, chunkLists) {
       dealButtonStatus('stop')
+    })
+
+    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, function(e, seekableBlob, blob, chunkLists) {
+      saveAs(seekableBlob, dayjs().format())
     })
 
     WindowQueryString.registerBeforeUnload(function(e) {
@@ -175,6 +179,33 @@ $(function() {
       $stopRecord.addClass('hidden').attr('disabled', 'disabled')
       $stopShare.addClass('hidden').attr('disabled', 'disabled')
     }
+  }
+
+  function makeMetaDataSeekable(blob) {
+    var tools = EBML.tools
+
+    var reader = new EBML.Reader()
+    var decoder = new EBML.Decoder()
+
+    return CanvasFamily.readFile(blob, true).then(function(result) {
+      var _result = result.result
+
+      var ebmlElementDetailLists = decoder.decode(_result)
+
+      ebmlElementDetailLists.forEach(function(ebmlElementDetail) {
+        reader.read(ebmlElementDetail)
+      })
+
+      reader.stop()
+
+      var metadataArrayBuffer = tools.makeMetadataSeekable(reader.metadatas, reader.duration, reader.cues)
+
+      var body = _result.slice(reader.metadataSize)
+
+      var seekableBlob = new Blob([metadataArrayBuffer, body], { type: blob.type })
+
+      return seekableBlob
+    })
   }
 
   // postmate-iframe start
