@@ -15,9 +15,41 @@ $(function() {
 
   var getFilePath = DSW_CONSTANT.getFilePath
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
+  var filename = queryString.filename
   var timeslice = queryString.timeslice || void 0
+
+  var video = queryString.video
+  var audio = queryString.audio
+  var noDesktop = queryString.noDesktop != null && !FALSITY_REGEXP.test(queryString.noDesktop)
+
+  var mediaOptions = { video: true, audio: true, noDesktop: noDesktop }
+
+  if (lodash.isPlainObject(video)) mediaOptions.video = video
+  else if (FALSITY_REGEXP.test(video)) mediaOptions.video = false
+
+  if (lodash.isPlainObject(audio)) mediaOptions.audio = audio
+  else if (FALSITY_REGEXP.test(audio)) mediaOptions.audio = false
+
+  var uploadUrl = queryString.uploadUrl || '/media-recorder-api/upload'
+  var uploadData = queryString.uploadData
+  var fileField = queryString.fileField || 'file'
+
+  if (!lodash.isPlainObject(uploadData)) {
+    if (uploadData && lodash.isString(uploadData)) uploadData = { uuid: uploadData }
+    else uploadData = {}
+  }
+
+  var mimeType = queryString.mimeType || OPUSMediaRecorder.DEFAULT_RECORD_MIME_TYPE
+
+  var recorderOptions = {}
+
+  if (window.MediaRecorder && lodash.isFunction(window.MediaRecorder.isTypeSupported)) {
+    if (window.MediaRecorder.isTypeSupported(mimeType)) recorderOptions.mimeType = mimeType
+  }
+
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
@@ -32,14 +64,6 @@ $(function() {
   var $stopRecord = $('#stopRecord')
   var $stopShare = $('#stopShare')
 
-  var recordButtonMap = {
-    start: $startRecord,
-    pause: $pauseRecord,
-    resume: $resumeRecord,
-    stop: $stopRecord,
-    share: $stopShare
-  }
-
   initializeMediaRecorder()
 
   function initializeMediaRecorder() {
@@ -51,31 +75,57 @@ $(function() {
 
     OPUSMediaRecorder.listenMediaRecorderPing()
 
-    recordScreenInstance = OPUSMediaRecorder.getRecordScreenInstance()
+    recordScreenInstance = OPUSMediaRecorder.getRecordScreenInstance(mediaOptions, recorderOptions)
     window.recordScreenInstance = recordScreenInstance
+
+    recordScreenInstance.on(OPUSMediaRecorder.RECORD_MEDIA_ACTIVE_EVENT, function(e, stream) {
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_MEDIA_ACTIVE_EVENT)
+    })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT, function(e, stream) {
       dealButtonStatus()
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT)
+    })
+
+    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_DATA_AVAILABLE_EVENT, function(e, data) {
+      if (consolelog) console.log('ondataavailable', e, data)
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_DATA_AVAILABLE_EVENT, data)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT, function(e) {
       dealButtonStatus('start')
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT, function(e) {
       dealButtonStatus('pause')
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT, function(e) {
       dealButtonStatus('resume')
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, blob, chunkLists) {
       dealButtonStatus('stop')
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, { blob: blob, chunkLists: chunkLists })
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, function(e, seekableBlob, blob, chunkLists) {
-      saveAs(seekableBlob, dayjs().format())
+      var _filename = filename || uploadData.filename || uploadData.uuid || dayjs().format()
+
+      uploadApi(seekableBlob, _filename)
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, { seekableBlob: seekableBlob, blob: blob, chunkLists: chunkLists })
+
+      if (consolelog || filename) saveAs(seekableBlob, _filename)
     })
 
     WindowQueryString.registerBeforeUnload(function(e) {
@@ -207,6 +257,24 @@ $(function() {
       return seekableBlob
     })
   }
+
+  // 接口定义 start
+  // 上传
+  function uploadApi(file, filename) {
+    var data = lodash.merge({ filename: filename }, uploadData)
+
+    data[fileField] = file
+
+    return request({
+      method: 'POST',
+      url: uploadUrl,
+      headers: {
+        contentType: 'file'
+      },
+      data: data
+    })
+  }
+  // 接口定义 end
 
   // postmate-iframe start
   DSW_HANDSHAKE_MODEL.start = start

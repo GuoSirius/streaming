@@ -12,7 +12,7 @@ $(function() {
 
   var formatDuration = DSW_CONSTANT.formatDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var src = queryString.playSrc || queryString.src
   var type = queryString.mimeType || queryString.type

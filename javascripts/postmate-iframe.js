@@ -41,7 +41,7 @@ $(function() {
     // MediaRecorder end
   }
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var handshake = null
   var handshakeModel = null
@@ -123,6 +123,33 @@ $(function() {
 
     return handshakeModel
   }
+
+  function handshakeOn(eventName, callback) {
+    if (!handshake || !lodash.isFunction(handshake.then)) return false
+
+    handshake.then(function(child) {
+      if (!child || !lodash.isFunction(child.on) || !lodash.isFunction(callback)) return
+
+      child.on(eventName, callback)
+    })
+
+    return true
+  }
+
+  function handshakeModelEmit(eventName, data) {
+    if (!handshakeModel || !lodash.isFunction(handshakeModel.then)) return false
+
+    handshakeModel.then(function(parent) {
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(eventName, data)
+    })
+
+    return true
+  }
+
+  window.handshakeOn = handshakeOn
+  window.handshakeModelEmit = handshakeModelEmit
 
   window.initializePostmate = initializePostmate
   window.initializePostmateModel = initializePostmateModel

@@ -12,7 +12,7 @@ $(function() {
   var config = VideoFlvJS.DEFAULT_CONFIG
   var DEFAULT_OPTIONS = VideoFlvJS.DEFAULT_OPTIONS
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var src = queryString.playSrc || queryString.src
   var type = queryString.mimeType || queryString.type

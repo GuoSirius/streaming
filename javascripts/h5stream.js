@@ -15,7 +15,7 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var protocol = queryString.protocol || location.protocol
   var ip = queryString.ip || DSW_CONSTANT.h5streamIP
