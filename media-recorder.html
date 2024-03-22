@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>MediaRecorder 屏幕录制</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/font-awesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v4-shims.min.css" />
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v4-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v5-font-face.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/buttons.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/media-recorder.css" />
+  </head>
+
+  <body>
+    <div id="app">
+      <div class="media-recorder-action-box">
+        <button type="button" id="startRecord" class="button button-3d button-primary button-pill">开始录制</button>
+        <button type="button" id="pauseRecord" class="button button-3d button-royal button-pill hidden" disabled>暂停录制</button>
+        <button type="button" id="resumeRecord" class="button button-3d button-action button-pill hidden" disabled>重启录制</button>
+        <button type="button" id="stopRecord" class="button button-3d button-caution button-pill hidden" disabled>停止录制</button>
+        <button type="button" id="stopShare" class="button button-3d button-inverse button-pill hidden" disabled>停止共享</button>
+      </div>
+    </div>
+
+    <script src="vendors/jquery.min.js"></script>
+    <script src="vendors/file-saver/FileSaver.min.js"></script>
+
+    <script src="owner/vendors.bundle.js"></script>
+    <script src="owner/canvas-family.bundle.js"></script>
+    <script src="owner/postmate-iframe.bundle.js"></script>
+    <script src="owner/broadcast-channel.bundle.js"></script>
+    <script src="owner/get-available-media.bundle.js"></script>
+    <script src="owner/window-query-string.bundle.js"></script>
+    <script src="owner/element-resize-observer.bundle.js"></script>
+
+    <script src="owner/opus-media-recorder.bundle.js"></script>
+    <script src="owner/opus-media-recorder.bundle.worker.js"></script>
+
+    <script src="vendors/ts-ebml/EBML.min.js"></script>
+
+    <script src="javascripts/constant.js"></script>
+    <script src="javascripts/request.js"></script>
+    <script src="javascripts/postmate-iframe.js"></script>
+
+    <script src="javascripts/media-recorder.js"></script>
+  </body>
+</html>

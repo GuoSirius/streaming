@@ -26,7 +26,7 @@ $(function() {
     2: '表示非常流程'
   }
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var protocol = queryString.protocol || location.protocol
   var ip = queryString.ip || ''

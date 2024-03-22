@@ -14,7 +14,7 @@ $(function() {
 
   var formatDuration = DSW_CONSTANT.formatDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   // turnserver -v -f -r $(curl -s ifconfig.me):3478 -a -o -c /etc/coturn/turnserver.conf
   // docker run -idt -v /etc/coturn/turnserver.conf:/etc/coturn/turnserver.conf --mount type=tmpfs,destination=/var/lib/coturn -e DETECT_EXTERNAL_IP=yes -e DETECT_RELAY_IP=yes -e DETECT_EXTERNAL_IPV6=yes -e DETECT_RELAY_IPV6=yes --network=host --name coturn coturn/coturn -n --log-file=stdout --external-ip='$(detect-external-ip --ipv6)' --relay-ip='$(detect-external-ip --ipv6)' -c /etc/coturn/turnserver.conf

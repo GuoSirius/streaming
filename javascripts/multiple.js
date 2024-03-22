@@ -10,7 +10,7 @@ $(function() {
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var otherQueryString = lodash.omit(queryString, ['playerUrl', 'channelId', 'layout'])
 

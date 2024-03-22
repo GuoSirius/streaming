@@ -10,7 +10,7 @@ $(function() {
   var ENTRY = DSW_HANDSHAKE_MODEL.ENTRY
   var UPDATE_POSITION_EVENT = DSW_HANDSHAKE_MODEL.UPDATE_POSITION_EVENT
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var src = queryString.postmateIframe || 'zlm-wvp.html'
 

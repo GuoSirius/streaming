@@ -10,7 +10,7 @@ $(function() {
 
   var formatDuration = DSW_CONSTANT.formatDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''

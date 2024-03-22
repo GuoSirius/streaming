@@ -17,7 +17,7 @@ $(function() {
 
   var UPDATE_POSITION_EVENT = DSW_HANDSHAKE_MODEL.UPDATE_POSITION_EVENT
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var ip = queryString.ip || '53.208.62.30'
   var port = +queryString.port || 443

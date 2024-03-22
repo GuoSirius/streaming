@@ -83,13 +83,15 @@ $(function() {
           // TODO JSON 解析异常
         }
 
+        !code || +code === 0 || /^2\d{2}$/.test(code)
+
         try {
           var code = data.code
           var message = data.msg || data.message
 
           data.message = message
 
-          if (code && !String(code).startsWith('2')) {
+          if (!(!code || +code === 0 || /^2\d{2}$/.test(code))) {
             return Promise.reject(data)
           }
         } catch (error) {

@@ -17,7 +17,7 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var src = queryString.playSrc || queryString.src || 'https://omc3i.codesandbox.io/ts/playlist.m3u8'
   var type = queryString.mimeType || queryString.type

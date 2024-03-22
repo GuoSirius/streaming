@@ -11,7 +11,7 @@ $(function() {
 
   var formatDuration = DSW_CONSTANT.formatDuration
 
-  var queryString = parse(location.search.slice(1))
+  var queryString = WindowQueryString.getQueryString()
 
   var domain = queryString.domain || 'meet.jit.si'
 
