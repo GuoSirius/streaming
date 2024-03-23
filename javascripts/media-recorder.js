@@ -329,7 +329,7 @@ $(function() {
 
         confetti(config)
       }
-    }, 1000)
+    }, 3000)
   }
 
   function startPreview() {
