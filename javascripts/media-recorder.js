@@ -213,7 +213,7 @@ $(function() {
   function start(timeSlice) {
     timeSlice = timeSlice || timeslice
 
-    startTimekeeping()
+    updateRecordDuration()
 
     var result = recordScreenInstance.start(timeSlice)
 
@@ -226,8 +226,6 @@ $(function() {
   }
 
   function pause() {
-    pauseTimekeeping()
-
     var result = recordScreenInstance.pause()
 
     if (result) dealButtonStatus('pause')
@@ -235,8 +233,6 @@ $(function() {
 
   function resume(timeSlice) {
     timeSlice = timeSlice || timeslice
-
-    resumeTimekeeping()
 
     var result = recordScreenInstance.resume(timeSlice)
 
@@ -333,17 +329,20 @@ $(function() {
   }
 
   function updateTimestamp(needResetStartTimestamp) {
-    var _deltaTimestamp = 0
-
     var currentTimestamp = Date.now()
 
-    if (needResetStartTimestamp || !startTimestamp) {
+    var _deltaTimestamp = 0
+    var hasStartTimestamp = !!startTimestamp
+
+    if (needResetStartTimestamp || !hasStartTimestamp) {
       latestTimestamp = deltaTimestamp
       startTimestamp = currentTimestamp
     }
 
     _deltaTimestamp = currentTimestamp - startTimestamp
     deltaTimestamp = latestTimestamp + _deltaTimestamp
+
+    if (!hasStartTimestamp && !deltaTimestamp) return
 
     updateRecordDuration()
   }
@@ -364,8 +363,6 @@ $(function() {
 
   function pauseTimekeeping() {
     stopTimekeeping(false)
-
-    updateTimestamp()
   }
 
   function resumeTimekeeping() {
@@ -375,11 +372,13 @@ $(function() {
   function stopTimekeeping(needStop) {
     cancelAnimationFrame(requestAnimationFrameId)
 
+    updateTimestamp()
+
+    startTimestamp = 0
     requestAnimationFrameId = 0
 
     if (needStop === false) return
 
-    startTimestamp = 0
     deltaTimestamp = 0
     latestTimestamp = 0
     // secondTimestamp = 0 // 会影响上传时长检测
