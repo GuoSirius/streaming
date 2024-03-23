@@ -325,6 +325,14 @@ $(function() {
   function startTimekeeping(needResetStartTimestamp) {
     stopTimekeeping(false)
 
+    updateTimestamp(needResetStartTimestamp)
+
+    requestAnimationFrameId = requestAnimationFrame(function(elapsedTimestamp) {
+      startTimekeeping()
+    })
+  }
+
+  function updateTimestamp(needResetStartTimestamp) {
     var _deltaTimestamp = 0
 
     var currentTimestamp = Date.now()
@@ -337,28 +345,27 @@ $(function() {
     _deltaTimestamp = currentTimestamp - startTimestamp
     deltaTimestamp = latestTimestamp + _deltaTimestamp
 
+    updateRecordDuration()
+  }
+
+  function updateRecordDuration() {
     var _secondTimestamp = Math.round(deltaTimestamp / 1000)
 
-    if (!secondTimestamp || secondTimestamp !== _secondTimestamp) {
-      secondTimestamp = _secondTimestamp
+    if (secondTimestamp && secondTimestamp === _secondTimestamp) return
 
-      _deltaTimestamp = formatDuration(secondTimestamp)
-      _deltaTimestamp = ' (' + _deltaTimestamp + ')'
+    secondTimestamp = _secondTimestamp
 
-      $recordDuration.html(_deltaTimestamp)
-    }
+    var recordDuration = formatDuration(secondTimestamp)
 
-    requestAnimationFrameId = requestAnimationFrame(function(elapsedTimestamp) {
-      startTimekeeping()
-    })
+    recordDuration = ' (' + recordDuration + ')'
+
+    $recordDuration.html(recordDuration)
   }
 
   function pauseTimekeeping() {
     stopTimekeeping(false)
 
-    if (!startTimestamp) return
-
-    deltaTimestamp = latestTimestamp + Date.now() - startTimestamp
+    updateTimestamp()
   }
 
   function resumeTimekeeping() {
