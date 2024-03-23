@@ -287,7 +287,49 @@ $(function() {
   }
 
   function startConfetti() {
-    // body...
+    var confetti = window.confetti
+
+    var defaultOptions = {
+      particleCount: 60,
+      angle: 90,
+      spread: 360,
+      startVelocity: 36,
+      gravity: 0.8,
+      drift: 0,
+      flat: false,
+      ticks: 240,
+      scalar: 1,
+      zIndex: 0,
+      disableForReducedMotion: false,
+      shapes: ['square', 'circle', 'star']
+    }
+
+    if (!confetti || defaultOptions) return
+
+    setInterval(function() {
+      var count = lodash.random(3, 9)
+
+      for(var i = 0; i < count; i++) {
+        var particleCount = lodash.random(60, 120)
+
+        var config = lodash.merge({}, defaultOptions, {
+          particleCount: particleCount,
+          angle: lodash.random(45, 135),
+          spread: lodash.random(90, 360),
+          startVelocity: lodash.random(36, 72),
+          gravity: lodash.random(-1.2, 1.2),
+          // drift: lodash.random(-60, 60),
+          ticks: lodash.random(180, 240),
+          scalar: lodash.random(0.1, 1),
+          origin: {
+            x: lodash.random(0.1, 0.9),
+            y: lodash.random(0.1, 0.9)
+          }
+        })
+
+        confetti(config)
+      }
+    }, 1000)
   }
 
   function startPreview() {
