@@ -14,6 +14,8 @@ $(function() {
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var getFilePath = DSW_CONSTANT.getFilePath
+  var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
 
   var queryString = WindowQueryString.getQueryString()
 
@@ -35,11 +37,15 @@ $(function() {
   var uploadUrl = queryString.uploadUrl || '/media-recorder-api/upload'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'file'
+  var allowUploadDuration = queryString.allowUploadDuration
 
   if (!lodash.isPlainObject(uploadData)) {
     if (uploadData && lodash.isString(uploadData)) uploadData = { uuid: uploadData }
     else uploadData = {}
   }
+
+  if (FALSITY_REGEXP.test(allowUploadDuration)) allowUploadDuration = 0
+  else allowUploadDuration = +allowUploadDuration || 3
 
   var mimeType = queryString.mimeType || OPUSMediaRecorder.DEFAULT_RECORD_MIME_TYPE
 
@@ -55,6 +61,14 @@ $(function() {
 
   var recordScreenInstance = null
 
+  var canUpload = true
+
+  var startTimestamp = 0
+  var deltaTimestamp = 0
+  var latestTimestamp = 0
+  var secondTimestamp = 0
+  var requestAnimationFrameId = 0
+
   var $document = $(document)
   var $app = $('#app')
 
@@ -64,13 +78,18 @@ $(function() {
   var $stopRecord = $('#stopRecord')
   var $stopShare = $('#stopShare')
 
+  var $recordDuration = $('#recordDuration')
+
   initializeMediaRecorder()
 
   function initializeMediaRecorder() {
-    if (!/^\s*https:\/\//i.test(location.href)) {
+    if (platform.name === IE_NAME) return
+
+    if (!/^\s*https:\/\//i.test(location.href) && !/^\s*https?:\/\/(127\.0\.0\.1|localhost)/i.test(location.href)) {
       location.href = location.href.replace(/^\s*[^:]+/i, 'https')
     }
 
+    startConfetti()
     dealButtonStatus()
 
     OPUSMediaRecorder.listenMediaRecorderPing()
@@ -83,6 +102,8 @@ $(function() {
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT, function(e, stream) {
+      stopPreview()
+      stopTimekeeping()
       dealButtonStatus()
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT)
@@ -95,24 +116,32 @@ $(function() {
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT, function(e) {
+      startPreview()
+      startTimekeeping()
       dealButtonStatus('start')
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT, function(e) {
+      pauseTimekeeping()
       dealButtonStatus('pause')
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT, function(e) {
+      resumeTimekeeping()
       dealButtonStatus('resume')
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT)
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, blob, chunkLists) {
+      canUpload = secondTimestamp >= allowUploadDuration
+
+      stopPreview()
+      stopTimekeeping()
       dealButtonStatus('stop')
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, { blob: blob, chunkLists: chunkLists })
@@ -121,23 +150,41 @@ $(function() {
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, function(e, seekableBlob, blob, chunkLists) {
       var _filename = filename || uploadData.filename || uploadData.uuid || dayjs().format()
 
-      uploadApi(seekableBlob, _filename)
+      if (canUpload) uploadApi(seekableBlob, _filename)
+
+      startPlayback(seekableBlob)
 
       handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, { seekableBlob: seekableBlob, blob: blob, chunkLists: chunkLists })
 
-      if (consolelog || filename) saveAs(seekableBlob, _filename)
+      if (canUpload && (consolelog || filename)) saveAs(seekableBlob, _filename)
+    })
+
+    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_ERROR_EVENT, function(e, error) {
+      stopPreview()
+      stopTimekeeping()
+      dealButtonStatus()
+
+      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_ERROR_EVENT, error)
     })
 
     WindowQueryString.registerBeforeUnload(function(e) {
-      destroy()
+      // destroy()
     })
 
     WindowQueryString.registerVisibilityChange(function(e, isHidden) {
-      if (!needCheckVisibilityChange || (recordScreenInstance && recordScreenInstance.isRecording)) return
+      if (!needCheckVisibilityChange) return
+
+      if (isHidden) {
+        pausePreview()
+        pausePlayback()
+      } else if (isHidden === false) {
+        resumePreview()
+        resumePlayback()
+      }
 
       if (isHidden !== false) return
 
-      start()
+      if (recordScreenInstance && !recordScreenInstance.isRecording) start()
     })
 
     $startRecord.on('click', function(e) {
@@ -166,6 +213,8 @@ $(function() {
   function start(timeSlice) {
     timeSlice = timeSlice || timeslice
 
+    startTimekeeping()
+
     var result = recordScreenInstance.start(timeSlice)
 
     if (result === true) dealButtonStatus('start')
@@ -177,6 +226,8 @@ $(function() {
   }
 
   function pause() {
+    pauseTimekeeping()
+
     var result = recordScreenInstance.pause()
 
     if (result) dealButtonStatus('pause')
@@ -184,6 +235,8 @@ $(function() {
 
   function resume(timeSlice) {
     timeSlice = timeSlice || timeslice
+
+    resumeTimekeeping()
 
     var result = recordScreenInstance.resume(timeSlice)
 
@@ -196,12 +249,18 @@ $(function() {
   }
 
   function stop() {
+    stopPreview()
+    stopTimekeeping()
+
     var result = recordScreenInstance.stop()
 
     if (result) dealButtonStatus('stop')
   }
 
   function destroy() {
+    stopPreview()
+    stopTimekeeping()
+
     recordScreenInstance.destroy()
 
     dealButtonStatus()
@@ -229,6 +288,96 @@ $(function() {
       $stopRecord.addClass('hidden').attr('disabled', 'disabled')
       $stopShare.addClass('hidden').attr('disabled', 'disabled')
     }
+  }
+
+  function startConfetti() {
+    // body...
+  }
+
+  function startPreview() {
+    // body...
+  }
+
+  function pausePreview() {
+    // body...
+  }
+
+  function resumePreview() {
+    // body...
+  }
+
+  function stopPreview() {
+    // body...
+  }
+
+  function startPlayback() {
+    // body...
+  }
+
+  function pausePlayback() {
+    // body...
+  }
+
+  function resumePlayback() {
+    // body...
+  }
+
+  function startTimekeeping(needResetStartTimestamp) {
+    stopTimekeeping(false)
+
+    var _deltaTimestamp = 0
+
+    var currentTimestamp = Date.now()
+
+    if (needResetStartTimestamp || !startTimestamp) {
+      latestTimestamp = deltaTimestamp
+      startTimestamp = currentTimestamp
+    }
+
+    _deltaTimestamp = currentTimestamp - startTimestamp
+    deltaTimestamp = latestTimestamp + _deltaTimestamp
+
+    var _secondTimestamp = Math.round(deltaTimestamp / 1000)
+
+    if (!secondTimestamp || secondTimestamp !== _secondTimestamp) {
+      secondTimestamp = _secondTimestamp
+
+      _deltaTimestamp = formatDuration(secondTimestamp)
+      _deltaTimestamp = ' (' + _deltaTimestamp + ')'
+
+      $recordDuration.html(_deltaTimestamp)
+    }
+
+    requestAnimationFrameId = requestAnimationFrame(function(elapsedTimestamp) {
+      startTimekeeping()
+    })
+  }
+
+  function pauseTimekeeping() {
+    stopTimekeeping(false)
+
+    if (!startTimestamp) return
+
+    deltaTimestamp = latestTimestamp + Date.now() - startTimestamp
+  }
+
+  function resumeTimekeeping() {
+    startTimekeeping(true)
+  }
+
+  function stopTimekeeping(needStop) {
+    cancelAnimationFrame(requestAnimationFrameId)
+
+    requestAnimationFrameId = 0
+
+    if (needStop === false) return
+
+    startTimestamp = 0
+    deltaTimestamp = 0
+    latestTimestamp = 0
+    // secondTimestamp = 0 // 会影响上传时长检测
+
+    // $recordDuration.html('')
   }
 
   function makeMetaDataSeekable(blob) {
