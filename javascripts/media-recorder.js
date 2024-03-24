@@ -13,6 +13,8 @@ $(function() {
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var DEFAULT_TITLE = 'MediaRecorder 屏幕录制'
+
   var getFilePath = DSW_CONSTANT.getFilePath
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
@@ -37,15 +39,15 @@ $(function() {
   var uploadUrl = queryString.uploadUrl || '/media-recorder-api/upload'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'file'
-  var allowUploadDuration = queryString.allowUploadDuration
+  var allowUploadMinDuration = queryString.allowUploadMinDuration
 
   if (!lodash.isPlainObject(uploadData)) {
     if (uploadData && lodash.isString(uploadData)) uploadData = { uuid: uploadData }
     else uploadData = {}
   }
 
-  if (FALSITY_REGEXP.test(allowUploadDuration)) allowUploadDuration = 0
-  else allowUploadDuration = +allowUploadDuration || 3
+  if (FALSITY_REGEXP.test(allowUploadMinDuration)) allowUploadMinDuration = 0
+  else allowUploadMinDuration = +allowUploadMinDuration || 3
 
   var mimeType = queryString.mimeType || OPUSMediaRecorder.DEFAULT_RECORD_MIME_TYPE
 
@@ -138,7 +140,7 @@ $(function() {
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, blob, chunkLists) {
-      canUpload = secondTimestamp >= allowUploadDuration
+      canUpload = secondTimestamp >= allowUploadMinDuration
 
       stopPreview()
       stopTimekeeping()
@@ -288,6 +290,7 @@ $(function() {
 
   function startConfetti() {
     var confetti = window.confetti
+    var tsParticles = window.tsParticles
 
     var defaultOptions = {
       particleCount: 60,
@@ -304,7 +307,14 @@ $(function() {
       shapes: ['square', 'circle', 'star']
     }
 
-    if (!confetti || defaultOptions) return
+    if (tsParticles && lodash.isFunction(tsParticles.load)) {
+      tsParticles.load({ id: 'app', options: { preset: 'fire' } })
+      // tsParticles.load({ id: 'app', options: { preset: 'seaAnemone' } })
+
+      return
+    }
+
+    if (!lodash.isFunction(confetti) || defaultOptions) return
 
     setInterval(function() {
       var count = lodash.random(3, 9)
@@ -401,6 +411,8 @@ $(function() {
     recordDuration = ' (' + recordDuration + ')'
 
     $recordDuration.html(recordDuration)
+
+    document.title = recordDuration.slice(1) + ' ' + DEFAULT_TITLE
   }
 
   function pauseTimekeeping() {
@@ -426,6 +438,7 @@ $(function() {
     // secondTimestamp = 0 // 会影响上传时长检测
 
     // $recordDuration.html('')
+    // document.title = DEFAULT_TITLE
   }
 
   function makeMetaDataSeekable(blob) {

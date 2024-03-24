@@ -9,6 +9,7 @@
   top: 36%;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 1;
 }
 
 .media-recorder-action-box .button {
