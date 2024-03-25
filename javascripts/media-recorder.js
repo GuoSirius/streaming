@@ -471,7 +471,7 @@ $(function() {
   // 接口定义 start
   // 上传
   function uploadApi(file, filename) {
-    var data = lodash.merge({ filename: filename }, uploadData)
+    var data = lodash.merge({ filename: filename, fileName: filename }, uploadData)
 
     data[fileField] = file
 
