@@ -36,8 +36,8 @@
       <div class="media-recorder-action-box">
         <button type="button" id="startRecord" class="button button-3d button-primary button-pill">开始录制</button>
         <button type="button" id="pauseRecord" class="button button-3d button-royal button-pill hidden" disabled>暂停录制</button>
-        <button type="button" id="resumeRecord" class="button button-3d button-action button-pill hidden" disabled>重启录制</button>
-        <button type="button" id="stopRecord" class="button button-3d button-caution button-pill hidden" disabled>停止录制</button>
+        <button type="button" id="resumeRecord" class="button button-3d button-action button-pill hidden" disabled>继续录制</button>
+        <button type="button" id="stopRecord" class="button button-3d button-caution button-pill hidden" disabled>结束录制<span id="recordDuration" class="media-recorder-duration"></span></button>
         <button type="button" id="stopShare" class="button button-3d button-inverse button-pill hidden" disabled>停止共享</button>
       </div>
     </div>
@@ -59,7 +59,9 @@
     <script src="vendors/ts-ebml/EBML.min.js"></script>
 
     <script src="vendors/particles/confetti.browser.min.js"></script>
-    <script src="vendors/particles/tsparticles.preset.confetti.bundle.min.js"></script>
+    <script src="vendors/particles/tsparticles.engine.min.js"></script>
+    <script src="vendors/particles/preset/tsparticles.preset.fire.bundle.min.js"></script>
+    <!-- <script src="vendors/particles/preset/tsparticles.preset.seaAnemone.bundle.min.js"></script> -->
 
     <script src="javascripts/constant.js"></script>
     <script src="javascripts/request.js"></script>
