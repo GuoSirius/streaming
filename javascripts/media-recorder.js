@@ -36,7 +36,7 @@ $(function() {
   if (lodash.isPlainObject(audio)) mediaOptions.audio = audio
   else if (FALSITY_REGEXP.test(audio)) mediaOptions.audio = false
 
-  var uploadUrl = queryString.uploadUrl || '/media-recorder-api/upload'
+  var uploadUrl = queryString.uploadUrl || '/media-recorder-api/videoUpload'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'file'
   var allowUploadMinDuration = queryString.allowUploadMinDuration
@@ -171,6 +171,8 @@ $(function() {
 
     WindowQueryString.registerBeforeUnload(function(e) {
       // destroy()
+
+      if (!recordScreenInstance || recordScreenInstance.isInactive) return false
     })
 
     WindowQueryString.registerVisibilityChange(function(e, isHidden) {

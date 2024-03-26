@@ -20,7 +20,7 @@ $(function() {
     if (requestInstance) return requestInstance
 
     requestInstance = axios.create({
-      baseURL: BASE_URL,
+      // baseURL: BASE_URL,
       timeout: 0, // 10000
       // withCredentials: false
       paramsSerializer: function(params) {
