@@ -15,210 +15,51 @@
     <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
     <meta name="msapplication-tap-highlight" content="no" />
 
-    <title>ZLMRTCClient 播放器</title>
+    <title>签字、捺印</title>
     <meta name="keywords" content="" />
     <meta name="description" content="" />
 
-    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/font-awesome.min.css" />
-    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/all.min.css" />
-    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v4-shims.min.css" />
-    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v4-font-face.min.css" />
-    <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v5-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/font-awesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-shims.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v5-font-face.min.css" />
 
-    <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
-    <link rel="stylesheet" type="text/css" href="stylesheets/h5stream.css" />
-    <link rel="stylesheet" type="text/css" href="stylesheets/zlm-wvp.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/element-ui/index.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/element-ui.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/device/device.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/device/signature.css" />
   </head>
 
   <body>
-    <div id="app">
-      <div id="h5streamVideoBox" class="h5stream-video h5stream-video-box"></div>
-      <video id="h5streamVideo" playsinline webkit-playsinline class="h5stream-video"></video>
-      <img src="h5splayer/img/media_play_pause_resume.png" alt="暂停" id="h5streamVideoPaused" class="h5stream-video-paused" />
+    <div id="app"></div>
 
-      <!-- 播放控制 start -->
-      <div id="gsH5streamPlayAction" class="gs-h5stream-play-action">
-        <!-- 右侧 start -->
-        <div class="gs-h5stream-action-right">
-          <!-- 倍速 start -->
-          <div class="gs-h5stream-action-speed">
-            <select id="gsH5streamSelectSpeed" class="gs-h5stream-select">
-              <option value="0.25">0.25 X</option>
-              <option value="0.5">0.5 X</option>
-              <option value="1.0" selected>1.0 X</option>
-              <option value="2.0">2.0 X</option>
-              <option value="4.0">4.0 X</option>
-            </select>
-          </div>
-          <!-- 倍速 end -->
+    <script src="../vendors/jquery.min.js"></script>
+    <script src="../vendors/store2/store2.min.js"></script>
+    <script src="../vendors/file-saver/FileSaver.min.js"></script>
+    <script src="../vendors/draggabilly/draggabilly.pkgd.min.js"></script>
 
-          <button id="gsH5streamControlButtonFullscreen" class="gs-h5stream-control-button" title="开启全屏">
-            <i id="gsH5streamControlButtonFullscreenIcon" class="fa fa-arrows-alt"></i>
-          </button>
-        </div>
-        <!-- 右侧 end -->
+    <script src="../owner/vendors.bundle.js"></script>
 
-        <!-- 左侧 start -->
-        <div class="gs-h5stream-action-left">
-          <!-- 播放 控制 start -->
-          <div id="gsH5streamActionPlayPause" class="gs-h5stream-action-play-pause">
-            <i id="gsH5streamActionPlayPauseIcon" class="fa fa-play"></i>
-          </div>
-          <!-- 播放 控制 start -->
+    <script src="../vendors/vue/vue.min.js"></script>
+    <script src="../vendors/vue/vuex.min.js"></script>
+    <script src="../vendors/element-ui/index.js"></script>
 
-          <!-- 进度条 start -->
-          <div class="gs-h5stream-action-progress">
-            <div id="gsH5streamActionTotalDuration" class="gs-h5stream-action-total-duration">00:00:00</div>
+    <script src="../owner/canvas-family.bundle.js"></script>
+    <script src="../owner/storage-factory.bundle.js"></script>
+    <script src="../owner/postmate-iframe.bundle.js"></script>
+    <script src="../owner/broadcast-channel.bundle.js"></script>
+    <script src="../owner/get-available-media.bundle.js"></script>
+    <script src="../owner/window-query-string.bundle.js"></script>
+    <script src="../owner/element-resize-observer.bundle.js"></script>
 
-            <div id="gsH5streamActionElapsedDuration" class="gs-h5stream-action-elapsed-duration">00:00:00</div>
+    <script src="../javascripts/constant.js"></script>
+    <script src="../javascripts/request.js"></script>
+    <script src="../javascripts/postmate-iframe.js"></script>
 
-            <div id="gsH5streamActionProgressBar" class="gs-h5stream-action-progress-bar">
-              <div id="gsH5streamActionPercentBar" class="gs-h5stream-action-percent-bar"></div>
-              <span id="gsH5streamActionProgressDot" class="gs-h5stream-action-progress-dot"></span>
-            </div>
-          </div>
-          <!-- 进度条 end -->
-        </div>
-        <!-- 左侧 end -->
-      </div>
-      <!-- 播放控制 end -->
-
-      <!-- 流媒体控制 start -->
-      <div id="gsH5streamControlAction" class="gs-h5stream-control-action">
-        <button id="gsH5streamControlMuted" class="gs-h5stream-control-button" title="静音">
-          <i id="gsH5streamControlMutedIcon" class="fa fa-volume-xmark"></i>
-        </button>
-
-        <button id="gsH5streamControlSnapshot" class="gs-h5stream-control-button" title="截图">
-          <i class="fa fa-picture-o"></i>
-        </button>
-
-        <button id="gsH5streamControlCamera" class="gs-h5stream-control-button" title="拍照">
-          <i class="fa fa-camera-retro"></i>
-        </button>
-
-        <!-- <button id="gsH5streamControlRecord" class="gs-h5stream-control-button" title="录像">
-          <i id="gsH5streamControlRecordIcon" class="fa fa-video-camera"></i>
-        </button> -->
-
-        <button id="gsH5streamControlPTZ" class="gs-h5stream-control-button" title="云台控制">
-          <img src="h5splayer/images/ptz-icon.svg" alt="云台控制" />
-        </button>
-
-        <button id="gsH5streamControlFullscreen" class="gs-h5stream-control-button" title="开启全屏">
-          <i id="gsH5streamControlFullscreenIcon" class="fa fa-arrows-alt"></i>
-        </button>
-
-        <button id="gsH5streamControlClose" class="gs-h5stream-control-button" title="关闭视频">
-          <i class="fa fa-times-circle-o"></i>
-        </button>
-      </div>
-      <!-- 流媒体控制 end -->
-
-      <!-- 云台控制 start -->
-      <div id="gsH5streamPtzControl" class="gs-h5stream-ptz-control">
-        <div id="gsH5streamPtzControlTitle" class="gs-h5stream-ptz-control-title">
-          <h2 class="gs-h5stream-ptz-control-title-text">云台控制</h2>
-          <i id="gsH5streamPtzControlTitleClose" class="fa-solid fa-xmark gs-h5stream-ptz-control-title-close"></i>
-        </div>
-
-        <div id="gsH5streamPtzControlAction" class="gs-h5stream-ptz-control-action">
-          <div class="gs-h5stream-ptz-control-action-item">
-            <span class="gs-h5stream-ptz-control-action-title">视野:</span>
-            <i data-action="zoomin" class="fa-solid fa-magnifying-glass-plus" title="拉近"></i>
-            <i data-action="zoomout" class="fa-solid fa-magnifying-glass-minus" title="拉远"></i>
-          </div>
-
-          <div class="gs-h5stream-ptz-control-action-item">
-            <span class="gs-h5stream-ptz-control-action-title">光圈:</span>
-            <i data-action="irisin" class="fa-solid fa-circle-plus" title="放大"></i>
-            <i data-action="irisout" class="fa-solid fa-circle-minus" title="缩小"></i>
-          </div>
-
-          <div class="gs-h5stream-ptz-control-action-item">
-            <span class="gs-h5stream-ptz-control-action-title">聚焦:</span>
-            <i data-action="focusin" class="fa-solid fa-arrows-to-circle" title="调近"></i>
-            <i data-action="focusout" class="fa-solid fa-expand" title="调远"></i>
-          </div>
-
-          <div class="gs-h5stream-ptz-control-action-item">
-            <span class="gs-h5stream-ptz-control-action-title">灯光:</span>
-            <i data-action="lighton" class="fa-solid fa-lightbulb" title="打开灯光"></i>
-            <i data-action="lightoff" class="fa-regular fa-lightbulb" title="关闭灯光"></i>
-          </div>
-
-          <div class="gs-h5stream-ptz-control-action-item">
-            <span class="gs-h5stream-ptz-control-action-title">雨刷:</span>
-            <i data-action="wiperon" class="fa-solid fa-car-on" title="打开雨刷"></i>
-            <i data-action="wiperoff" class="fa-solid fa-car" title="关闭雨刷"></i>
-          </div>
-        </div>
-
-        <div class="gs-h5stream-ptz-control-box">
-          <div id="gsH5streamPtzControlDirection" class="gs-h5stream-ptz-control-direction">
-            <img class="gs-h5stream-ptz-control-direction-image" src="h5splayer/images/ptz-control.png" alt="云台控制" />
-
-            <div class="gs-h5stream-ptz-control-direction-top">
-              <span data-action="upleft" class="gs-h5stream-ptz-control-direction-left" title="左上"></span>
-              <span data-action="up" class="gs-h5stream-ptz-control-direction-center" title="上"></span>
-              <span data-action="upright" class="gs-h5stream-ptz-control-direction-right" title="右上"></span>
-            </div>
-
-            <div class="gs-h5stream-ptz-control-direction-middle">
-              <span data-action="left" class="gs-h5stream-ptz-control-direction-left" title="左"></span>
-              <span data-action="stop" class="gs-h5stream-ptz-control-direction-center" title="停止"></span>
-              <span data-action="right" class="gs-h5stream-ptz-control-direction-right" title="右"></span>
-            </div>
-
-            <div class="gs-h5stream-ptz-control-direction-bottom">
-              <span data-action="downleft" class="gs-h5stream-ptz-control-direction-left" title="左下"></span>
-              <span data-action="down" class="gs-h5stream-ptz-control-direction-center" title="下"></span>
-              <span data-action="downright" class="gs-h5stream-ptz-control-direction-right" title="右下"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- 云台控制 end -->
-    </div>
-
-    <script src="vendors/jquery.min.js"></script>
-    <script src="vendors/file-saver/FileSaver.min.js"></script>
-
-    <script src="owner/vendors.bundle.js"></script>
-    <script src="owner/ibp-pts.bundle.js"></script>
-    <script src="owner/canvas-family.bundle.js"></script>
-    <script src="owner/postmate-iframe.bundle.js"></script>
-    <script src="owner/get-available-media.bundle.js"></script>
-    <script src="owner/window-query-string.bundle.js"></script>
-    <script src="owner/element-resize-observer.bundle.js"></script>
-
-    <script src="vendors/draggabilly/draggabilly.pkgd.min.js"></script>
-
-    <script src="owner/face-api.bundle.js"></script>
-
-    <script src="h5splayer/adapter.js"></script>
-    <script src="h5splayer/platform.js"></script>
-    <script src="h5splayer/h5splayer.js"></script>
-    <script src="h5splayer/h5splayerhelper.js"></script>
-
-    <script src="vendors/jessibuca/jessibuca.js"></script>
-    <script src="vendors/zlm-rtc-client/ZLMRTCClient.js"></script>
-
-    <!-- HEVC/H.265 -->
-    <script src="vendors/h265web.js/missile.js"></script>
-    <script src="vendors/h265web.js/h265webjs-v20221106.js"></script>
-
-    <!-- https://github.com/numberwolf/h265web.js/wiki/【说明】创建播放器#0如果用的是dist-multi-thread的多线程版本版本服务器添加header -->
-    <!-- <script src="vendors/h265web.js/multi-thread/missile-multi-thread.js"></script>
-    <script src="vendors/h265web.js/multi-thread/h265webjs-v20221106.js"></script> -->
-
-    <script src="javascripts/constant.js"></script>
-    <script src="javascripts/request.js"></script>
-    <script src="javascripts/postmate-iframe.js"></script>
-
-    <script src="javascripts/ibp-pts.js"></script>
-    <script src="javascripts/face-tracking.js"></script>
-
-    <script src="javascripts/zlm-wvp.js"></script>
+    <script src="../javascripts/device/signature.js"></script>
   </body>
 </html>
