@@ -85,7 +85,7 @@ $(function() {
   initializeMediaRecorder()
 
   function initializeMediaRecorder() {
-    if (platform.name === IE_NAME) return
+    if (platform.name === IE_NAME) return alert('请使用 Chrome 等主流浏览器！！！')
 
     if (!/^\s*https:\/\//i.test(location.href) && !/^\s*https?:\/\/(127\.0\.0\.1|localhost)/i.test(location.href)) {
       location.href = location.href.replace(/^\s*[^:]+/i, 'https')
@@ -150,7 +150,7 @@ $(function() {
     })
 
     recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, function(e, seekableBlob, blob, chunkLists) {
-      var _filename = filename || uploadData.filename || uploadData.uuid || dayjs().format()
+      var _filename = filename || uploadData.filename || uploadData.fileName || uploadData.uuid || dayjs().format()
 
       if (canUpload) uploadApi(seekableBlob, _filename)
 
@@ -263,11 +263,11 @@ $(function() {
 
     recordScreenInstance.destroy()
 
-    dealButtonStatus()
+    dealButtonStatus('destroy')
   }
 
   function dealButtonStatus(action) {
-    action = action || 'stop'
+    action = action || 'destroy'
 
     if (action === 'start' || action === 'resume') {
       $startRecord.addClass('hidden').attr('disabled', 'disabled')
@@ -280,6 +280,12 @@ $(function() {
       $pauseRecord.addClass('hidden').attr('disabled', 'disabled')
       $resumeRecord.removeClass('hidden').removeAttr('disabled')
       $stopRecord.removeClass('hidden').removeAttr('disabled')
+      $stopShare.removeClass('hidden').removeAttr('disabled')
+    } else if (action === 'stop') {
+      $startRecord.removeClass('hidden').removeAttr('disabled')
+      $pauseRecord.addClass('hidden').attr('disabled', 'disabled')
+      $resumeRecord.addClass('hidden').attr('disabled', 'disabled')
+      $stopRecord.addClass('hidden').attr('disabled', 'disabled')
       $stopShare.removeClass('hidden').removeAttr('disabled')
     } else {
       $startRecord.removeClass('hidden').removeAttr('disabled')
@@ -476,6 +482,9 @@ $(function() {
     var data = lodash.merge({ filename: filename, fileName: filename }, uploadData)
 
     data[fileField] = file
+
+    if (data.filename && !/\.[a-z]{3,5}$/i.test(data.filename)) data.filename = data.filename + '.webm'
+    if (data.fileName && !/\.[a-z]{3,5}$/i.test(data.fileName)) data.fileName = data.fileName + '.webm'
 
     return request({
       method: 'POST',
