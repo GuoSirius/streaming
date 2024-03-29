@@ -28,7 +28,7 @@
   </head>
 
   <body>
-    <div id="app">
+    <div v-cloak id="app">
       <el-container class="container">
         <el-aside width="520px" class="aside">
           <el-form
@@ -213,6 +213,13 @@
 
     <script src="vendors/jquery.min.js"></script>
     <script src="vendors/store2/store2.min.js"></script>
+    <script src="vendors/store2/extensions/store.on.js"></script>
+    <script src="vendors/store2/extensions/store.dom.js"></script>
+    <script src="vendors/store2/extensions/store.deep.js"></script>
+    <script src="vendors/store2/extensions/store.array.js"></script>
+    <script src="vendors/store2/extensions/store.cache.js"></script>
+    <script src="vendors/store2/extensions/store.cookie.js"></script>
+    <script src="vendors/store2/extensions/store.overflow.js"></script>
     <script src="vendors/file-saver/FileSaver.min.js"></script>
 
     <script src="owner/vendors.bundle.js"></script>
@@ -232,8 +239,11 @@
     <script src="owner/videojs-flvjs.bundle.js"></script>
 
     <script src="javascripts/constant.js"></script>
+    <script src="javascripts/storage.js"></script>
     <script src="javascripts/request.js"></script>
     <script src="javascripts/postmate-iframe.js"></script>
+
+    <script src="javascripts/element-ui.js"></script>
 
     <script src="javascripts/parameter.js"></script>
   </body>
