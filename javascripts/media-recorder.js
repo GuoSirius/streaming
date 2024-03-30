@@ -1,6 +1,7 @@
 $(function() {
   var stringify = Vendors.Qs.stringify
   var parse = Vendors.Qs.parse
+  var nanoid = Vendors.nanoid
   var lodash = Vendors.lodash
   var dayjs = Vendors.dayjs
 
@@ -483,14 +484,27 @@ $(function() {
 
     data[fileField] = file
 
+    if (!data.filename) data.filename = nanoid() +  + '.webm'
+    if (!data.fileName) data.fileName = nanoid() +  + '.webm'
+
     if (data.filename && !/\.[a-z]{3,5}$/i.test(data.filename)) data.filename = data.filename + '.webm'
     if (data.fileName && !/\.[a-z]{3,5}$/i.test(data.fileName)) data.fileName = data.fileName + '.webm'
+
+    var token = data.token || void 0
+    var bearerToken = token ? 'Bearer ' + token : token
+
+    var appToken = data.appToken || void 0
+    var userToken = data.userToken || void 0
 
     return request({
       method: 'POST',
       url: uploadUrl,
       headers: {
-        contentType: 'file'
+        contentType: 'file',
+        AppToken: appToken,
+        UserToken: userToken,
+        Token: token,
+        Authorization: bearerToken
       },
       data: data
     })
