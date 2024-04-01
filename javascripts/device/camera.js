@@ -23,9 +23,12 @@ $(function() {
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
   var DEVICE_STAGING_DATA_DURATION = 5
 
+  var TAKE_PHOTO_EVENT = 'take-photo'
+  var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
+
   var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
-  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
+  var DEVICE_NAME_FOR_ZLM_WVP = 'perfect.html' // 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
   var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
   var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'dsw-usb' // 基于 DSW 硬件集成服务的 USB 摄像头
 
@@ -73,13 +76,16 @@ $(function() {
   var queryString = WindowQueryString.getQueryString()
 
   var deviceName = queryString.deviceName
-  var camreaIndex = queryString.camreaIndex || 0
   var deviceUsage = queryString.deviceUsage
+
+  var camreaIndex = queryString.camreaIndex || 0
 
   if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
 
   var imageLists = queryString.imageLists
   var maxImageCount = queryString.maxImageCount
+
+  maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
 
   var uploadUrl = queryString.uploadUrl || '/device-camera-api/uploadBase64'
   var uploadData = queryString.uploadData
@@ -95,22 +101,31 @@ $(function() {
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
   var local = store.namespace(NAMESPACE)
 
+  var handshake = null
   var appInstance = null
 
   initialize()
 
   function initialize() {
     updateDeviceName()
+
+    saveDeviceInformation()
+
     restoreStagingData()
+    restoreDeviceInformation()
 
     initializeDevice()
 
     initializeApplication()
+
+    restoreStagingData()
+    restoreDeviceInformation()
   }
 
   // 初始化 应用
@@ -118,24 +133,78 @@ $(function() {
     appInstance = new Vue({
       el: '#app',
       data: function() {
+        var stagingData = getStagingData()
+        var deviceInformation = getDeviceInformation()
+
         return {
           deviceName: updateDeviceName(),
+
           deviceCameraLists: [],
+          deviceCameraIndex: deviceInformation.camreaIndex,
+
+          iframeKey: nanoid(),
+          photoLists: stagingData.imageLists,
 
           needPreview: needPreview,
           needOperationButton: needOperationButton
         }
       },
       computed: {
+        isImageMode: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_IMAGE_LISTS.includes(deviceName)
+        },
+        isIframeMode: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_IFRAME_LISTS.includes(deviceName)
+        },
+        iframeSrc: function() {
+          var deviceName = this.deviceName
+          var isIframeMode = this.isIframeMode
+
+          if (!isIframeMode) return ''
+
+          var deviceInformation = getDeviceInformation()
+
+          return WindowQueryString.getLinkUrl(getFilePath() + '../' + deviceName, deviceInformation)
+        },
         deviceCameraCount: function() {
           var deviceCameraLists = this.deviceCameraLists
 
           return deviceCameraLists.length || 0
+        },
+        photoCount: function() {
+          var photoLists = this.photoLists
+
+          return photoLists?.length || 0
+        },
+        canTakePhoto: function() {
+          var photoCount = this.photoCount
+
+          return !maxImageCount || maxImageCount > photoCount
         }
       },
       watch: {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
+        },
+        iframeSrc: {
+          immediate: true,
+          handler: function(val, oldVal) {
+            if (!val) {
+              handshake = null
+
+              return
+            }
+
+            this.iframeKey = nanoid()
+
+            this.$nextTick(function() {
+              handshake = initializePostmate('#streamPlayerIframe', val, !handshake)
+            })
+          }
         }
       },
       created: function() {
@@ -153,7 +222,7 @@ $(function() {
       }
     })
 
-    window.appInstance = appInstance
+    if (isDebugging) window.appInstance = appInstance
   }
 
   // 更新 设备名称
@@ -218,11 +287,22 @@ $(function() {
   // 刷新
   function refresh() {
     stagingCurrentData()
+    saveDeviceInformation()
 
     WindowQueryString.openWindowWithSpecifiedData(location.href, {
       deviceName: deviceName,
       _cache: Date.now()
     }, false)
+  }
+
+  // 拍照
+  function takePhoto() {
+    // body...
+  }
+
+  // 获取 图片列表
+  function getImageLists() {
+    // body...
   }
 
   // 暂存 当前数据
@@ -232,16 +312,48 @@ $(function() {
     local.set(DEVICE_STAGING_DATA_KEY, currentData, DEVICE_STAGING_DATA_DURATION)
   }
 
-  // 恢复 暂存数据
-  function restoreStagingData() {
+  // 获取 暂存数据
+  function getStagingData() {
     var stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
     console.log('stagingData', stagingData)
+
+    return stagingData
+  }
+
+  // 恢复 暂存数据
+  function restoreStagingData() {
+    var stagingData = getStagingData()
+
+    return stagingData
   }
 
   // 删除 暂存数据
   function deleteStagingData() {
     local.remove(DEVICE_STAGING_DATA_KEY)
+  }
+
+  // 保存 设备信息
+  function saveDeviceInformation() {
+    var deviceInformation = {}
+
+    local.set(deviceName, deviceInformation)
+  }
+
+  // 获取 设备信息
+  function getDeviceInformation() {
+    var deviceInformation = local.get(deviceName, {}) || {}
+
+    console.log('deviceInformation', deviceInformation)
+
+    return deviceInformation
+  }
+
+  // 恢复 设备信息
+  function restoreDeviceInformation() {
+    var deviceInformation = getDeviceInformation()
+
+    return deviceInformation
   }
 
   // 初始化 设备
@@ -284,8 +396,8 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
-  // DSW_HANDSHAKE_MODEL.refresh = refresh
-  // DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
-  // DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
+  DSW_HANDSHAKE_MODEL.refresh = refresh
+  DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
+  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
   // postmate-iframe end
 })

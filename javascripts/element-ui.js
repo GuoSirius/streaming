@@ -8,11 +8,11 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
-  var debug = queryString.debug != null && !FALSITY_REGEXP.test(queryString.debug)
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
-  Vue.config.silent = !debug
-  Vue.config.devtools = debug
-  Vue.config.performance = debug
+  Vue.config.silent = !isDebugging
+  Vue.config.devtools = isDebugging
+  Vue.config.performance = isDebugging
   Vue.config.productionTip = false
 
   Vue.prototype.$ELEMENT = { size: 'small', zIndex: 20240329 }

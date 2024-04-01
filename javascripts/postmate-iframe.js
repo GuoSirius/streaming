@@ -95,7 +95,7 @@ $(function() {
     var _handshakeModel = new PostmateIframe.Model({
       hello: 'world',
       executeMethod: function(data) {
-        if (!lodash.isObject(data)) data = { methodName: data }
+        if (!lodash.isPlainObject(data)) data = { methodName: data }
 
         var moduleName = lodash.get(data, 'moduleName')
         var methodName = lodash.get(data, 'methodName')
@@ -105,6 +105,8 @@ $(function() {
 
         var module = lodash.get(DSW_HANDSHAKE_MODEL, moduleName, DSW_HANDSHAKE_MODEL)
         var method = lodash.get(module, methodName)
+
+        if (method === noop || method === void 0) return handshakeCallGet(data)
 
         if (!lodash.isFunction(method)) return method
 
@@ -136,6 +138,20 @@ $(function() {
     return true
   }
 
+  function handshakeCallGet(methodName, params) {
+    if (!handshake || !lodash.isFunction(handshake.then)) return Promise.resolve()
+
+    if (!lodash.isPlainObject(methodName)) methodName = { methodName: methodName }
+
+    params = lodash.merge({}, methodName, { params: params })
+
+    return handshake.then(function(child) {
+      if (!child || !lodash.isFunction(child.get)) return
+
+      return child.get(ENTRY, params)
+    })
+  }
+
   function handshakeModelEmit(eventName, data) {
     if (!handshakeModel || !lodash.isFunction(handshakeModel.then)) return false
 
@@ -149,6 +165,7 @@ $(function() {
   }
 
   window.handshakeOn = handshakeOn
+  window.handshakeCallGet = handshakeCallGet
   window.handshakeModelEmit = handshakeModelEmit
 
   window.initializePostmate = initializePostmate
