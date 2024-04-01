@@ -21,14 +21,14 @@ $(function() {
   var DEVICE_NAME_KEY = 'device-name'
   var DEVICE_INFORMATION_KEY = 'device-information'
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
-  var DEVICE_STAGING_DATA_DURATION = 5
+  var DEVICE_STAGING_DATA_DURATION = 60 * 5
 
   var TAKE_PHOTO_EVENT = 'take-photo'
   var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
 
   var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
-  var DEVICE_NAME_FOR_ZLM_WVP = 'perfect.html' // 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
+  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
   var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
   var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'dsw-usb' // 基于 DSW 硬件集成服务的 USB 摄像头
 
@@ -110,22 +110,31 @@ $(function() {
   var handshake = null
   var appInstance = null
 
+  var hasDirtyData = false
+  var allowRefreshReload = true
+
   initialize()
 
   function initialize() {
     updateDeviceName()
-
-    saveDeviceInformation()
+    updateDeviceInformation()
 
     restoreStagingData()
     restoreDeviceInformation()
 
     initializeDevice()
-
     initializeApplication()
 
     restoreStagingData()
     restoreDeviceInformation()
+
+    WindowQueryString.registerBeforeUnload(function(e) {
+      if (!hasDirtyData && allowRefreshReload) return false
+
+      if (hasDirtyData) stagingCurrentData()
+
+      saveDeviceInformation()
+    })
   }
 
   // 初始化 应用
@@ -139,8 +148,8 @@ $(function() {
         return {
           deviceName: updateDeviceName(),
 
-          deviceCameraLists: [],
-          deviceCameraIndex: deviceInformation.camreaIndex,
+          cameraLists: [],
+          cameraIndex: deviceInformation.camreaIndex,
 
           iframeKey: nanoid(),
           photoLists: stagingData.imageLists,
@@ -170,15 +179,15 @@ $(function() {
 
           return WindowQueryString.getLinkUrl(getFilePath() + '../' + deviceName, deviceInformation)
         },
-        deviceCameraCount: function() {
-          var deviceCameraLists = this.deviceCameraLists
+        cameraCount: function() {
+          var cameraLists = this.cameraLists
 
-          return deviceCameraLists.length || 0
+          return cameraLists.length || 0
         },
         photoCount: function() {
           var photoLists = this.photoLists
 
-          return photoLists?.length || 0
+          return photoLists.length || 0
         },
         canTakePhoto: function() {
           var photoCount = this.photoCount
@@ -189,6 +198,16 @@ $(function() {
       watch: {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
+        },
+        cameraIndex: function(val, oldVal) {
+          updateDeviceInformation({ camreaIndex: val })
+        },
+        photoLists: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            stagingCurrentData(val)
+          }
         },
         iframeSrc: {
           immediate: true,
@@ -297,26 +316,62 @@ $(function() {
 
   // 拍照
   function takePhoto() {
-    // body...
+    handshakeModelEmit(TAKE_PHOTO_EVENT)
   }
 
   // 获取 图片列表
   function getImageLists() {
-    // body...
+    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT)
   }
 
   // 暂存 当前数据
-  function stagingCurrentData() {
-    var currentData = {}
+  function stagingCurrentData(currentData) {
+    var stagingData = getStagingData()
 
-    local.set(DEVICE_STAGING_DATA_KEY, currentData, DEVICE_STAGING_DATA_DURATION)
+    hasDirtyData = true
+
+    if (lodash.isArray(currentData)) stagingData.imageLists = currentData
+    else if (!lodash.isPlainObject(currentData)) currentData = {}
+
+    var _imageLists = currentData.imageLists
+
+    if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
+
+    _imageLists = stagingData.imageLists
+
+    _imageLists = lodash.castArray(_imageLists).filter(function(item) {
+      return lodash.isPlainObject(item) && (item.path || item.base64Image)
+    })
+
+    stagingData.imageLists = _imageLists
+
+    local.set(DEVICE_STAGING_DATA_KEY, stagingData, DEVICE_STAGING_DATA_DURATION)
   }
 
   // 获取 暂存数据
-  function getStagingData() {
-    var stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+  function getStagingData(needIncludeInput) {
+    var _imageLists = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
-    console.log('stagingData', stagingData)
+    var stagingData = {}
+
+    if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
+    else if (lodash.isPlainObject(_imageLists)) stagingData = _imageLists
+
+    _imageLists = stagingData.imageLists
+
+    _imageLists = lodash.castArray(_imageLists).filter(function(item) {
+      return lodash.isPlainObject(item) && (item.path || item.base64Image)
+    })
+
+    imageLists = lodash.castArray(imageLists).filter(function(item) {
+      return lodash.isPlainObject(item) && (item.path || item.base64Image)
+    })
+
+    if (needIncludeInput !== false) {
+      if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
+    }
+
+    stagingData.imageLists = _imageLists
 
     return stagingData
   }
@@ -325,26 +380,58 @@ $(function() {
   function restoreStagingData() {
     var stagingData = getStagingData()
 
+    if (!appInstance) return stagingData
+
+    appInstance.photoLists = stagingData.imageLists
+
     return stagingData
   }
 
   // 删除 暂存数据
   function deleteStagingData() {
+    hasDirtyData = false
+
     local.remove(DEVICE_STAGING_DATA_KEY)
   }
 
   // 保存 设备信息
-  function saveDeviceInformation() {
-    var deviceInformation = {}
+  function saveDeviceInformation(deviceInformation) {
+    deviceInformation = {}
+
+    deviceInformation = lodash.merge({}, queryString)
 
     local.set(deviceName, deviceInformation)
   }
 
+  // 更新 设备信息
+  function updateDeviceInformation(deviceInformation) {
+    deviceInformation = {}
+
+    return saveDeviceInformation(deviceInformation)
+  }
+
   // 获取 设备信息
-  function getDeviceInformation() {
+  function getDeviceInformation(needIncludeInput) {
     var deviceInformation = local.get(deviceName, {}) || {}
 
-    console.log('deviceInformation', deviceInformation)
+    if (!lodash.isPlainObject(deviceInformation)) deviceInformation = {}
+
+    if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
+
+    var _queryString = {}
+
+    if (needIncludeInput === true) _queryString = queryString
+
+    deviceInformation = lodash.merge({ camreaIndex: camreaIndex }, deviceInformation, _queryString, {
+      deviceName: deviceName
+    })
+
+    var _camreaIndex = deviceInformation.camreaIndex
+
+    if (INTEGER_REGEXP.test(_camreaIndex)) _camreaIndex = +_camreaIndex
+    else if (!_camreaIndex) _camreaIndex = 0
+
+    deviceInformation.camreaIndex = _camreaIndex
 
     return deviceInformation
   }
@@ -352,6 +439,10 @@ $(function() {
   // 恢复 设备信息
   function restoreDeviceInformation() {
     var deviceInformation = getDeviceInformation()
+
+    if (!appInstance) return deviceInformation
+
+    appInstance.camreaIndex = deviceInformation.camreaIndex
 
     return deviceInformation
   }

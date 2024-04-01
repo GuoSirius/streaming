@@ -42,13 +42,14 @@
         <el-container>
           <el-main class="device-main">
             <div class="device-content">
-              <img v-if="isImageMode" />
+              <img v-if="isImageMode" alt="实时预览图" />
               <iframe
                 v-else-if="isIframeMode"
                 ref="streamPlayerIframe"
                 id="streamPlayerIframe"
                 :key="iframeKey"
                 :src="iframeSrc"
+                class="postmate-iframe"
                 width="100%"
                 height="100%"
                 frameborder="no"
