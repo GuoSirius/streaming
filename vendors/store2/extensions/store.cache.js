@@ -50,7 +50,7 @@
             }
             _set(area, key, string);
         } catch (e) {
-            if (e.name === 'QUOTA_EXCEEDED_ERR' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+            if (e.code === 22 || e.code === 1014 || e.name === 'QuotaExceededError' || e.name === 'QUOTA_EXCEEDED_ERR' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
                 var changed = false;
                 for (var i=0,m=area.length; i<m; i++) {
                     if (_.cache(area, key) === undefined) {

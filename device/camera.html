@@ -42,7 +42,7 @@
         <el-container>
           <el-main class="device-main">
             <div class="device-content">
-              <img v-if="isImageMode" alt="实时预览图" />
+              <img v-if="isImageMode && !!realtimePreviewImage" :src="realtimePreviewImage" alt="实时预览图" class="device-realtime-preview-image" />
               <iframe
                 v-else-if="isIframeMode"
                 ref="streamPlayerIframe"
@@ -58,12 +58,22 @@
                 mozallowfullscreen
                 webkitallowfullscreen
               ></iframe>
-              <el-empty v-else description="空空如也~~~" class="empty"></el-empty>
+              <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
             </div>
           </el-main>
 
           <el-aside v-if="needPreview" width="300px" class="device-aside">
-            <div class="device-preview-box"></div>
+            <div class="device-preview-box">
+              <ul class="device-preview-lists">
+                <li v-for="(item, index) in photoLists" class="device-preview-item">
+                  <div class="device-preview-content">
+                    <img :src="item.path || item.base64Image" alt="" class="device-preview-image" />
+
+                    <i class="device-preview-delete fa fa-close" @click.stop="deleteImageHandler(item, index)"></i>
+                  </div>
+                </li>
+              </ul>
+            </div>
           </el-aside>
         </el-container>
 

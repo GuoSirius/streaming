@@ -21,7 +21,7 @@ $(function() {
   var DEVICE_NAME_KEY = 'device-name'
   var DEVICE_INFORMATION_KEY = 'device-information'
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
-  var DEVICE_STAGING_DATA_DURATION = 60 * 5
+  var DEVICE_STAGING_DATA_DURATION = 60
 
   var TAKE_PHOTO_EVENT = 'take-photo'
   var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
@@ -85,6 +85,7 @@ $(function() {
   var imageLists = queryString.imageLists
   var maxImageCount = queryString.maxImageCount
 
+  imageLists = fixImageLists(imageLists)
   maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
 
   var uploadUrl = queryString.uploadUrl || '/device-camera-api/uploadBase64'
@@ -111,30 +112,19 @@ $(function() {
   var appInstance = null
 
   var hasDirtyData = false
-  var allowRefreshReload = true
 
   initialize()
 
   function initialize() {
     updateDeviceName()
-    updateDeviceInformation()
-
-    restoreStagingData()
-    restoreDeviceInformation()
+    saveDeviceInformation()
 
     initializeDevice()
     initializeApplication()
 
-    restoreStagingData()
-    restoreDeviceInformation()
-
     WindowQueryString.registerBeforeUnload(function(e) {
-      if (!hasDirtyData && allowRefreshReload) return false
-
       if (hasDirtyData) stagingCurrentData()
-
-      saveDeviceInformation()
-    })
+    }, false)
   }
 
   // 初始化 应用
@@ -153,6 +143,8 @@ $(function() {
 
           iframeKey: nanoid(),
           photoLists: stagingData.imageLists,
+
+          realtimePreviewImage: '',
 
           needPreview: needPreview,
           needOperationButton: needOperationButton
@@ -206,6 +198,8 @@ $(function() {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
+            if (!oldVal) return
+
             stagingCurrentData(val)
           }
         },
@@ -231,12 +225,27 @@ $(function() {
       },
       methods: {
         commandHandler: function() {},
-        takePhotoHandler: function() {},
+        takePhotoHandler: function() {
+          var self = this
+
+          var photoLists = this.photoLists
+
+          takePhoto().then(function(result) {
+            photoLists.push(result)
+          })
+        },
         confirmHandler: function() {
           deleteStagingData()
         },
         refreshHandler: function() {
           refresh()
+        },
+        deleteImageHandler: function(item, index) {
+          var photoLists = this.photoLists
+
+          photoLists.splice(index, 1)
+
+          stagingCurrentData(photoLists)
         }
       }
     })
@@ -306,22 +315,73 @@ $(function() {
   // 刷新
   function refresh() {
     stagingCurrentData()
-    saveDeviceInformation()
 
-    WindowQueryString.openWindowWithSpecifiedData(location.href, {
+    var deviceInformation = getDeviceInformation()
+
+    deviceInformation = lodash.merge({}, deviceInformation, {
       deviceName: deviceName,
       _cache: Date.now()
-    }, false)
+    })
+
+    var href = location.href
+    // href = location.origin + location.pathname
+
+    WindowQueryString.openWindowWithSpecifiedData(href, deviceInformation, false)
   }
 
   // 拍照
   function takePhoto() {
-    handshakeModelEmit(TAKE_PHOTO_EVENT)
+    if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
+      return handshakeCallGet('snapshot').then(function(result) {
+        handshakeModelEmit(TAKE_PHOTO_EVENT, result)
+
+        return result
+      })
+    }
+
+    return new Promise(function(resolve, reject) {})
   }
 
   // 获取 图片列表
   function getImageLists() {
     handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT)
+  }
+
+  // 设置 图片列表
+  function setImageLists(imageLists) {
+    imageLists = fixImageLists(imageLists)
+
+    stagingCurrentData(imageLists)
+
+    if (!appInstance) return
+
+    appInstance.photoLists = imageLists
+  }
+
+  function isValidImageItem(imageItem) {
+    return lodash.isPlainObject(imageItem) && !!(imageItem.path || imageItem.base64Image)
+  }
+
+  function fixImageItem(imageItem, needNull) {
+    if (isValidImageItem(imageItem)) return imageItem
+
+    if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) return { path: imageItem }
+
+    if (CustomValidator.BASE64_URL_REGEXP.test(imageItem)) return { base64Image: imageItem }
+
+    return needNull !== false ? null : imageItem
+  }
+
+  function fixImageLists(imageLists) {
+    imageLists = lodash.castArray(imageLists)
+      .map(function(item) {
+        return fixImageItem(item)
+      })
+      .filter(function(item) {
+        return isValidImageItem(item)
+      })
+
+    return imageLists
   }
 
   // 暂存 当前数据
@@ -330,18 +390,19 @@ $(function() {
 
     hasDirtyData = true
 
-    if (lodash.isArray(currentData)) stagingData.imageLists = currentData
+    if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
     else if (!lodash.isPlainObject(currentData)) currentData = {}
 
     var _imageLists = currentData.imageLists
 
+    if (appInstance) {
+      if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
+    }
+
     if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
 
     _imageLists = stagingData.imageLists
-
-    _imageLists = lodash.castArray(_imageLists).filter(function(item) {
-      return lodash.isPlainObject(item) && (item.path || item.base64Image)
-    })
+    _imageLists = fixImageLists(_imageLists)
 
     stagingData.imageLists = _imageLists
 
@@ -350,24 +411,18 @@ $(function() {
 
   // 获取 暂存数据
   function getStagingData(needIncludeInput) {
-    var _imageLists = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+    var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
 
-    var stagingData = {}
+    var stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
-    if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
-    else if (lodash.isPlainObject(_imageLists)) stagingData = _imageLists
+    if (lodash.isArray(stagingData)) stagingData = { imageLists: stagingData }
+    else if (!lodash.isPlainObject(stagingData)) stagingData = {}
 
-    _imageLists = stagingData.imageLists
+    var _imageLists = stagingData.imageLists
 
-    _imageLists = lodash.castArray(_imageLists).filter(function(item) {
-      return lodash.isPlainObject(item) && (item.path || item.base64Image)
-    })
+    _imageLists = fixImageLists(_imageLists)
 
-    imageLists = lodash.castArray(imageLists).filter(function(item) {
-      return lodash.isPlainObject(item) && (item.path || item.base64Image)
-    })
-
-    if (needIncludeInput !== false) {
+    if (!hasStagingData && needIncludeInput !== false) {
       if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
     }
 
@@ -379,6 +434,8 @@ $(function() {
   // 恢复 暂存数据
   function restoreStagingData() {
     var stagingData = getStagingData()
+
+    hasDirtyData = false
 
     if (!appInstance) return stagingData
 
@@ -490,5 +547,6 @@ $(function() {
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
   DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
+  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
   // postmate-iframe end
 })

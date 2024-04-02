@@ -1,8 +1,9 @@
 #app {
   background-color: #f0f0f0;
+  user-select: none;
 }
 
-.device-conteiner {
+.device-container {
   position: relative;
 }
 
@@ -17,6 +18,16 @@
   position: relative;
   background-color: #fff;
   overflow: hidden;
+}
+
+.device-content .device-realtime-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .device-content .el-empty {
@@ -40,6 +51,7 @@
 .device-aside {
   padding: 0 0 0 18px;
   position: relative;
+  overflow: hidden;
 }
 
 .device-aside .device-preview-box {
@@ -47,4 +59,56 @@
   height: 100%;
   position: relative;
   background-color: #fff;
+  overflow: auto;
+}
+
+.device-aside .device-preview-box .device-preview-lists {
+  width: 100%;
+}
+
+.device-aside .device-preview-box .device-preview-item {
+  width: 100%;
+  height: 159px;
+  margin-bottom: 6px;
+  list-style: none;
+  background-color: #dfdfdf;
+}
+
+.device-aside .device-preview-box .device-preview-item:hover .device-preview-delete {
+  transform: translateY(0);
+}
+
+.device-aside .device-preview-box .device-preview-item:last-child {
+  margin-bottom: 0;
+}
+
+.device-aside .device-preview-box .device-preview-content {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.device-aside .device-preview-box .device-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.device-aside .device-preview-box .device-preview-delete {
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  transform: translateY(calc(-100% - 3px));
+  transition: all 0.3s linear 0s;
+  text-align: center;
+  border: 1px solid #000;
+  border-radius: 50%;
+  cursor: pointer;
 }
