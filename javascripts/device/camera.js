@@ -344,7 +344,9 @@ $(function() {
 
   // 获取 图片列表
   function getImageLists() {
-    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT)
+    var imageLists = []
+
+    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT, imageLists)
   }
 
   // 设置 图片列表
