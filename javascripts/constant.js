@@ -3,6 +3,7 @@ $(function() {
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
+    NAMESPACE: 'device-streaming',
     ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
     SRS_VHOST_PLACEHOLDER: '...vhost...',

@@ -1,19 +1,74 @@
 $(function() {
   var stringify = Vendors.Qs.stringify
   var parse = Vendors.Qs.parse
+  var nanoid = Vendors.nanoid
   var lodash = Vendors.lodash
   var dayjs = Vendors.dayjs
 
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
+  var NAMESPACE = DSW_CONSTANT.NAMESPACE
   var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var NUMBER_REGEXP = DSW_CONSTANT.NUMBER_REGEXP
+  var INTEGER_REGEXP = DSW_CONSTANT.INTEGER_REGEXP
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
-  var DEFAULT_TITLE = 'MediaRecorder 屏幕录制'
+  // 私有常量定义 start
+  var DEVICE_NAMESPACE = 'camera'
+  var DEVICE_NAME_KEY = 'device-name'
+  var DEVICE_INFORMATION_KEY = 'device-information'
+  var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
+  var DEVICE_STAGING_DATA_DURATION = 60
+
+  var TAKE_PHOTO_EVENT = 'take-photo'
+  var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
+
+  var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
+  var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
+  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
+  var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
+  var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'dsw-usb' // 基于 DSW 硬件集成服务的 USB 摄像头
+
+  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
+
+  var DEVICE_OPTIONS = [
+    { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
+    { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
+    { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
+    { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
+    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_HARDWARE_INTEGRATION }
+  ]
+
+  var DEVICE_NAME_MAP = {
+    'zlmwvp.html': DEVICE_NAME_FOR_ZLM_WVP,
+    'zlm-wvp': DEVICE_NAME_FOR_ZLM_WVP,
+    zlmwvp: DEVICE_NAME_FOR_ZLM_WVP,
+    h5stream: DEVICE_NAME_FOR_H5STREAM,
+  }
+
+  var DEVICE_NAME_LISTS = [
+    DEVICE_NAME_FOR_KODA,
+    DEVICE_NAME_FOR_ELOAM,
+    DEVICE_NAME_FOR_ZLM_WVP,
+    DEVICE_NAME_FOR_H5STREAM,
+    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+  ]
+
+  var DEVICE_IMAGE_LISTS = [
+    DEVICE_NAME_FOR_KODA,
+    DEVICE_NAME_FOR_ELOAM,
+    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+  ]
+
+  var DEVICE_IFRAME_LISTS = [
+    DEVICE_NAME_FOR_ZLM_WVP,
+    DEVICE_NAME_FOR_H5STREAM
+  ]
+  // 私有常量定义 end
 
   var getFilePath = DSW_CONSTANT.getFilePath
   var formatDuration = DSW_CONSTANT.formatDuration
@@ -21,467 +76,486 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
-  var filename = queryString.filename
-  var timeslice = queryString.timeslice || void 0
+  var deviceName = queryString.deviceName
+  var deviceUsage = queryString.deviceUsage
 
-  var video = queryString.video
-  var audio = queryString.audio
-  var noDesktop = queryString.noDesktop != null && !FALSITY_REGEXP.test(queryString.noDesktop)
+  var camreaIndex = queryString.camreaIndex || 0
 
-  var mediaOptions = { video: true, audio: true, noDesktop: noDesktop }
+  if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
 
-  if (lodash.isPlainObject(video)) mediaOptions.video = video
-  else if (FALSITY_REGEXP.test(video)) mediaOptions.video = false
+  var imageLists = queryString.imageLists
+  var maxImageCount = queryString.maxImageCount
 
-  if (lodash.isPlainObject(audio)) mediaOptions.audio = audio
-  else if (FALSITY_REGEXP.test(audio)) mediaOptions.audio = false
+  imageLists = fixImageLists(imageLists)
+  maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
 
-  var uploadUrl = queryString.uploadUrl || '/media-recorder-api/videoUpload'
+  var uploadUrl = queryString.uploadUrl || '/device-camera-api/uploadBase64'
   var uploadData = queryString.uploadData
-  var fileField = queryString.fileField || 'file'
-  var allowUploadMinDuration = queryString.allowUploadMinDuration
+  var fileField = queryString.fileField || 'base64'
 
   if (!lodash.isPlainObject(uploadData)) {
-    if (uploadData && lodash.isString(uploadData)) uploadData = { uuid: uploadData }
+    if (uploadData && lodash.isString(uploadData)) uploadData = { token: uploadData }
     else uploadData = {}
   }
 
-  if (FALSITY_REGEXP.test(allowUploadMinDuration)) allowUploadMinDuration = 0
-  else allowUploadMinDuration = +allowUploadMinDuration || 3
-
-  var mimeType = queryString.mimeType || OPUSMediaRecorder.DEFAULT_RECORD_MIME_TYPE
-
-  var recorderOptions = {}
-
-  if (window.MediaRecorder && lodash.isFunction(window.MediaRecorder.isTypeSupported)) {
-    if (window.MediaRecorder.isTypeSupported(mimeType)) recorderOptions.mimeType = mimeType
-  }
+  var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
+  var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
+  var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
-  var recordScreenInstance = null
+  var local = store.namespace(DEVICE_NAMESPACE)
+  var db = localforage.createInstance({
+    name: NAMESPACE,
+    storeName: DEVICE_NAMESPACE
+  })
 
-  var canUpload = true
+  var handshake = null
+  var appInstance = null
 
-  var startTimestamp = 0
-  var deltaTimestamp = 0
-  var latestTimestamp = 0
-  var secondTimestamp = 0
-  var requestAnimationFrameId = 0
+  var hasDirtyData = false
 
-  var $document = $(document)
-  var $app = $('#app')
+  initialize()
 
-  var $startRecord = $('#startRecord')
-  var $pauseRecord = $('#pauseRecord')
-  var $resumeRecord = $('#resumeRecord')
-  var $stopRecord = $('#stopRecord')
-  var $stopShare = $('#stopShare')
+  function initialize() {
+    updateDeviceName()
+    saveDeviceInformation()
 
-  var $recordDuration = $('#recordDuration')
+    initializeDevice()
+    initializeApplication()
 
-  initializeMediaRecorder()
-
-  function initializeMediaRecorder() {
-    if (platform.name === IE_NAME) return
-
-    if (!/^\s*https:\/\//i.test(location.href) && !/^\s*https?:\/\/(127\.0\.0\.1|localhost)/i.test(location.href)) {
-      location.href = location.href.replace(/^\s*[^:]+/i, 'https')
-    }
-
-    startConfetti()
-    dealButtonStatus()
-
-    OPUSMediaRecorder.listenMediaRecorderPing()
-
-    recordScreenInstance = OPUSMediaRecorder.getRecordScreenInstance(mediaOptions, recorderOptions)
-    window.recordScreenInstance = recordScreenInstance
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_MEDIA_ACTIVE_EVENT, function(e, stream) {
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_MEDIA_ACTIVE_EVENT)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT, function(e, stream) {
-      stopPreview()
-      stopTimekeeping()
-      dealButtonStatus()
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_MEDIA_INACTIVE_EVENT)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_DATA_AVAILABLE_EVENT, function(e, data) {
-      if (consolelog) console.log('ondataavailable', e, data)
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_DATA_AVAILABLE_EVENT, data)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT, function(e) {
-      startPreview()
-      startTimekeeping()
-      dealButtonStatus('start')
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_START_EVENT)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT, function(e) {
-      pauseTimekeeping()
-      dealButtonStatus('pause')
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_PAUSE_EVENT)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT, function(e) {
-      resumeTimekeeping()
-      dealButtonStatus('resume')
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_RESUME_EVENT)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, function(e, blob, chunkLists) {
-      canUpload = secondTimestamp >= allowUploadMinDuration
-
-      stopPreview()
-      stopTimekeeping()
-      dealButtonStatus('stop')
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_STOP_EVENT, { blob: blob, chunkLists: chunkLists })
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, function(e, seekableBlob, blob, chunkLists) {
-      var _filename = filename || uploadData.filename || uploadData.uuid || dayjs().format()
-
-      if (canUpload) uploadApi(seekableBlob, _filename)
-
-      startPlayback(seekableBlob)
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_SEEKABLE_BLOB_DATA_EVENT, { seekableBlob: seekableBlob, blob: blob, chunkLists: chunkLists })
-
-      if (canUpload && (consolelog || filename)) saveAs(seekableBlob, _filename)
-    })
-
-    recordScreenInstance.on(OPUSMediaRecorder.RECORD_SCREEN_ERROR_EVENT, function(e, error) {
-      stopPreview()
-      stopTimekeeping()
-      dealButtonStatus()
-
-      handshakeModelEmit(OPUSMediaRecorder.RECORD_SCREEN_ERROR_EVENT, error)
-    })
+    restoreStagingData()
 
     WindowQueryString.registerBeforeUnload(function(e) {
-      // destroy()
-
-      if (!recordScreenInstance || recordScreenInstance.isInactive) return false
-    })
-
-    WindowQueryString.registerVisibilityChange(function(e, isHidden) {
-      if (!needCheckVisibilityChange) return
-
-      if (isHidden) {
-        pausePreview()
-        pausePlayback()
-      } else if (isHidden === false) {
-        resumePreview()
-        resumePlayback()
-      }
-
-      if (isHidden !== false) return
-
-      if (recordScreenInstance && !recordScreenInstance.isRecording) start()
-    })
-
-    $startRecord.on('click', function(e) {
-      start()
-    })
-
-    $pauseRecord.on('click', function(e) {
-      pause()
-    })
-
-    $resumeRecord.on('click', function(e) {
-      resume()
-    })
-
-    $stopRecord.on('click', function(e) {
-      stop()
-    })
-
-    $stopShare.on('click', function(e) {
-      destroy()
-    })
-
-    recordScreenInstance.startRecord(timeslice)
+      if (hasDirtyData) stagingCurrentData()
+    }, false)
   }
 
-  function start(timeSlice) {
-    timeSlice = timeSlice || timeslice
+  // 初始化 应用
+  function initializeApplication() {
+    appInstance = new Vue({
+      el: '#app',
+      data: function() {
+        var stagingData = getStagingData()
+        var deviceInformation = getDeviceInformation()
 
-    updateRecordDuration()
+        return {
+          deviceName: updateDeviceName(),
 
-    var result = recordScreenInstance.start(timeSlice)
+          cameraLists: [],
+          cameraIndex: deviceInformation.camreaIndex,
 
-    if (result === true) dealButtonStatus('start')
-    else if (result) {
-      result.then(function(mediaRecorderInstance) {
-        dealButtonStatus('start')
-      })
-    }
-  }
+          iframeKey: nanoid(),
+          photoLists: stagingData.imageLists,
 
-  function pause() {
-    var result = recordScreenInstance.pause()
+          realtimePreviewImage: '',
 
-    if (result) dealButtonStatus('pause')
-  }
+          needPreview: needPreview,
+          needOperationButton: needOperationButton
+        }
+      },
+      computed: {
+        isImageMode: function() {
+          var deviceName = this.deviceName
 
-  function resume(timeSlice) {
-    timeSlice = timeSlice || timeslice
+          return DEVICE_IMAGE_LISTS.includes(deviceName)
+        },
+        isIframeMode: function() {
+          var deviceName = this.deviceName
 
-    var result = recordScreenInstance.resume(timeSlice)
+          return DEVICE_IFRAME_LISTS.includes(deviceName)
+        },
+        iframeSrc: function() {
+          var deviceName = this.deviceName
+          var isIframeMode = this.isIframeMode
 
-    if (result === true) dealButtonStatus('resume')
-    else if (result) {
-      result.then(function(mediaRecorderInstance) {
-        dealButtonStatus('resume')
-      })
-    }
-  }
+          if (!isIframeMode) return ''
 
-  function stop() {
-    stopPreview()
-    stopTimekeeping()
+          var deviceInformation = getDeviceInformation()
 
-    var result = recordScreenInstance.stop()
+          return WindowQueryString.getLinkUrl(getFilePath() + '../' + deviceName, deviceInformation)
+        },
+        cameraCount: function() {
+          var cameraLists = this.cameraLists
 
-    if (result) dealButtonStatus('stop')
-  }
+          return cameraLists.length || 0
+        },
+        photoCount: function() {
+          var photoLists = this.photoLists
 
-  function destroy() {
-    stopPreview()
-    stopTimekeeping()
+          return photoLists.length || 0
+        },
+        canTakePhoto: function() {
+          var photoCount = this.photoCount
 
-    recordScreenInstance.destroy()
+          return !maxImageCount || maxImageCount > photoCount
+        }
+      },
+      watch: {
+        deviceName: function(val, oldVal) {
+          updateDeviceName(val)
+        },
+        cameraIndex: function(val, oldVal) {
+          updateDeviceInformation({ camreaIndex: val })
+        },
+        photoLists: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            if (!oldVal) return
 
-    dealButtonStatus()
-  }
-
-  function dealButtonStatus(action) {
-    action = action || 'stop'
-
-    if (action === 'start' || action === 'resume') {
-      $startRecord.addClass('hidden').attr('disabled', 'disabled')
-      $pauseRecord.removeClass('hidden').removeAttr('disabled')
-      $resumeRecord.addClass('hidden').attr('disabled', 'disabled')
-      $stopRecord.removeClass('hidden').removeAttr('disabled')
-      $stopShare.removeClass('hidden').removeAttr('disabled')
-    } else if (action === 'pause') {
-      $startRecord.addClass('hidden').attr('disabled', 'disabled')
-      $pauseRecord.addClass('hidden').attr('disabled', 'disabled')
-      $resumeRecord.removeClass('hidden').removeAttr('disabled')
-      $stopRecord.removeClass('hidden').removeAttr('disabled')
-      $stopShare.removeClass('hidden').removeAttr('disabled')
-    } else {
-      $startRecord.removeClass('hidden').removeAttr('disabled')
-      $pauseRecord.addClass('hidden').attr('disabled', 'disabled')
-      $resumeRecord.addClass('hidden').attr('disabled', 'disabled')
-      $stopRecord.addClass('hidden').attr('disabled', 'disabled')
-      $stopShare.addClass('hidden').attr('disabled', 'disabled')
-    }
-  }
-
-  function startConfetti() {
-    var confetti = window.confetti
-    var tsParticles = window.tsParticles
-
-    var defaultOptions = {
-      particleCount: 60,
-      angle: 90,
-      spread: 360,
-      startVelocity: 36,
-      gravity: 0.8,
-      drift: 0,
-      flat: false,
-      ticks: 240,
-      scalar: 1,
-      zIndex: 0,
-      disableForReducedMotion: false,
-      shapes: ['square', 'circle', 'star']
-    }
-
-    if (tsParticles && lodash.isFunction(tsParticles.load)) {
-      tsParticles.load({ id: 'app', options: { preset: 'fire' } })
-      // tsParticles.load({ id: 'app', options: { preset: 'seaAnemone' } })
-
-      return
-    }
-
-    if (!lodash.isFunction(confetti) || defaultOptions) return
-
-    setInterval(function() {
-      var count = lodash.random(3, 9)
-
-      for(var i = 0; i < count; i++) {
-        var particleCount = lodash.random(60, 120)
-
-        var config = lodash.merge({}, defaultOptions, {
-          particleCount: particleCount,
-          angle: lodash.random(45, 135),
-          spread: lodash.random(90, 360),
-          startVelocity: lodash.random(36, 72),
-          gravity: lodash.random(-1.2, 1.2),
-          // drift: lodash.random(-60, 60),
-          ticks: lodash.random(180, 240),
-          scalar: lodash.random(0.1, 1),
-          origin: {
-            x: lodash.random(0.1, 0.9),
-            y: lodash.random(0.1, 0.9)
+            stagingCurrentData(val)
           }
-        })
+        },
+        iframeSrc: {
+          immediate: true,
+          handler: function(val, oldVal) {
+            if (!val) {
+              handshake = null
 
-        confetti(config)
+              return
+            }
+
+            this.iframeKey = nanoid()
+
+            this.$nextTick(function() {
+              handshake = initializePostmate('#streamPlayerIframe', val, !handshake)
+            })
+          }
+        }
+      },
+      created: function() {
+        this.DEVICE_OPTIONS = DEVICE_OPTIONS
+      },
+      methods: {
+        commandHandler: function() {},
+        takePhotoHandler: function() {
+          var self = this
+
+          var photoLists = this.photoLists
+
+          takePhoto().then(function(result) {
+            photoLists.push(result)
+          })
+        },
+        confirmHandler: function() {
+          deleteStagingData()
+        },
+        refreshHandler: function() {
+          refresh()
+        },
+        deleteImageHandler: function(item, index) {
+          var photoLists = this.photoLists
+
+          photoLists.splice(index, 1)
+        }
       }
-    }, 3000)
-  }
-
-  function startPreview() {
-    // body...
-  }
-
-  function pausePreview() {
-    // body...
-  }
-
-  function resumePreview() {
-    // body...
-  }
-
-  function stopPreview() {
-    // body...
-  }
-
-  function startPlayback() {
-    // body...
-  }
-
-  function pausePlayback() {
-    // body...
-  }
-
-  function resumePlayback() {
-    // body...
-  }
-
-  function startTimekeeping(needResetStartTimestamp) {
-    stopTimekeeping(false)
-
-    updateTimestamp(needResetStartTimestamp)
-
-    requestAnimationFrameId = requestAnimationFrame(function(elapsedTimestamp) {
-      startTimekeeping()
     })
+
+    if (isDebugging) window.appInstance = appInstance
   }
 
-  function updateTimestamp(needResetStartTimestamp) {
-    var currentTimestamp = Date.now()
-
-    var _deltaTimestamp = 0
-    var hasStartTimestamp = !!startTimestamp
-
-    if (needResetStartTimestamp || !hasStartTimestamp) {
-      latestTimestamp = deltaTimestamp
-      startTimestamp = currentTimestamp
+  // 更新 设备名称
+  function updateDeviceName(name, needRefresh) {
+    if (lodash.isBoolean(name)) {
+      needRefresh = name
+      name = void 0
     }
 
-    _deltaTimestamp = currentTimestamp - startTimestamp
-    deltaTimestamp = latestTimestamp + _deltaTimestamp
+    name = name || deviceName
 
-    if (!hasStartTimestamp && !deltaTimestamp) return
+    function handler() {
+      if (needRefresh === true || (name !== deviceName && needRefresh !== false)) {
+        deviceName = name
+        local.set(DEVICE_NAME_KEY, deviceName)
 
-    updateRecordDuration()
+        refresh()
+      }
+
+      deviceName = name
+      local.set(DEVICE_NAME_KEY, deviceName)
+    }
+
+    // 手动切换 或者 页面传入
+    if (name && DEVICE_NAME_LISTS.includes(name)) {
+      handler()
+
+      return deviceName
+    }
+
+    if (!name) {
+      name = local.get(DEVICE_NAME_KEY, DEFAULT_DEVICE_NAME) || DEFAULT_DEVICE_NAME
+
+      if (!deviceName) needRefresh = needRefresh === true
+
+      return updateDeviceName(name, needRefresh)
+    }
+
+    name = lodash.toLower(name)
+
+    var alias = DEVICE_NAME_MAP[name]
+    var isValid = DEVICE_NAME_LISTS.includes(deviceName)
+
+    name = alias || name
+
+    // 存在别名并且已有设备无效时，由外部决定是否刷新
+    if (alias && !isValid) needRefresh = needRefresh === true
+
+    if (!DEVICE_NAME_LISTS.includes(name)) {
+      name = isValid ? deviceName : local.get(DEVICE_NAME_KEY, DEFAULT_DEVICE_NAME) || DEFAULT_DEVICE_NAME
+
+      local.remove(DEVICE_NAME_KEY)
+
+      return updateDeviceName(name, needRefresh)
+    }
+
+    handler()
+
+    return deviceName
   }
 
-  function updateRecordDuration() {
-    var _secondTimestamp = Math.round(deltaTimestamp / 1000)
+  // 刷新
+  function refresh() {
+    stagingCurrentData()
 
-    if (secondTimestamp && secondTimestamp === _secondTimestamp) return
+    var deviceInformation = getDeviceInformation()
 
-    secondTimestamp = _secondTimestamp
+    deviceInformation = lodash.merge({}, deviceInformation, {
+      deviceName: deviceName,
+      _cache: Date.now()
+    })
 
-    var recordDuration = formatDuration(secondTimestamp)
+    var href = location.href
+    // href = location.origin + location.pathname
 
-    recordDuration = ' (' + recordDuration + ')'
-
-    $recordDuration.html(recordDuration)
-
-    document.title = recordDuration.slice(1) + ' ' + DEFAULT_TITLE
+    WindowQueryString.openWindowWithSpecifiedData(href, deviceInformation, false)
   }
 
-  function pauseTimekeeping() {
-    stopTimekeeping(false)
+  // 拍照
+  function takePhoto() {
+    if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
+      return handshakeCallGet('snapshot').then(function(result) {
+        handshakeModelEmit(TAKE_PHOTO_EVENT, result)
+
+        return result
+      })
+    }
+
+    return new Promise(function(resolve, reject) {})
   }
 
-  function resumeTimekeeping() {
-    startTimekeeping(true)
+  // 获取 图片列表
+  function getImageLists() {
+    var imageLists = []
+
+    if (appInstance) imageLists = appInstance.photoLists
+
+    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT, imageLists)
+
+    return imageLists
   }
 
-  function stopTimekeeping(needStop) {
-    cancelAnimationFrame(requestAnimationFrameId)
+  // 设置 图片列表
+  function setImageLists(imageLists) {
+    imageLists = fixImageLists(imageLists)
 
-    updateTimestamp()
+    stagingCurrentData(imageLists)
 
-    startTimestamp = 0
-    requestAnimationFrameId = 0
+    if (!appInstance) return
 
-    if (needStop === false) return
-
-    deltaTimestamp = 0
-    latestTimestamp = 0
-    // secondTimestamp = 0 // 会影响上传时长检测
-
-    // $recordDuration.html('')
-    // document.title = DEFAULT_TITLE
+    appInstance.photoLists = imageLists
   }
 
-  function makeMetaDataSeekable(blob) {
-    var tools = EBML.tools
+  function isValidImageItem(imageItem) {
+    return lodash.isPlainObject(imageItem) && !!(imageItem.path || imageItem.base64Image)
+  }
 
-    var reader = new EBML.Reader()
-    var decoder = new EBML.Decoder()
+  function fixImageItem(imageItem, needNull) {
+    if (isValidImageItem(imageItem)) return imageItem
 
-    return CanvasFamily.readFile(blob, true).then(function(result) {
-      var _result = result.result
+    if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) return { path: imageItem }
 
-      var ebmlElementDetailLists = decoder.decode(_result)
+    if (CustomValidator.BASE64_URL_REGEXP.test(imageItem)) return { base64Image: imageItem }
 
-      ebmlElementDetailLists.forEach(function(ebmlElementDetail) {
-        reader.read(ebmlElementDetail)
+    return needNull !== false ? null : imageItem
+  }
+
+  function fixImageLists(imageLists) {
+    imageLists = lodash.castArray(imageLists)
+      .map(function(item) {
+        return fixImageItem(item)
+      })
+      .filter(function(item) {
+        return isValidImageItem(item)
       })
 
-      reader.stop()
+    return imageLists
+  }
 
-      var metadataArrayBuffer = tools.makeMetadataSeekable(reader.metadatas, reader.duration, reader.cues)
+  // 暂存 当前数据
+  function stagingCurrentData(currentData) {
+    var stagingData = getStagingData()
 
-      var body = _result.slice(reader.metadataSize)
+    hasDirtyData = true
 
-      var seekableBlob = new Blob([metadataArrayBuffer, body], { type: blob.type })
+    if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
+    else if (!lodash.isPlainObject(currentData)) currentData = {}
 
-      return seekableBlob
+    var _imageLists = currentData.imageLists
+
+    if (appInstance) {
+      if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
+    }
+
+    if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
+
+    _imageLists = stagingData.imageLists
+    _imageLists = fixImageLists(_imageLists)
+
+    stagingData.imageLists = _imageLists
+
+    db.setItem(DEVICE_STAGING_DATA_KEY, stagingData)
+
+    local.set(DEVICE_STAGING_DATA_KEY, stagingData, DEVICE_STAGING_DATA_DURATION)
+  }
+
+  // 获取 暂存数据
+  function getStagingData(needIncludeInput) {
+    var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
+
+    var stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+
+    if (lodash.isArray(stagingData)) stagingData = { imageLists: stagingData }
+    else if (!lodash.isPlainObject(stagingData)) stagingData = {}
+
+    var _imageLists = stagingData.imageLists
+
+    _imageLists = fixImageLists(_imageLists)
+
+    if (!hasStagingData && needIncludeInput !== false) {
+      if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
+    }
+
+    stagingData.imageLists = _imageLists
+
+    return stagingData
+  }
+
+  // 恢复 暂存数据
+  function restoreStagingData() {
+    var stagingData = getStagingData()
+
+    hasDirtyData = false
+
+    db.getItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
+      console.log('db.getItem', result)
     })
+
+    if (!appInstance) return stagingData
+
+    appInstance.photoLists = stagingData.imageLists
+
+    return stagingData
+  }
+
+  // 删除 暂存数据
+  function deleteStagingData() {
+    hasDirtyData = false
+
+    db.removeItem(DEVICE_STAGING_DATA_KEY)
+
+    local.remove(DEVICE_STAGING_DATA_KEY)
+  }
+
+  // 保存 设备信息
+  function saveDeviceInformation(deviceInformation) {
+    deviceInformation = {}
+
+    deviceInformation = lodash.merge({}, queryString)
+
+    local.set(deviceName, deviceInformation)
+  }
+
+  // 更新 设备信息
+  function updateDeviceInformation(deviceInformation) {
+    deviceInformation = {}
+
+    return saveDeviceInformation(deviceInformation)
+  }
+
+  // 获取 设备信息
+  function getDeviceInformation(needIncludeInput) {
+    var deviceInformation = local.get(deviceName, {}) || {}
+
+    if (!lodash.isPlainObject(deviceInformation)) deviceInformation = {}
+
+    if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
+
+    var _queryString = {}
+
+    if (needIncludeInput === true) _queryString = queryString
+
+    deviceInformation = lodash.merge({ camreaIndex: camreaIndex }, deviceInformation, _queryString, {
+      deviceName: deviceName
+    })
+
+    var _camreaIndex = deviceInformation.camreaIndex
+
+    if (INTEGER_REGEXP.test(_camreaIndex)) _camreaIndex = +_camreaIndex
+    else if (!_camreaIndex) _camreaIndex = 0
+
+    deviceInformation.camreaIndex = _camreaIndex
+
+    return deviceInformation
+  }
+
+  // 恢复 设备信息
+  function restoreDeviceInformation() {
+    var deviceInformation = getDeviceInformation()
+
+    if (!appInstance) return deviceInformation
+
+    appInstance.camreaIndex = deviceInformation.camreaIndex
+
+    return deviceInformation
+  }
+
+  // 初始化 设备
+  function initializeDevice() {
+    updateDeviceName()
   }
 
   // 接口定义 start
   // 上传
-  function uploadApi(file, filename) {
+  function uploadApi(base64, filename) {
     var data = lodash.merge({ filename: filename, fileName: filename }, uploadData)
 
-    data[fileField] = file
+    data[fileField] = base64
+
+    if (!data.filename) data.filename = nanoid() +  + '.jpg'
+    if (!data.fileName) data.fileName = nanoid() +  + '.jpg'
+
+    if (data.filename && !/\.[a-z]{3,5}$/i.test(data.filename)) data.filename = data.filename + '.jpg'
+    if (data.fileName && !/\.[a-z]{3,5}$/i.test(data.fileName)) data.fileName = data.fileName + '.jpg'
+
+    var token = data.token || void 0
+    var bearerToken = token ? 'Bearer ' + token : token
+
+    var appToken = data.appToken || void 0
+    var userToken = data.userToken || void 0
 
     return request({
       method: 'POST',
       url: uploadUrl,
       headers: {
-        contentType: 'file'
+        // contentType: 'file',
+        AppToken: appToken,
+        UserToken: userToken,
+        Token: token,
+        Authorization: bearerToken
       },
       data: data
     })
@@ -489,10 +563,9 @@ $(function() {
   // 接口定义 end
 
   // postmate-iframe start
-  DSW_HANDSHAKE_MODEL.start = start
-  DSW_HANDSHAKE_MODEL.pause = pause
-  DSW_HANDSHAKE_MODEL.resume = resume
-  DSW_HANDSHAKE_MODEL.stop = stop
-  DSW_HANDSHAKE_MODEL.destroy = destroy
+  DSW_HANDSHAKE_MODEL.refresh = refresh
+  DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
+  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
+  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
   // postmate-iframe end
 })

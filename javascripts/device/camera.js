@@ -8,6 +8,7 @@ $(function() {
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
+  var NAMESPACE = DSW_CONSTANT.NAMESPACE
   var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
@@ -17,7 +18,7 @@ $(function() {
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   // 私有常量定义 start
-  var NAMESPACE = 'camera'
+  var DEVICE_NAMESPACE = 'camera'
   var DEVICE_NAME_KEY = 'device-name'
   var DEVICE_INFORMATION_KEY = 'device-information'
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
@@ -106,11 +107,16 @@ $(function() {
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
-  var local = store.namespace(NAMESPACE)
+  var local = store.namespace(DEVICE_NAMESPACE)
+  var db = localforage.createInstance({
+    name: NAMESPACE,
+    storeName: DEVICE_NAMESPACE
+  })
 
   var handshake = null
   var appInstance = null
 
+  var stagingData = { imageLists: [] }
   var hasDirtyData = false
 
   initialize()
@@ -119,8 +125,12 @@ $(function() {
     updateDeviceName()
     saveDeviceInformation()
 
-    initializeDevice()
-    initializeApplication()
+    getStagingData().then(function(result) {
+      initializeDevice()
+      initializeApplication()
+
+      restoreStagingData()
+    })
 
     WindowQueryString.registerBeforeUnload(function(e) {
       if (hasDirtyData) stagingCurrentData()
@@ -132,7 +142,6 @@ $(function() {
     appInstance = new Vue({
       el: '#app',
       data: function() {
-        var stagingData = getStagingData()
         var deviceInformation = getDeviceInformation()
 
         return {
@@ -192,6 +201,7 @@ $(function() {
           updateDeviceName(val)
         },
         cameraIndex: function(val, oldVal) {
+          switchDeviceCamera(val)
           updateDeviceInformation({ camreaIndex: val })
         },
         photoLists: {
@@ -199,6 +209,8 @@ $(function() {
           immediate: true,
           handler: function(val, oldVal) {
             if (!oldVal) return
+
+            hasDirtyData = true
 
             stagingCurrentData(val)
           }
@@ -226,26 +238,16 @@ $(function() {
       methods: {
         commandHandler: function() {},
         takePhotoHandler: function() {
-          var self = this
-
-          var photoLists = this.photoLists
-
-          takePhoto().then(function(result) {
-            photoLists.push(result)
-          })
+          takePhoto()
         },
         confirmHandler: function() {
-          deleteStagingData()
+          emitImageLists()
         },
         refreshHandler: function() {
           refresh()
         },
         deleteImageHandler: function(item, index) {
-          var photoLists = this.photoLists
-
-          photoLists.splice(index, 1)
-
-          stagingCurrentData(photoLists)
+          deleteImageItem(index)
         }
       }
     })
@@ -335,6 +337,8 @@ $(function() {
       return handshakeCallGet('snapshot').then(function(result) {
         handshakeModelEmit(TAKE_PHOTO_EVENT, result)
 
+        if (!appInstance) return result
+
         return result
       })
     }
@@ -346,7 +350,13 @@ $(function() {
   function getImageLists() {
     var imageLists = []
 
+    if (appInstance) imageLists = appInstance.photoLists
+
     handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT, imageLists)
+
+    deleteStagingData()
+
+    return imageLists
   }
 
   // 设置 图片列表
@@ -390,8 +400,6 @@ $(function() {
   function stagingCurrentData(currentData) {
     var stagingData = getStagingData()
 
-    hasDirtyData = true
-
     if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
     else if (!lodash.isPlainObject(currentData)) currentData = {}
 
@@ -408,49 +416,57 @@ $(function() {
 
     stagingData.imageLists = _imageLists
 
+    db.setItem(DEVICE_STAGING_DATA_KEY, stagingData)
+
     local.set(DEVICE_STAGING_DATA_KEY, stagingData, DEVICE_STAGING_DATA_DURATION)
   }
 
   // 获取 暂存数据
   function getStagingData(needIncludeInput) {
-    var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
+    return db.getItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
+      var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
 
-    var stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+      var _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
-    if (lodash.isArray(stagingData)) stagingData = { imageLists: stagingData }
-    else if (!lodash.isPlainObject(stagingData)) stagingData = {}
+      if (lodash.isArray(_stagingData)) _stagingData = { imageLists: _stagingData }
+      else if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
 
-    var _imageLists = stagingData.imageLists
+      var _imageLists = _stagingData.imageLists
 
-    _imageLists = fixImageLists(_imageLists)
+      _imageLists = fixImageLists(_imageLists)
 
-    if (!hasStagingData && needIncludeInput !== false) {
-      if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
-    }
+      if (!hasStagingData && needIncludeInput !== false) {
+        if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
+      }
 
-    stagingData.imageLists = _imageLists
+      _stagingData.imageLists = _imageLists
 
-    return stagingData
+      return _stagingData
+    })
   }
 
   // 恢复 暂存数据
   function restoreStagingData() {
-    var stagingData = getStagingData()
+    return getStagingData().then(function(result) {
+      hasDirtyData = false
 
-    hasDirtyData = false
+      if (!appInstance) return result
 
-    if (!appInstance) return stagingData
+      appInstance.photoLists = result.imageLists
 
-    appInstance.photoLists = stagingData.imageLists
-
-    return stagingData
+      return result
+    })
   }
 
   // 删除 暂存数据
   function deleteStagingData() {
-    hasDirtyData = false
+    return db.removeItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
+      hasDirtyData = false
 
-    local.remove(DEVICE_STAGING_DATA_KEY)
+      local.remove(DEVICE_STAGING_DATA_KEY)
+
+      return result
+    })
   }
 
   // 保存 设备信息
