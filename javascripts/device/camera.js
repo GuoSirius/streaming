@@ -424,6 +424,8 @@ $(function() {
 
     if (appInstance && appInstance.$el) _appDom = appInstance.$el
 
+    _appDom = document.documentElement || document.body || _appDom
+
     if (!screenfull.isEnabled || !_appDom) return
 
     if (screenfull.isFullscreen) screenfull.exit()
@@ -560,7 +562,7 @@ $(function() {
     return isValid
   }
 
-  function fixImageItem(imageItem, needFixImage, needNull, isRecursion) {{
+  function fixImageItem(imageItem, needFixImage, needNull, isRecursion) {
     needNull = needNull !== false
     isRecursion = isRecursion === true
     needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
