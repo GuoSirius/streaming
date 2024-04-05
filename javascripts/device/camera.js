@@ -17,6 +17,8 @@ $(function() {
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var DEFAULT_VIEWERJS_OPTIONS = DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS
+
   // 私有常量定义 start
   var DEVICE_NAMESPACE = 'camera'
   var DEVICE_NAME_KEY = 'device-name'
@@ -84,7 +86,9 @@ $(function() {
   if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
 
   var imageLists = queryString.imageLists
+  var imageSrcKey = queryString.imageSrcKey || 'path'
   var maxImageCount = queryString.maxImageCount
+  var needFixImageItem = queryString.needFixImageItem != null && !FALSITY_REGEXP.test(queryString.needFixImageItem)
 
   imageLists = fixImageLists(imageLists)
   maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
@@ -102,6 +106,7 @@ $(function() {
   var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
@@ -115,22 +120,59 @@ $(function() {
 
   var handshake = null
   var appInstance = null
+  var viewerJsInstance = null
+
+  var isFinished = false
+  var hasDirtyData = false
 
   var stagingData = { imageLists: [] }
-  var hasDirtyData = false
+  var deviceInformation = { camreaIndex: 0 }
+
+  var $document = $(document)
+  var $app = $('#app')
+
+  // 设备控制 start
+  var $deviceControlAction = $('#deviceControlAction')
+
+  var $deviceControlFullscreen = $('#deviceControlFullscreen')
+  var $deviceControlFullscreenIcon = $('#deviceControlFullscreenIcon')
+
+  var $deviceControlRefresh = $('#deviceControlRefresh')
+  var $deviceControlClose = $('#deviceControlClose')
+  // 设备控制 end
+
+
+  var appDom = $app.get(0)
 
   initialize()
 
   function initialize() {
     updateDeviceName()
-    saveDeviceInformation()
+    saveDeviceInformation(true)
 
     getStagingData().then(function(result) {
       initializeDevice()
       initializeApplication()
 
       restoreStagingData()
+      restoreDeviceInformation()
     })
+
+    screenfull.on('change', function(e) {
+      if (appInstance) appInstance.isFullscreen = !!screenfull.isFullscreen
+
+      if (screenfull.isFullscreen) {
+        $deviceControlFullscreen.attr('title', '退出全屏')
+
+        $deviceControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $deviceControlFullscreen.attr('title', '开启全屏')
+
+        $deviceControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullScreen()
 
     WindowQueryString.registerBeforeUnload(function(e) {
       if (hasDirtyData) stagingCurrentData()
@@ -146,6 +188,7 @@ $(function() {
 
         return {
           deviceName: updateDeviceName(),
+          isFullscreen: false,
 
           cameraLists: [],
           cameraIndex: deviceInformation.camreaIndex,
@@ -194,6 +237,11 @@ $(function() {
           var photoCount = this.photoCount
 
           return !maxImageCount || maxImageCount > photoCount
+        },
+        fullscreenText: function() {
+          var isFullscreen = this.isFullscreen
+
+          return isFullscreen ? '退出全屏' : '开启全屏'
         }
       },
       watch: {
@@ -208,11 +256,14 @@ $(function() {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
-            if (!oldVal) return
-
+            isFinished = false
             hasDirtyData = true
 
             stagingCurrentData(val)
+
+            this.$nextTick(function() {
+              updateViewerJs()
+            })
           }
         },
         iframeSrc: {
@@ -234,20 +285,34 @@ $(function() {
       },
       created: function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
+
+        this.imageSrcKey = imageSrcKey
+      },
+      mounted: function() {
+        initializeViewerJs()
       },
       methods: {
         commandHandler: function() {},
         takePhotoHandler: function() {
           takePhoto()
         },
-        confirmHandler: function() {
-          emitImageLists()
+        confirmHandler: function(needReset) {
+          emitImageLists(needReset)
         },
-        refreshHandler: function() {
-          refresh()
+        refreshHandler: function(needDeleteStagingData, useQueryString) {
+          refresh(needDeleteStagingData, useQueryString)
         },
         deleteImageHandler: function(item, index) {
           deleteImageItem(index)
+        },
+        fullscreenHandler: function() {
+          fullScreen()
+        },
+        openDeviceHandler: function() {
+          openDevice()
+        },
+        closeDeviceHandler: function(needDestroy) {
+          closeDevice(needDestroy)
         }
       }
     })
@@ -284,7 +349,7 @@ $(function() {
     }
 
     if (!name) {
-      name = local.get(DEVICE_NAME_KEY, DEFAULT_DEVICE_NAME) || DEFAULT_DEVICE_NAME
+      name = getDefaultDeviceName()
 
       if (!deviceName) needRefresh = needRefresh === true
 
@@ -302,7 +367,7 @@ $(function() {
     if (alias && !isValid) needRefresh = needRefresh === true
 
     if (!DEVICE_NAME_LISTS.includes(name)) {
-      name = isValid ? deviceName : local.get(DEVICE_NAME_KEY, DEFAULT_DEVICE_NAME) || DEFAULT_DEVICE_NAME
+      name = isValid ? deviceName : getDefaultDeviceName()
 
       local.remove(DEVICE_NAME_KEY)
 
@@ -314,30 +379,62 @@ $(function() {
     return deviceName
   }
 
+  // 获取 默认设备名称
+  function getDefaultDeviceName() {
+    // TODO 可以考虑根据 入参特征 动态设置 默认设备名称
+    var defaultDeviceName = DEFAULT_DEVICE_NAME
+
+    defaultDeviceName = local.get(DEVICE_NAME_KEY, defaultDeviceName) || defaultDeviceName
+
+    return defaultDeviceName
+  }
+
   // 刷新
-  function refresh() {
-    stagingCurrentData()
+  function refresh(needDeleteStagingData, useQueryString) {
+    needDeleteStagingData = needDeleteStagingData === true
 
-    var deviceInformation = getDeviceInformation()
+    var promise = Promise.resolve()
 
-    deviceInformation = lodash.merge({}, deviceInformation, {
-      deviceName: deviceName,
-      _cache: Date.now()
+    if (isFinished || needDeleteStagingData) {
+      hasDirtyData = false
+
+      promise = deleteStagingData()
+    } else promise = stagingCurrentData()
+
+    return promise.then(function(result) {
+      var deviceInformation = saveDeviceInformation(useQueryString)
+
+      deviceInformation = lodash.merge({}, deviceInformation, {
+        deviceName: deviceName,
+        _cache: Date.now()
+      })
+
+      var href = location.href
+      href = location.origin + location.pathname
+
+      WindowQueryString.openWindowWithSpecifiedData(href, deviceInformation, false)
+
+      return result
     })
+  }
 
-    var href = location.href
-    // href = location.origin + location.pathname
+  // 全屏
+  function fullScreen() {
+    var _appDom = appDom
 
-    WindowQueryString.openWindowWithSpecifiedData(href, deviceInformation, false)
+    if (appInstance && appInstance.$el) _appDom = appInstance.$el
+
+    if (!screenfull.isEnabled || !_appDom) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else screenfull.request(_appDom)
   }
 
   // 拍照
   function takePhoto() {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       return handshakeCallGet('snapshot').then(function(result) {
-        handshakeModelEmit(TAKE_PHOTO_EVENT, result)
-
-        if (!appInstance) return result
+        dealTakePhotoResult(result)
 
         return result
       })
@@ -346,17 +443,70 @@ $(function() {
     return new Promise(function(resolve, reject) {})
   }
 
+  // 处理 拍照结果
+  function dealTakePhotoResult(takePhotoResult) {
+    takePhotoResult = fixImageItem(takePhotoResult)
+
+    if (!takePhotoResult) return takePhotoResult
+
+    handshakeModelEmit(TAKE_PHOTO_EVENT, takePhotoResult)
+
+    if (!appInstance) return takePhotoResult
+
+    var photoLists = appInstance.photoLists
+
+    photoLists = fixImageLists(photoLists)
+
+    photoLists.push(takePhotoResult)
+
+    appInstance.photoLists = photoLists
+
+    return takePhotoResult
+  }
+
   // 获取 图片列表
-  function getImageLists() {
+  function getImageLists(needReset, needDeleteStagingData) {
+    needReset = needReset === true
+    needDeleteStagingData = needDeleteStagingData !== false
+
     var imageLists = []
 
-    if (appInstance) imageLists = appInstance.photoLists
+    if (appInstance) {
+      imageLists = appInstance.photoLists
 
-    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT, imageLists)
+      if (needReset) appInstance.photoLists = []
+    }
 
-    deleteStagingData()
+    imageLists = fixImageLists(imageLists)
 
-    return imageLists
+    var imageSrcLists = imageLists.filter(function(item) {
+      return !item.base64Image && !!item[imageSrcKey]
+    })
+
+    var base64ImageLists = imageLists.filter(function(item) {
+      return !!item.base64Image
+    })
+
+    var result = {
+      imageLists: imageLists,
+      imageSrcLists: imageSrcLists,
+      base64ImageLists: base64ImageLists
+    }
+
+    handshakeModelEmit(TAKE_PHOTO_RESULT_EVENT, result)
+
+    if (needDeleteStagingData) {
+      isFinished = true
+      hasDirtyData = false
+
+      deleteStagingData()
+    }
+
+    return result
+  }
+
+  function emitImageLists(needReset, needDeleteStagingData) {
+    return getImageLists(needReset, needDeleteStagingData)
   }
 
   // 设置 图片列表
@@ -370,84 +520,181 @@ $(function() {
     appInstance.photoLists = imageLists
   }
 
-  function isValidImageItem(imageItem) {
-    return lodash.isPlainObject(imageItem) && !!(imageItem.path || imageItem.base64Image)
+  // 清空 图片列表
+  function clearImageLists() {
+    setImageLists([])
   }
 
-  function fixImageItem(imageItem, needNull) {
-    if (isValidImageItem(imageItem)) return imageItem
+  // 删除 指定图片
+  function deleteImageItem(index, needLists) {
+    if (!appInstance) return null
 
-    if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) return { path: imageItem }
+    var photoLists = appInstance.photoLists
+
+    photoLists = fixImageLists(photoLists)
+
+    var deletedImageLists = photoLists.splice(index, 1)
+
+    appInstance.photoLists = photoLists
+
+    if (needLists !== true) deletedImageLists = deletedImageLists[0]
+
+    return deletedImageLists
+  }
+
+  function isValidImageItem(imageItem, needValid) {
+    needValid = needValid === true
+
+    var isValid = lodash.isPlainObject(imageItem) && !!(imageItem[imageSrcKey] || imageItem.base64Image)
+
+    if (!isValid || !needValid) return isValid
+
+    var imageSrc = imageItem[imageSrcKey]
+    var base64Image = imageItem.base64Image
+
+    isValid =
+      !!(imageSrc || base64Image) &&
+      (!imageSrc || CustomValidator.LINK_URL_REGEXP.test(imageSrc)) &&
+      (!base64Image || CustomValidator.BASE64_URL_REGEXP.test(base64Image))
+
+    return isValid
+  }
+
+  function fixImageItem(imageItem, needFixImage, needNull, isRecursion) {{
+    needNull = needNull !== false
+    isRecursion = isRecursion === true
+    needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
+
+    if (isValidImageItem(imageItem, isRecursion)) {
+      if (!needFixImage || isRecursion) return imageItem
+
+      var imageSrc = imageItem[imageSrcKey]
+      var base64Image = imageItem.base64Image
+
+      if (CustomValidator.LINK_URL_REGEXP.test(base64Image)) {
+        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) delete imageItem.base64Image
+        else if (CustomValidator.BASE64_URL_REGEXP.test(imageSrc)) {
+          imageItem[imageSrcKey] = base64Image
+          imageItem.base64Image = imageSrc
+        } else {
+          imageItem[imageSrcKey] = base64Image
+          delete imageItem.base64Image
+        }
+      } else if (CustomValidator.BASE64_URL_REGEXP.test(base64Image)) {
+        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) {
+          // TODO 什么都不做？？？
+        } else delete imageItem[imageSrcKey]
+      } else {
+        delete imageItem.base64Image
+
+        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) {
+          // TODO 什么都不做？？？
+        } else if (CustomValidator.BASE64_URL_REGEXP.test(imageSrc)) {
+          imageItem.base64Image = imageSrc
+          delete imageItem[imageSrcKey]
+        } else delete imageItem[imageSrcKey]
+      }
+
+      return fixImageItem(imageItem, needFixImage, needNull, true)
+    }
+
+    if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) {
+      var _imageItem = {}
+
+      _imageItem[imageSrcKey] = imageItem
+
+      return _imageItem
+    }
 
     if (CustomValidator.BASE64_URL_REGEXP.test(imageItem)) return { base64Image: imageItem }
 
-    return needNull !== false ? null : imageItem
+    return needNull ? null : imageItem
   }
 
-  function fixImageLists(imageLists) {
+  function fixImageLists(imageLists, needFixImage) {
+    needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
+
     imageLists = lodash.castArray(imageLists)
       .map(function(item) {
-        return fixImageItem(item)
+        return fixImageItem(item, needFixImage)
       })
       .filter(function(item) {
-        return isValidImageItem(item)
+        return isValidImageItem(item, needFixImage)
       })
 
     return imageLists
   }
 
   // 暂存 当前数据
-  function stagingCurrentData(currentData) {
-    var stagingData = getStagingData()
+  function stagingCurrentData(currentData, needIncludeInput) {
+    return getStagingData(needIncludeInput).then(function(result) {
+      var _stagingData = result
 
-    if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
-    else if (!lodash.isPlainObject(currentData)) currentData = {}
+      if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
+      else if (!lodash.isPlainObject(currentData)) currentData = {}
 
-    var _imageLists = currentData.imageLists
+      var _imageLists = currentData.imageLists
 
-    if (appInstance) {
-      if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
-    }
+      if (appInstance) {
+        if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
+      }
 
-    if (lodash.isArray(_imageLists)) stagingData.imageLists = _imageLists
+      if (lodash.isArray(_imageLists)) _stagingData.imageLists = _imageLists
 
-    _imageLists = stagingData.imageLists
-    _imageLists = fixImageLists(_imageLists)
+      _imageLists = _stagingData.imageLists
+      _imageLists = fixImageLists(_imageLists)
 
-    stagingData.imageLists = _imageLists
+      _stagingData.imageLists = _imageLists
 
-    db.setItem(DEVICE_STAGING_DATA_KEY, stagingData)
+      return db.setItem(DEVICE_STAGING_DATA_KEY, _stagingData).then(function(result) {
+        stagingData = _stagingData
 
-    local.set(DEVICE_STAGING_DATA_KEY, stagingData, DEVICE_STAGING_DATA_DURATION)
+        local.set(DEVICE_STAGING_DATA_KEY, _stagingData && {}, DEVICE_STAGING_DATA_DURATION)
+
+        return result
+      })
+    })
   }
 
   // 获取 暂存数据
   function getStagingData(needIncludeInput) {
-    return db.getItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
-      var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
+    needIncludeInput = needIncludeInput !== false
 
-      var _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+    var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
 
-      if (lodash.isArray(_stagingData)) _stagingData = { imageLists: _stagingData }
-      else if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
+    var deleteStagingDataPromise = Promise.resolve()
 
-      var _imageLists = _stagingData.imageLists
+    if (!hasStagingData) deleteStagingDataPromise = deleteStagingData()
 
-      _imageLists = fixImageLists(_imageLists)
+    return deleteStagingDataPromise.then(function(result) {
+      return db.getItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
+        var _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
-      if (!hasStagingData && needIncludeInput !== false) {
-        if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
-      }
+        _stagingData = result
 
-      _stagingData.imageLists = _imageLists
+        if (lodash.isArray(_stagingData)) _stagingData = { imageLists: _stagingData }
+        else if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
 
-      return _stagingData
+        var _imageLists = _stagingData.imageLists
+
+        _imageLists = fixImageLists(_imageLists)
+
+        if (!hasStagingData && needIncludeInput) {
+          if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
+        }
+
+        _stagingData.imageLists = _imageLists
+
+        stagingData = _stagingData
+
+        return _stagingData
+      })
     })
   }
 
   // 恢复 暂存数据
-  function restoreStagingData() {
-    return getStagingData().then(function(result) {
+  function restoreStagingData(needIncludeInput) {
+    return getStagingData(needIncludeInput).then(function(result) {
       hasDirtyData = false
 
       if (!appInstance) return result
@@ -465,61 +712,124 @@ $(function() {
 
       local.remove(DEVICE_STAGING_DATA_KEY)
 
+      stagingData = { imageLists: [] }
+
       return result
     })
   }
 
   // 保存 设备信息
-  function saveDeviceInformation(deviceInformation) {
-    deviceInformation = {}
+  function saveDeviceInformation(needIncludeInput) {
+    var _deviceInformation = getDeviceInformation(needIncludeInput)
 
-    deviceInformation = lodash.merge({}, queryString)
+    local.set(deviceName, _deviceInformation)
 
-    local.set(deviceName, deviceInformation)
+    return _deviceInformation
   }
 
   // 更新 设备信息
-  function updateDeviceInformation(deviceInformation) {
-    deviceInformation = {}
+  function updateDeviceInformation(currentDeviceInformation, needIncludeInput) {
+    var _deviceInformation = getDeviceInformation(needIncludeInput)
 
-    return saveDeviceInformation(deviceInformation)
+    if (!lodash.isPlainObject(currentDeviceInformation)) currentDeviceInformation = {}
+
+    _deviceInformation = lodash.mergeWith({}, _deviceInformation, currentDeviceInformation, function(destValue, srcValue, key, dest, src, stack) {
+      if (!lodash.isArray(destValue) && !lodash.isArray(srcValue)) return
+
+      return lodash.isFunction(srcValue) ? srcValue : lodash.cloneDeep(srcValue)
+    })
+
+    local.set(deviceName, _deviceInformation)
+
+    return _deviceInformation
   }
 
   // 获取 设备信息
   function getDeviceInformation(needIncludeInput) {
-    var deviceInformation = local.get(deviceName, {}) || {}
+    needIncludeInput = needIncludeInput == null ? null : !!needIncludeInput
 
-    if (!lodash.isPlainObject(deviceInformation)) deviceInformation = {}
+    var _deviceInformation = local.get(deviceName, {}) || {}
 
-    if (INTEGER_REGEXP.test(camreaIndex)) camreaIndex = +camreaIndex
+    if (!lodash.isPlainObject(_deviceInformation)) _deviceInformation = {}
 
-    var _queryString = {}
+    var source = _deviceInformation
+    var destination = queryString
 
-    if (needIncludeInput === true) _queryString = queryString
+    if (needIncludeInput === true) {
+      source = queryString
+      destination = _deviceInformation
+    } else if (needIncludeInput === false) {
+      source = {}
+      destination = _deviceInformation
+    }
 
-    deviceInformation = lodash.merge({ camreaIndex: camreaIndex }, deviceInformation, _queryString, {
-      deviceName: deviceName
-    })
+    _deviceInformation = lodash.mergeWith(
+      { camreaIndex: camreaIndex },
+      destination,
+      source,
+      { deviceName: deviceName },
+      function(destValue, srcValue, key, dest, src, stack) {
+        if (!lodash.isArray(destValue) && !lodash.isArray(srcValue)) return
 
-    var _camreaIndex = deviceInformation.camreaIndex
+        return lodash.isFunction(srcValue) ? srcValue : lodash.cloneDeep(srcValue)
+      }
+    )
+
+    var _camreaIndex = _deviceInformation.camreaIndex
 
     if (INTEGER_REGEXP.test(_camreaIndex)) _camreaIndex = +_camreaIndex
     else if (!_camreaIndex) _camreaIndex = 0
 
-    deviceInformation.camreaIndex = _camreaIndex
+    _deviceInformation.camreaIndex = _camreaIndex
 
-    return deviceInformation
+    deviceInformation = _deviceInformation
+
+    return _deviceInformation
   }
 
   // 恢复 设备信息
-  function restoreDeviceInformation() {
-    var deviceInformation = getDeviceInformation()
+  function restoreDeviceInformation(needIncludeInput) {
+    var _deviceInformation = getDeviceInformation(needIncludeInput)
 
-    if (!appInstance) return deviceInformation
+    if (!appInstance) return _deviceInformation
 
-    appInstance.camreaIndex = deviceInformation.camreaIndex
+    appInstance.camreaIndex = _deviceInformation.camreaIndex
 
-    return deviceInformation
+    return _deviceInformation
+  }
+
+  function initializeViewerJs(isForce) {
+    isForce = isForce === true
+
+    if (viewerJsInstance instanceof Viewer && !isForce) return viewerJsInstance
+
+    if (viewerJsInstance instanceof Viewer) viewerJsInstance.destroy()
+
+    viewerJsInstance = null
+
+    if (!appInstance) return viewerJsInstance
+
+    var element = appInstance.$refs.devicePreviewLists
+
+    if (!element) return viewerJsInstance
+
+    viewerJsInstance = new Viewer(element, DEFAULT_VIEWERJS_OPTIONS)
+
+    return viewerJsInstance
+  }
+
+  function updateViewerJs() {
+    initializeViewerJs()
+
+    if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
+  }
+
+  // 打开 设备
+  function openDevice() {}
+
+  // 关闭 设备
+  function closeDevice(needDestroy) {
+    needDestroy = needDestroy === true
   }
 
   // 初始化 设备
@@ -564,7 +874,12 @@ $(function() {
   // postmate-iframe start
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
+  DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  DSW_HANDSHAKE_MODEL.openDevice = openDevice
+  DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
   DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
+  DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
+  DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
   // postmate-iframe end
 })

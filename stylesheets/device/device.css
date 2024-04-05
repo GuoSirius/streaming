@@ -3,13 +3,16 @@
   user-select: none;
 }
 
-.device-container {
+.device-container,
+.device-container .el-container {
   position: relative;
+  overflow: hidden;
 }
 
 .device-main {
   padding: 0;
   position: relative;
+  overflow: hidden;
 }
 
 .device-content {
@@ -100,15 +103,91 @@
 }
 
 .device-aside .device-preview-box .device-preview-delete {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   position: absolute;
   top: 3px;
   right: 6px;
   transform: translateY(calc(-100% - 3px));
-  transition: all 0.3s linear 0s;
+  transition: all 0.1s linear 0s;
+  color: #fff;
+  font-size: 16px;
   text-align: center;
-  border: 1px solid #000;
+  border: 2px solid #fff;
   border-radius: 50%;
+  background-color: rgba(43, 51, 63, 0.60);
   cursor: pointer;
 }
+
+/* 控制按钮 start  */
+.device-control-button {
+  display: inline-block;
+  color: #fff;
+  vertical-align: middle;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.device-control-button:focus, .device-control-button:active {
+  border: none;
+  outline: none;
+}
+
+.device-control-button:not(:last-child) {
+  margin-right: 12px;
+}
+
+.device-control-button i, .device-control-button img {
+  cursor: pointer;
+}
+
+.device-control-button i {
+  font-size: 18px;
+}
+
+.device-control-button img {
+  height: 16px;
+}
+/* 控制按钮 end */
+
+/* 设备控制 start  */
+.device-control-action {
+  display: block;
+  min-width: 286px;
+  padding: 6px 12px;
+  position: absolute;
+  top: 0;
+  left: -6px;
+  z-index: 2;
+  transform: translateY(-100%);
+  opacity: 0;
+  border-radius: 6px;
+  background-color: rgba(43, 51, 63, 0.60);
+  transition-property: opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: linear;
+  transition-delay: 0s;
+}
+
+.device-main:hover .device-control-action {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.device-control-action > *:not(:last-child) {
+  margin-right: 12px;
+}
+
+.device-control-action .device-control-button {
+  color: #fff;
+  background-color: transparent;
+}
+
+.device-control-action .device-control-button i {
+}
+
+.device-control-action .device-control-button img {
+}
+/* 设备控制 end */

@@ -27,6 +27,7 @@ $(function() {
   }
 
   var queryString = WindowQueryString.getQueryString()
+  queryString.useWebRTC = queryString.useWebRtc
 
   var protocol = queryString.protocol || location.protocol
   var ip = queryString.ip || ''
@@ -2225,6 +2226,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.snapshot = snapshot
   DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
   DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.ptzControlApi = ptzControlApi
   DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
   DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
   DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress

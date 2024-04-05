@@ -23,6 +23,7 @@ $(function() {
     snapshot: noop,
     fullscreen: noop,
     toggleMuted: noop,
+    ptzControlApi: noop,
     updateProgress: noop,
     getCurrentProgress: noop,
     emitCurrentProgress: noop,

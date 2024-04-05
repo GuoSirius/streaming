@@ -81,11 +81,46 @@ $(function() {
     }
   }
 
+  var DEFAULT_VIEWERJS_OPTIONS = {
+    filter: filter,
+    backdrop: true,
+    button: true,
+    navbar: true,
+    title: true,
+    toolbar: true,
+    fullscreen: true,
+    inline: false,
+    keyboard: true,
+    loading: true,
+    loop: true,
+    movable: true,
+    rotatable: true,
+    scalable: true,
+    zoomable: true,
+    zoomOnTouch: true,
+    zoomOnWheel: true,
+    slideOnTouch: true,
+    toggleOnDblclick: true,
+    tooltip: true,
+    transition: true,
+    interval: 3000,
+    zIndex: 20240408,
+    zIndexInline: 20240408
+  }
+
+  function filter(image) {
+    var gsViewersIgnored = image.getAttribute('gs-viewers-ignored')
+
+    return gsViewersIgnored == null || DSW_CONSTANT.FALSITY_REGEXP.test(gsViewersIgnored)
+  }
+
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
     console.log('Built on 2024-01-18 18:00:00')
   })
+
+  DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
 
   window.DSW_CONSTANT = DSW_CONSTANT
 })

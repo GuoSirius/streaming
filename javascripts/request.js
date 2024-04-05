@@ -118,7 +118,7 @@ $(function() {
 
     return request({
       method: 'POST',
-      url: '/vstream/video/playBack',
+      url: BASE_URL + '/vstream/video/playBack',
       data: {
         videoUrl: data.main,
         startTime: startDatetime,
@@ -131,7 +131,7 @@ $(function() {
   function getSynthesisMedia(data) {
     return request({
       method: 'POST',
-      url: '/vstream/video/playPip',
+      url: BASE_URL + '/vstream/video/playPip',
       data: {
         audioChannel: 0,
         mainVideo: data.main,
@@ -145,7 +145,7 @@ $(function() {
   function destroySynthesisMedia(pipId) {
     return request({
       method: 'POST',
-      url: '/vstream/video/stopPlay',
+      url: BASE_URL + '/vstream/video/stopPlay',
       data: {
         pipId: pipId
       }
@@ -156,7 +156,7 @@ $(function() {
   function getSynthesisMediaLists() {
     return request({
       method: 'GET',
-      url: '/vstream/video/listTask',
+      url: BASE_URL + '/vstream/video/listTask',
       params: {}
     })
   }
