@@ -27,7 +27,6 @@ $(function() {
   }
 
   var queryString = WindowQueryString.getQueryString()
-  queryString.useWebRTC = queryString.useWebRtc
 
   var protocol = queryString.protocol || location.protocol
   var ip = queryString.ip || ''

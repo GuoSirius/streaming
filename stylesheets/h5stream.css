@@ -105,6 +105,7 @@
 
 .gs-h5stream-play-action .gs-h5stream-action-play-pause i {
 }
+
 /* 播放 控制 end */
 
 /* 进度条 start */
@@ -166,7 +167,9 @@
   margin-right: -72px;
   float: right;
 }
+
 /* 进度条 end */
+
 /* 左侧 end */
 
 /* 右侧 start */
@@ -193,14 +196,16 @@
   display: block;
   outline: none;
 }
-/* 倍速 end */
 
+/* 倍速 end */
 .gs-h5stream-play-action .gs-h5stream-control-button {
 }
 
 .gs-h5stream-play-action .gs-h5stream-control-button i {
 }
+
 /* 右侧 end */
+
 /* 播放控制 end */
 
 /* 流媒体控制 start  */
@@ -232,6 +237,7 @@
 
 .gs-h5stream-control-action .gs-h5stream-control-button img {
 }
+
 /* 流媒体控制 end */
 
 /* 云台控制 start */
@@ -377,4 +383,5 @@
 
 .gs-h5stream-ptz-control .gs-h5stream-ptz-control-direction-right {
 }
+
 /* 云台控制 end */

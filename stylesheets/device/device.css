@@ -3,8 +3,7 @@
   user-select: none;
 }
 
-.device-container,
-.device-container .el-container {
+.device-container, .device-container .el-container {
   position: relative;
   overflow: hidden;
 }
@@ -150,6 +149,7 @@
 .device-control-button img {
   height: 16px;
 }
+
 /* 控制按钮 end */
 
 /* 设备控制 start  */
@@ -190,4 +190,5 @@
 
 .device-control-action .device-control-button img {
 }
+
 /* 设备控制 end */
