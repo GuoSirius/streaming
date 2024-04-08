@@ -117,7 +117,7 @@ $(function() {
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
-    console.log('Built on 2024-01-18 18:00:00')
+    console.log('Built on 2024-05-12 18:00:00')
   })
 
   DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS

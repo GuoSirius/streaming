@@ -42,7 +42,13 @@
         <el-container>
           <el-main class="device-main">
             <div class="device-content">
-              <img v-if="isImageMode && !!realtimePreviewImage" :src="realtimePreviewImage" alt="实时预览图" class="device-realtime-preview-image" />
+              <img
+                v-if="isImageMode && !!realtimePreviewImage"
+                :src="realtimePreviewImage"
+                alt="实时预览图"
+                class="device-realtime-preview-image"
+                @error="realtimePreviewErrorHandler()"
+              />
               <iframe
                 v-else-if="isIframeMode"
                 ref="streamPlayerIframe"
@@ -69,7 +75,9 @@
                 size="mini"
                 filterable
                 :clearable="false"
+                automatic-dropdown
                 default-first-option
+                :popper-append-to-body="false"
                 placeholder="请选择设备"
               >
                 <el-option
@@ -88,7 +96,9 @@
                 size="mini"
                 filterable
                 :clearable="false"
+                automatic-dropdown
                 default-first-option
+                :popper-append-to-body="false"
                 placeholder="请选择摄像头"
               >
                 <el-option
