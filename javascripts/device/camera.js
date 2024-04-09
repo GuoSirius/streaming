@@ -28,6 +28,7 @@ $(function() {
 
   var TAKE_PHOTO_EVENT = 'take-photo'
   var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
+  var TAKE_PHOTO_CANCEL_EVENT = 'take-photo-cancel'
 
   var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
@@ -117,6 +118,7 @@ $(function() {
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
   var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
+  var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
@@ -250,6 +252,12 @@ $(function() {
 
           return photoLists.length || 0
         },
+        canConfirm: function() {
+          var photoCount = this.photoCount
+          var allowEmptyConfirm = this.allowEmptyConfirm
+
+          return !!photoCount || allowEmptyConfirm
+        },
         canTakePhoto: function() {
           var photoCount = this.photoCount
           var isIframeMode = this.isIframeMode
@@ -310,6 +318,7 @@ $(function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
 
         this.imageSrcKey = imageSrcKey
+        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
@@ -321,6 +330,9 @@ $(function() {
         },
         confirmHandler: function(needReset) {
           emitImageLists(needReset)
+        },
+        cancelHandler: function() {
+          handshakeModelEmit(TAKE_PHOTO_CANCEL_EVENT)
         },
         refreshHandler: function(needDeleteStagingData, useQueryString) {
           refresh(needDeleteStagingData, useQueryString)

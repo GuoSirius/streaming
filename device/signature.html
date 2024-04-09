@@ -41,50 +41,150 @@
       <el-container class="device-container">
         <el-container>
           <el-main class="device-main">
-            <div class="device-content"></div>
+            <div class="device-content">
+              <img
+                v-if="isImageMode && !!realtimePreviewImage"
+                :src="realtimePreviewImage"
+                alt="实时预览图"
+                class="device-realtime-preview-image"
+                @error="realtimePreviewErrorHandler()"
+              />
+              <iframe
+                v-else-if="isIframeMode"
+                ref="streamPlayerIframe"
+                id="streamPlayerIframe"
+                :key="iframeKey"
+                :src="iframeSrc"
+                class="postmate-iframe"
+                width="100%"
+                height="100%"
+                frameborder="no"
+                scrolling="no"
+                allowfullscreen
+                mozallowfullscreen
+                webkitallowfullscreen
+              ></iframe>
+              <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
+            </div>
+
+            <!-- 设备控制 start -->
+            <div id="deviceControlAction" class="device-control-action">
+              <el-select
+                v-model="deviceName"
+                value-key="value"
+                size="mini"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                :popper-append-to-body="false"
+                placeholder="请选择设备"
+              >
+                <el-option
+                  v-for="item in DEVICE_OPTIONS"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                ></el-option>
+              </el-select>
+
+              <el-select
+                v-if="!!cameraCount"
+                v-model="cameraIndex"
+                value-key="value"
+                size="mini"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                :popper-append-to-body="false"
+                placeholder="请选择摄像头"
+              >
+                <el-option
+                  v-for="item in cameraLists"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                ></el-option>
+              </el-select>
+
+              <button
+                id="deviceControlFullscreen"
+                class="device-control-button"
+                :title="fullscreenText"
+                @click.stop="fullscreenHandler()"
+              >
+                <i id="deviceControlFullscreenIcon" class="fa" :class="[isFullscreen ? 'fa-minimize' : 'fa-arrows-alt']"></i>
+              </button>
+
+              <button
+                id="deviceControlRefresh"
+                class="device-control-button"
+                title="刷新页面"
+                @click.exact="refreshHandler()"
+                @click.alt.exact="refreshHandler(void 0, true)"
+                @click.ctrl.exact="refreshHandler(true)"
+                @click.alt.ctrl.exact="refreshHandler(true, true)"
+              >
+                <i class="fa fa-refresh"></i>
+              </button>
+
+              <!-- <button id="deviceControlOpen" class="device-control-button" title="打开设备" @click.stop="openDeviceHandler()">
+                <i class="fa-solid fa-computer"></i>
+              </button>
+
+              <button
+                id="deviceControlClose"
+                class="device-control-button"
+                title="关闭设备"
+                @click.exact.stop="closeDeviceHandler()"
+                @click.ctrl.exact.stop="closeDeviceHandler(true)"
+              >
+                <i class="fa-solid fa-power-off"></i>
+              </button> -->
+            </div>
+            <!-- 设备控制 end -->
           </el-main>
 
           <el-aside v-if="needPreview" width="300px" class="device-aside">
-            <div class="device-preview-box"></div>
+            <div class="device-preview-box">
+              <ul ref="devicePreviewLists" class="device-preview-lists">
+                <li v-for="(item, index) in photoLists" class="device-preview-item">
+                  <div class="device-preview-content">
+                    <img
+                      :src="item.base64Image || item[imageSrcKey]"
+                      :alt="'预览图' + (item[imageSrcKey] + '')"
+                      class="device-preview-image"
+                    />
+
+                    <i class="device-preview-delete fa fa-close" @click.stop="deleteImageHandler(item, index)"></i>
+                  </div>
+                </li>
+              </ul>
+            </div>
           </el-aside>
         </el-container>
 
         <el-footer v-if="needOperationButton" height="60px" class="device-footer">
-          <el-button type="danger" size="small" @click="refreshHandler()">刷新</el-button>
-          <el-button type="success" size="small" @click="confirmHandler()">确认</el-button>
-          <el-button type="primary" size="small" @click="takePhotoHandler()">拍照</el-button>
-          <!-- <el-dropdown
-            type="primary"
-            trigger="click"
-            split-button
-            hide-on-click
-            @click="takePhotoHandler()"
-            @command="commandHandler"
-          >
-            拍照
-            <el-dropdown-menu slot="dropdown" v-if="deviceCameraCount">
-              <el-dropdown-item v-for="item in deviceCameraLists" :key="item" :command="item">
-                {{ item }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown> -->
+          <el-button
+            type="danger"
+            size="small"
+            @click.exact="refreshHandler()"
+            @click.alt.exact="refreshHandler(void 0, true)"
+            @click.ctrl.exact="refreshHandler(true)"
+            @click.alt.ctrl.exact="refreshHandler(true, true)"
+          >刷新</el-button>
 
-          <el-select
-            v-model="deviceName"
-            value-key="value"
-            filterable
-            :clearable="false"
-            default-first-option
-            placeholder="请选择设备"
-          >
-            <el-option
-              v-for="item in DEVICE_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-              :disabled="item.disabled"
-            ></el-option>
-          </el-select>
+          <el-button
+            type="success" size="small"
+            :disabled="!photoCount"
+            @click.exact="confirmHandler()"
+            @click.ctrl.exact="confirmHandler(true)"
+          >确认</el-button>
+
+          <el-button type="primary" size="small" :disabled="!canTakePhoto" @click="takePhotoHandler()">拍照</el-button>
         </el-footer>
       </el-container>
     </div>
@@ -120,9 +220,8 @@
     <script src="../owner/window-query-string.bundle.js"></script>
     <script src="../owner/element-resize-observer.bundle.js"></script>
 
-    <script src="../owner/camera/high-speed-camera.bundle.js"></script>
     <script src="../owner/camera/koda-camera-service.bundle.js"></script>
-    <script src="../owner/camera/hardware-integration.bundle.js"></script>
+    <script src="../owner/signature/signature-fingerprint.bundle.js"></script>
 
     <script src="../javascripts/constant.js"></script>
     <script src="../javascripts/storage.js"></script>

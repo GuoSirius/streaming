@@ -177,9 +177,11 @@
             @click.alt.ctrl.exact="refreshHandler(true, true)"
           >刷新</el-button>
 
+          <el-button type="warning" size="small" @click="cancelHandler()">取消</el-button>
+
           <el-button
             type="success" size="small"
-            :disabled="!photoCount"
+            :disabled="!canConfirm"
             @click.exact="confirmHandler()"
             @click.ctrl.exact="confirmHandler(true)"
           >确认</el-button>
@@ -204,8 +206,8 @@
 
     <script src="../owner/vendors.bundle.js"></script>
 
-    <script src="../vendors/vue/vue.js"></script>
-    <!-- <script src="../vendors/vue/vue.min.js"></script> -->
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
     <script src="../vendors/vue/vuex.min.js"></script>
     <script src="../vendors/element-ui/index.js"></script>
     <script src="../vendors/viewerjs/viewer.min.js"></script>
