@@ -30,55 +30,44 @@ $(function() {
   var FINGERPRINT_EVENT = 'fingerprint'
   var SIGNATURE_FINGERPRINT_EVENT = 'signature-fingerprint'
   var SFP_VIDEO_EVENT = 'sfp-video'
+  var SFP_RESULT_EVENT = 'sfp-result'
 
   // name: sfp   only-name: signature   name-video: sfp-video   only-name-video: signature-video
   var DEVICE_NAME_FOR_HANVON = 'hanvon' // 汉王签字板
-  var DEVICE_NAME_FOR_KODA = 'koda' // 益光签字板，最初用于广州笔录
-  var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
-  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
-  var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
+  var DEVICE_NAME_FOR_ONLY_HANVON = 'only-hanvon' // 汉王签字板，仅签字
+  var DEVICE_NAME_FOR_JIEYU_VIDEO = 'jieyu-video' // 捷宇签字板，带录像，目前仅用于笔录
+  var DEVICE_NAME_FOR_XINTU_VIDEO = 'xintu-video' // 鑫图签字板，带录像，尚未实际应用
+  var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签字板，最初用于广州笔录
+  var DEVICE_NAME_FOR_GOSUNCN_VIDEO = 'gosuncn-video' // 高新兴签字板，带录像，最初用于广州笔录
 
-  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
+  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HANVON
 
   var DEVICE_OPTIONS = [
-    { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
-    { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
-    { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
-    { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
-    // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
-    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_HARDWARE_INTEGRATION }
+    { label: '汉王签字板', value: DEVICE_NAME_FOR_HANVON },
+    { label: '汉王签字板-仅签字', value: DEVICE_NAME_FOR_ONLY_HANVON },
+    { label: '捷宇签字板-带录像', value: DEVICE_NAME_FOR_JIEYU_VIDEO },
+    { label: '鑫图签字板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
+    { label: '益光签字板', value: DEVICE_NAME_FOR_YIGUANG },
+    { label: '高新兴签字板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_VIDEO }
   ]
 
-  var DEVICE_NAME_MAP = {
-    'zlmwvp.html': DEVICE_NAME_FOR_ZLM_WVP,
-    'zlm-wvp': DEVICE_NAME_FOR_ZLM_WVP,
-    zlmwvp: DEVICE_NAME_FOR_ZLM_WVP,
-    h5stream: DEVICE_NAME_FOR_H5STREAM,
-    usb: DEVICE_NAME_FOR_USB
-  }
+  var DEVICE_NAME_MAP = {}
 
   var DEVICE_NAME_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM,
-    // DEVICE_NAME_FOR_USB,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_HANVON,
+    DEVICE_NAME_FOR_ONLY_HANVON,
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_XINTU_VIDEO,
+    DEVICE_NAME_FOR_YIGUANG,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
 
-  var DEVICE_IMAGE_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
-  ]
+  var DEVICE_ONLY_SIGNATURE_LISTS = [DEVICE_NAME_FOR_ONLY_HANVON]
 
-  var DEVICE_STREAM_LISTS = [DEVICE_NAME_FOR_USB]
-
-  var DEVICE_IFRAME_LISTS = [
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM
+  var DEVICE_SFP_VIDEO_LISTS = [
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_XINTU_VIDEO,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
   // 私有常量定义 end
 

@@ -20,61 +20,41 @@ $(function() {
   var DEFAULT_VIEWERJS_OPTIONS = DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS
 
   // 私有常量定义 start
-  var DEVICE_NAMESPACE = 'camera'
+  var DEVICE_NAMESPACE = 'card-reader'
   var DEVICE_NAME_KEY = 'device-name'
   var DEVICE_INFORMATION_KEY = 'device-information'
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
   var DEVICE_STAGING_DATA_DURATION = 60
 
-  var TAKE_PHOTO_EVENT = 'take-photo'
-  var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
+  var CARD_READER_RESULT_EVENT = 'card-reader-result'
 
-  var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
-  var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
-  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
-  var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
+  var DEVICE_NAME_FOR_HUASHI = 'visionchina-electronics' // 华视电子
+  var DEVICE_NAME_FOR_HUASHI_DSW = 'visionchina-electronics-dsw' // 华视电子，基于 DSW 硬件集成服务
+  var DEVICE_NAME_FOR_MHCX_DSW = 'mhcx-dsw' // 金诚信，基于 DSW 硬件集成服务
 
-  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
+  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HUASHI
 
   var DEVICE_OPTIONS = [
-    { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
-    { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
-    { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
-    { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
-    // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
-    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_HARDWARE_INTEGRATION }
+    { label: '华视电子', value: DEVICE_NAME_FOR_HUASHI },
+    { label: '华视电子-DSW 硬件服务', value: DEVICE_NAME_FOR_HUASHI_DSW },
+    { label: '金诚信', value: DEVICE_NAME_FOR_MHCX_DSW }
   ]
 
   var DEVICE_NAME_MAP = {
-    'zlmwvp.html': DEVICE_NAME_FOR_ZLM_WVP,
-    'zlm-wvp': DEVICE_NAME_FOR_ZLM_WVP,
-    zlmwvp: DEVICE_NAME_FOR_ZLM_WVP,
-    h5stream: DEVICE_NAME_FOR_H5STREAM,
-    usb: DEVICE_NAME_FOR_USB
+    huashi: DEVICE_NAME_FOR_HUASHI,
+    'huashi-dsw': DEVICE_NAME_FOR_HUASHI_DSW
   }
 
   var DEVICE_NAME_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM,
-    // DEVICE_NAME_FOR_USB,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_HUASHI,
+    DEVICE_NAME_FOR_HUASHI_DSW,
+    DEVICE_NAME_FOR_MHCX_DSW
   ]
 
-  var DEVICE_IMAGE_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
-  ]
-
-  var DEVICE_STREAM_LISTS = [DEVICE_NAME_FOR_USB]
-
-  var DEVICE_IFRAME_LISTS = [
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM
+  var DEVICE_IDENTIFICATION_CARD_LISTS = [
+    DEVICE_NAME_FOR_HUASHI,
+    DEVICE_NAME_FOR_HUASHI_DSW,
+    DEVICE_NAME_FOR_MHCX_DSW
   ]
   // 私有常量定义 end
 
@@ -117,6 +97,7 @@ $(function() {
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
   var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
+  var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
@@ -250,6 +231,12 @@ $(function() {
 
           return photoLists.length || 0
         },
+        canConfirm: function() {
+          var photoCount = this.photoCount
+          var allowEmptyConfirm = this.allowEmptyConfirm
+
+          return !!photoCount || allowEmptyConfirm
+        },
         canTakePhoto: function() {
           var photoCount = this.photoCount
           var isIframeMode = this.isIframeMode
@@ -310,6 +297,7 @@ $(function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
 
         this.imageSrcKey = imageSrcKey
+        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
@@ -321,6 +309,9 @@ $(function() {
         },
         confirmHandler: function(needReset) {
           emitImageLists(needReset)
+        },
+        cancelHandler: function() {
+          handshakeModelEmit(TAKE_PHOTO_CANCEL_EVENT)
         },
         refreshHandler: function(needDeleteStagingData, useQueryString) {
           refresh(needDeleteStagingData, useQueryString)

@@ -35,7 +35,7 @@ $(function() {
   var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
   var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
   var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
-  var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
+  var DEVICE_NAME_FOR_USB_DSW = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
 
@@ -45,7 +45,7 @@ $(function() {
     { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
     { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
     // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
-    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_HARDWARE_INTEGRATION }
+    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_USB_DSW }
   ]
 
   var DEVICE_NAME_MAP = {
@@ -62,13 +62,13 @@ $(function() {
     DEVICE_NAME_FOR_ZLM_WVP,
     DEVICE_NAME_FOR_H5STREAM,
     // DEVICE_NAME_FOR_USB,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_USB_DSW
   ]
 
   var DEVICE_IMAGE_LISTS = [
     DEVICE_NAME_FOR_KODA,
     DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_USB_DSW
   ]
 
   var DEVICE_STREAM_LISTS = [DEVICE_NAME_FOR_USB]
@@ -942,7 +942,7 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL()
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.openDevice()
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.openCamera()
     }
 
@@ -985,7 +985,7 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.switchCamera(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.switchCamera(cameraIndex)
     }
   }
@@ -1026,7 +1026,7 @@ $(function() {
       if (lodash.isFunction(deviceInstance.closeCamera)) deviceInstance.closeCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.closeDevice(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.closeCamera(cameraIndex)
     }
   }
@@ -1077,7 +1077,7 @@ $(function() {
       } else deviceInstance.takePhoto(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.takePhoto(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
 
       if (takePhotoResult) return Promise.resolve(takePhotoResult)
@@ -1226,7 +1226,7 @@ $(function() {
       }
 
       openCamera()
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
       deviceInstance.use(function(context, next) {
