@@ -750,6 +750,8 @@ $(function() {
 
     if (needIncludeCache) _deviceInformation = getDeviceInformation(true)
 
+    _deviceInformation = lodash.merge({}, _deviceInformation, { deviceName: deviceName })
+
     local.set(deviceName, _deviceInformation)
 
     return _deviceInformation
@@ -951,6 +953,12 @@ $(function() {
 
   // 切换 摄像头
   function switchCamera(camera) {
+    if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
+      handshakeCallGet('refresh')
+
+      return
+    }
+
     if (!deviceInstance) return
 
     camera = camera == null ? true : camera
@@ -1035,16 +1043,26 @@ $(function() {
   function takePhoto(needAppendToPhotoLists) {
     needAppendToPhotoLists = needAppendToPhotoLists === true
 
-    if (appInstance && appInstance.isTakingPhoto) return Promise.reject(new Error('设备拍摄中，请稍后再试！！！'))
+    if (appInstance && !appInstance.canTakePhoto) return Promise.reject(new Error('设备正忙，或者拍摄数量已达上线！！！'))
 
     dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
 
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
-      return handshakeCallGet('snapshot').then(function(result) {
-        dealTakePhotoResult(result)
+      return handshakeCallGet('snapshot')
+        .then(function(result) {
+          dealTakePhotoResult(result)
 
-        return result
-      })
+          return result
+        })
+        .finally(function() {
+          delete dealTakePhotoResult.needAppendToPhotoLists
+        })
+    }
+
+    if (!deviceInstance) {
+      delete dealTakePhotoResult.needAppendToPhotoLists
+
+      return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
     }
 
     var cameraIndex = void 0
@@ -1061,7 +1079,11 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) return
+    if (!camera) {
+      delete dealTakePhotoResult.needAppendToPhotoLists
+
+      return Promise.reject(new Error('拍摄画面不存在，请切换后重试！！！'))
+    }
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
@@ -1073,6 +1095,9 @@ $(function() {
             dealTakePhotoResult(result)
 
             return result
+          })
+          .finally(function() {
+            delete dealTakePhotoResult.needAppendToPhotoLists
           })
       } else deviceInstance.takePhoto(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {

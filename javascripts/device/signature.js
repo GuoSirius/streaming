@@ -69,6 +69,12 @@ $(function() {
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
+
+  var DEVICE_MANUAL_MERGE_LISTS = [
+    DEVICE_NAME_FOR_XINTU_VIDEO,
+    DEVICE_NAME_FOR_YIGUANG,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+  ]
   // 私有常量定义 end
 
   var getFilePath = DSW_CONSTANT.getFilePath
@@ -87,19 +93,7 @@ $(function() {
 
   devicePort = CustomValidator.checkPort(devicePort, false) ? +devicePort : void 0
 
-  var cameraIndex = queryString.cameraIndex || 0
-
-  if (INTEGER_REGEXP.test(cameraIndex)) cameraIndex = +cameraIndex
-
-  var imageLists = queryString.imageLists
-  var imageSrcKey = queryString.imageSrcKey || 'path'
-  var maxImageCount = queryString.maxImageCount
-  var needFixImageItem = queryString.needFixImageItem != null && !FALSITY_REGEXP.test(queryString.needFixImageItem)
-
-  imageLists = fixImageLists(imageLists)
-  maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
-
-  var uploadUrl = queryString.uploadUrl || '/device-camera-api/uploadBase64'
+  var uploadUrl = queryString.uploadUrl || '/device-signature-api/uploadBase64'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'base64'
 
