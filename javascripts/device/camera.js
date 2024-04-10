@@ -762,7 +762,8 @@ $(function() {
 
     local.set(deviceName, _deviceInformation)
 
-    if (!isValidDeviceName) refresh(void 0, true)
+    // TODO 是否真的需要刷新，有待实践
+    // if (!isValidDeviceName) refresh(void 0, true)
 
     return _deviceInformation
   }

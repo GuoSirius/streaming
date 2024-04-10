@@ -73,6 +73,8 @@ $(function() {
   var deviceName = queryString.deviceName
   var deviceUsage = queryString.deviceUsage
 
+  var isValidDeviceName = getDeviceNameAndAlias(deviceName).isValidName
+
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
 
@@ -193,6 +195,11 @@ $(function() {
 
           return DEVICE_IDENTIFICATION_CARD_LISTS.includes(deviceName)
         },
+        isRFIDMode: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_RFID_LISTS.includes(deviceName)
+        },
         canConfirm: function() {
           var cardInformation = this.cardInformation
           var allowEmptyConfirm = this.allowEmptyConfirm
@@ -214,6 +221,13 @@ $(function() {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
         },
+        cardType: function(val, oldVal) {
+          // if (oldVal != null) stopRead(oldVal)
+
+          switchReaderType(val)
+
+          updateDeviceInformation({ cardType: val })
+        },
         cardInformation: {
           deep: true,
           immediate: true,
@@ -221,7 +235,7 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
-            stagingCurrentData(val)
+            stagingCurrentData({ cardInformation: val })
 
             this.$nextTick(function() {
               updateViewerJs()
@@ -239,8 +253,11 @@ $(function() {
       },
       methods: {
         commandHandler: function() {},
-        readCardHandler: function(needEmit) {
-          readCard(needEmit)
+        readCardHandler: function(needEmit, needContinueRead) {
+          readCard(needEmit, needContinueRead)
+        },
+        stopReadHandler: function() {
+          stopRead()
         },
         confirmHandler: function() {
           emitReadCardResult()
@@ -296,17 +313,13 @@ $(function() {
       return updateDeviceName(name, needRefresh)
     }
 
-    name = lodash.toLower(name)
-
-    var alias = DEVICE_NAME_MAP[name]
+    var device = getDeviceNameAndAlias(name)
     var isValid = DEVICE_NAME_LISTS.includes(deviceName)
 
-    name = alias || name
-
     // 存在别名并且已有设备无效时，由外部决定是否刷新
-    if (alias && !isValid) needRefresh = needRefresh === true
+    if (device.alias && !isValid) needRefresh = needRefresh === true
 
-    if (!DEVICE_NAME_LISTS.includes(name)) {
+    if (!device.isValidName) {
       name = isValid ? deviceName : getDefaultDeviceName()
 
       local.remove(DEVICE_NAME_KEY)
@@ -317,6 +330,17 @@ $(function() {
     handler()
 
     return deviceName
+  }
+
+  // 获取 设备名称及别名
+  function getDeviceNameAndAlias(name) {
+    name = lodash.toLower(name)
+
+    var alias = DEVICE_NAME_MAP[name]
+    var validName = alias || name
+    var isValidName = DEVICE_NAME_LISTS.includes(validName)
+
+    return { name: name, alias: alias, validName: validName, isValidName: isValidName }
   }
 
   // 获取 默认设备名称
@@ -375,13 +399,16 @@ $(function() {
   }
 
   // 获取 卡片信息
-  function getCardInformation(needDeleteStagingData) {
+  function getCardInformation(needReset, needDeleteStagingData) {
+    needReset = needReset === true
     needDeleteStagingData = needDeleteStagingData !== false
 
     var cardInformation = {}
 
     if (appInstance) {
       cardInformation = appInstance.cardInformation
+
+      if (needReset) appInstance.cardInformation = {}
     }
 
     cardInformation = fixCardInformation(cardInformation)
@@ -403,15 +430,15 @@ $(function() {
     return result
   }
 
-  function emitReadCardResult(needDeleteStagingData) {
-    return getCardInformation(needDeleteStagingData)
+  function emitReadCardResult(needReset, needDeleteStagingData) {
+    return getCardInformation(needReset, needDeleteStagingData)
   }
 
   // 设置 卡片信息
   function setCardInformation(cardInformation) {
     cardInformation = fixCardInformation(cardInformation)
 
-    stagingCurrentData(cardInformation)
+    stagingCurrentData({ cardInformation: cardInformation })
 
     if (!appInstance) return
 
@@ -419,10 +446,15 @@ $(function() {
   }
 
   // 修正 卡片信息
-  function fixCardInformation(cardInformation, needNull) {
-    needNull = needNull !== false
+  function fixCardInformation(cardInformation, needCardInformation) {
+    needCardInformation = needCardInformation !== false
 
-    return needNull ? null : cardInformation
+    // TODO 数据处理
+    if (!lodash.isPlainObject(cardInformation)) cardInformation = {}
+
+    if (!lodash.isEmpty(cardInformation)) return cardInformation
+
+    return needCardInformation ? cardInformation : null
   }
 
   // 暂存 当前数据
@@ -430,21 +462,23 @@ $(function() {
     return getStagingData(needIncludeInput).then(function(result) {
       var _stagingData = result
 
-      if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
-      else if (!lodash.isPlainObject(currentData)) currentData = {}
-
-      var _imageLists = currentData.imageLists
-
-      if (appInstance) {
-        if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
+      if (!lodash.isPlainObject(currentData)) {
+        if (currentData != null) currentData = { cardInformation: currentData }
+        else currentData = {}
       }
 
-      if (lodash.isArray(_imageLists)) _stagingData.imageLists = _imageLists
+      var _cardInformation = currentData.cardInformation
 
-      _imageLists = _stagingData.imageLists
-      _imageLists = fixCardInformation(_imageLists)
+      if (appInstance) {
+        if (_cardInformation == null) _cardInformation = appInstance.cardInformation
+      }
 
-      _stagingData.imageLists = _imageLists
+      if (_cardInformation != null) _stagingData.cardInformation = _cardInformation
+
+      _cardInformation = _stagingData.cardInformation
+      _cardInformation = fixCardInformation(_cardInformation)
+
+      _stagingData.cardInformation = _cardInformation
 
       return db.setItem(DEVICE_STAGING_DATA_KEY, _stagingData).then(function(result) {
         stagingData = _stagingData
@@ -472,18 +506,20 @@ $(function() {
 
         _stagingData = result
 
-        if (lodash.isArray(_stagingData)) _stagingData = { imageLists: _stagingData }
-        else if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
-
-        var _imageLists = _stagingData.imageLists
-
-        _imageLists = fixCardInformation(_imageLists)
-
-        if (!hasStagingData && needIncludeInput) {
-          if (lodash.isEmpty(_imageLists)) _imageLists = []
+        if (!lodash.isPlainObject(_stagingData)) {
+          if (_stagingData != null) _stagingData = { cardInformation: _stagingData }
+          else _stagingData = {}
         }
 
-        _stagingData.imageLists = _imageLists
+        var _cardInformation = _stagingData.cardInformation
+
+        _cardInformation = fixCardInformation(_cardInformation)
+
+        if (!hasStagingData && needIncludeInput) {
+          if (lodash.isEmpty(_cardInformation)) _cardInformation = cardInformation
+        }
+
+        _stagingData.cardInformation = _cardInformation
 
         stagingData = _stagingData
 
@@ -499,7 +535,7 @@ $(function() {
 
       if (!appInstance) return result
 
-      appInstance.photoLists = result.imageLists
+      appInstance.cardInformation = result.cardInformation
 
       return result
     })
@@ -520,13 +556,18 @@ $(function() {
 
   // 保存 设备信息
   function saveDeviceInformation(needIncludeCache) {
-    needIncludeCache = needIncludeCache === true
+    needIncludeCache = needIncludeCache === true || !isValidDeviceName
 
     var _deviceInformation = lodash.cloneDeep(queryString)
 
     if (needIncludeCache) _deviceInformation = getDeviceInformation(true)
 
+    _deviceInformation = lodash.merge({}, _deviceInformation, { deviceName: deviceName })
+
     local.set(deviceName, _deviceInformation)
+
+    // TODO 是否真的需要刷新，有待实践
+    // if (!isValidDeviceName) refresh(void 0, true)
 
     return _deviceInformation
   }
@@ -568,7 +609,7 @@ $(function() {
     }
 
     _deviceInformation = lodash.mergeWith(
-      {},
+      { cardType: cardType },
       destination,
       source,
       { deviceName: deviceName },
@@ -579,12 +620,11 @@ $(function() {
       }
     )
 
-    var _cameraIndex = _deviceInformation.cameraIndex
+    var _cardType = _deviceInformation.cardType
 
-    if (INTEGER_REGEXP.test(_cameraIndex)) _cameraIndex = +_cameraIndex
-    else if (!_cameraIndex) _cameraIndex = 0
+    _cardType = _cardType == null ? '' : _cardType
 
-    _deviceInformation.cameraIndex = _cameraIndex
+    _deviceInformation.cardType = _cardType
 
     deviceInformation = _deviceInformation
 
@@ -597,7 +637,7 @@ $(function() {
 
     if (!appInstance) return _deviceInformation
 
-    appInstance.cameraIndex = _deviceInformation.cameraIndex
+    appInstance.cardType = _deviceInformation.cardType
 
     return _deviceInformation
   }
@@ -628,6 +668,9 @@ $(function() {
     if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
   }
 
+  // 切换 阅读器类型
+  function switchReaderType() {}
+
   // 停止 读卡
   function stopRead() {}
 
@@ -652,6 +695,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.readCard = readCard
   DSW_HANDSHAKE_MODEL.stopRead = stopRead
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  DSW_HANDSHAKE_MODEL.switchReaderType = switchReaderType
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation
   // postmate-iframe end
