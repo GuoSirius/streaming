@@ -32,13 +32,15 @@ $(function() {
   var DEVICE_NAME_FOR_HUASHI = 'visionchina-electronics' // 华视电子
   var DEVICE_NAME_FOR_HUASHI_DSW = 'visionchina-electronics-dsw' // 华视电子，基于 DSW 硬件集成服务
   var DEVICE_NAME_FOR_MHCX_DSW = 'mhcx-dsw' // 金诚信，基于 DSW 硬件集成服务
+  var DEVICE_NAME_FOR_SKOW = 'skow' // 斯科 RFID
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HUASHI
 
   var DEVICE_OPTIONS = [
     { label: '华视电子', value: DEVICE_NAME_FOR_HUASHI },
     { label: '华视电子-DSW 硬件服务', value: DEVICE_NAME_FOR_HUASHI_DSW },
-    { label: '金诚信-DSW 硬件服务', value: DEVICE_NAME_FOR_MHCX_DSW }
+    { label: '金诚信-DSW 硬件服务', value: DEVICE_NAME_FOR_MHCX_DSW },
+    { label: '斯科 RFID', value: DEVICE_NAME_FOR_SKOW }
   ]
 
   var DEVICE_NAME_MAP = {
@@ -49,7 +51,8 @@ $(function() {
   var DEVICE_NAME_LISTS = [
     DEVICE_NAME_FOR_HUASHI,
     DEVICE_NAME_FOR_HUASHI_DSW,
-    DEVICE_NAME_FOR_MHCX_DSW
+    DEVICE_NAME_FOR_MHCX_DSW,
+    DEVICE_NAME_FOR_SKOW
   ]
 
   var DEVICE_IDENTIFICATION_CARD_LISTS = [
@@ -57,6 +60,8 @@ $(function() {
     DEVICE_NAME_FOR_HUASHI_DSW,
     DEVICE_NAME_FOR_MHCX_DSW
   ]
+
+  var DEVICE_RFID_LISTS = [DEVICE_NAME_FOR_SKOW]
   // 私有常量定义 end
 
   var getFilePath = DSW_CONSTANT.getFilePath
@@ -75,8 +80,11 @@ $(function() {
 
   devicePort = CustomValidator.checkPort(devicePort, false) ? +devicePort : void 0
 
+  var cardType = queryString.cardType || ''
   var cardInformation = queryString.cardInformation
   var needContinuousRead = queryString.needContinuousRead != null && !FALSITY_REGEXP.test(queryString.needContinuousRead)
+
+  cardInformation = fixCardInformation(cardInformation)
 
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
@@ -102,7 +110,7 @@ $(function() {
   var hasDirtyData = false
 
   var stagingData = { cardInformation: {} }
-  var deviceInformation = {}
+  var deviceInformation = { cardType: '' }
 
   var $document = $(document)
   var $app = $('#app')
@@ -117,8 +125,8 @@ $(function() {
   var $deviceControlClose = $('#deviceControlClose')
 
   var $deviceControlReadCard = $('#deviceControlReadCard')
+  var $deviceControlStopRead = $('#deviceControlStopRead')
   // 设备控制 end
-
 
   var appDom = $app.get(0)
 
@@ -164,9 +172,14 @@ $(function() {
     appInstance = new Vue({
       el: '#app',
       data: function() {
+        var deviceInformation = getDeviceInformation()
+
         return {
           deviceName: updateDeviceName(),
           isFullscreen: false,
+
+          cardType: deviceInformation.cardType,
+          cardTypeLists: [],
 
           isReading: false,
           cardInformation: {},
@@ -361,11 +374,8 @@ $(function() {
     else screenfull.request(_appDom)
   }
 
-  // 读卡
-  function readCard(needEmit) {}
-
-  // 获取 读卡结果
-  function getReadCardResult(needDeleteStagingData) {
+  // 获取 卡片信息
+  function getCardInformation(needDeleteStagingData) {
     needDeleteStagingData = needDeleteStagingData !== false
 
     var cardInformation = {}
@@ -393,13 +403,8 @@ $(function() {
     return result
   }
 
-  // 获取 卡片信息
-  function getCardInformation(needDeleteStagingData) {
-    return getReadCardResult(needDeleteStagingData)
-  }
-
   function emitReadCardResult(needDeleteStagingData) {
-    return getReadCardResult(needDeleteStagingData)
+    return getCardInformation(needDeleteStagingData)
   }
 
   // 设置 卡片信息
@@ -623,6 +628,15 @@ $(function() {
     if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
   }
 
+  // 停止 读卡
+  function stopRead() {}
+
+  // 读卡
+  function readCard(needEmit, needContinueRead) {}
+
+  // 处理 读卡结果
+  function dealReadCardResult() {}
+
   // 初始化 设备
   function initializeDevice() {
     updateDeviceName()
@@ -636,6 +650,7 @@ $(function() {
   // postmate-iframe start
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.readCard = readCard
+  DSW_HANDSHAKE_MODEL.stopRead = stopRead
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation

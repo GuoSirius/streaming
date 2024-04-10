@@ -88,6 +88,8 @@ $(function() {
   var deviceName = queryString.deviceName
   var deviceUsage = queryString.deviceUsage
 
+  var isValidDeviceName = getDeviceNameAndAlias(deviceName).isValidName
+
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
 
@@ -156,7 +158,6 @@ $(function() {
   var $deviceControlRefresh = $('#deviceControlRefresh')
   var $deviceControlClose = $('#deviceControlClose')
   // 设备控制 end
-
 
   var appDom = $app.get(0)
 
@@ -398,17 +399,13 @@ $(function() {
       return updateDeviceName(name, needRefresh)
     }
 
-    name = lodash.toLower(name)
-
-    var alias = DEVICE_NAME_MAP[name]
+    var device = getDeviceNameAndAlias(name)
     var isValid = DEVICE_NAME_LISTS.includes(deviceName)
 
-    name = alias || name
-
     // 存在别名并且已有设备无效时，由外部决定是否刷新
-    if (alias && !isValid) needRefresh = needRefresh === true
+    if (device.alias && !isValid) needRefresh = needRefresh === true
 
-    if (!DEVICE_NAME_LISTS.includes(name)) {
+    if (!device.isValidName) {
       name = isValid ? deviceName : getDefaultDeviceName()
 
       local.remove(DEVICE_NAME_KEY)
@@ -419,6 +416,17 @@ $(function() {
     handler()
 
     return deviceName
+  }
+
+  // 获取 设备名称及别名
+  function getDeviceNameAndAlias(name) {
+    name = lodash.toLower(name)
+
+    var alias = DEVICE_NAME_MAP[name]
+    var validName = alias || name
+    var isValidName = DEVICE_NAME_LISTS.includes(validName)
+
+    return { name: name, alias: alias, validName: validName, isValidName: isValidName }
   }
 
   // 获取 默认设备名称
@@ -744,7 +752,7 @@ $(function() {
 
   // 保存 设备信息
   function saveDeviceInformation(needIncludeCache) {
-    needIncludeCache = needIncludeCache === true
+    needIncludeCache = needIncludeCache === true || !isValidDeviceName
 
     var _deviceInformation = lodash.cloneDeep(queryString)
 
@@ -753,6 +761,8 @@ $(function() {
     _deviceInformation = lodash.merge({}, _deviceInformation, { deviceName: deviceName })
 
     local.set(deviceName, _deviceInformation)
+
+    if (!isValidDeviceName) refresh(void 0, true)
 
     return _deviceInformation
   }
@@ -1113,9 +1123,10 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
 
-      if (takePhotoResult) return Promise.resolve(takePhotoResult)
+      if (takePhotoResult instanceof Error) return Promise.reject(takePhotoResult)
+      else if (takePhotoResult) return Promise.resolve(takePhotoResult)
 
-      return Promise.reject('获取拍照图片失败！！！')
+      return Promise.reject(new Error('获取拍照图片失败！！！'))
     }
 
     return new Promise(function(resolve, reject) {
@@ -1132,7 +1143,7 @@ $(function() {
     })
   }
 
-  // 处理 拍照结果
+  // 处理 拍照结果，仅返回 null 或者 真实有效的拍照结果
   function dealTakePhotoResult(takePhotoResult) {
     var imageItem = takePhotoResult
 
