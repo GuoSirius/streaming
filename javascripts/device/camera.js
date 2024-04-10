@@ -1048,6 +1048,8 @@ $(function() {
     dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
 
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
+      if (appInstance) appInstance.isTakingPhoto = true
+
       return handshakeCallGet('snapshot')
         .then(function(result) {
           dealTakePhotoResult(result)
@@ -1055,6 +1057,8 @@ $(function() {
           return result
         })
         .finally(function() {
+          if (appInstance) appInstance.isTakingPhoto = false
+
           delete dealTakePhotoResult.needAppendToPhotoLists
         })
     }
@@ -1085,6 +1089,8 @@ $(function() {
       return Promise.reject(new Error('拍摄画面不存在，请切换后重试！！！'))
     }
 
+    if (appInstance) appInstance.isTakingPhoto = true
+
     if (deviceName === DEVICE_NAME_FOR_KODA) {
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
         return CanvasFamily.getImageCanvas(realtimePreviewImage)
@@ -1097,6 +1103,8 @@ $(function() {
             return result
           })
           .finally(function() {
+            if (appInstance) appInstance.isTakingPhoto = false
+
             delete dealTakePhotoResult.needAppendToPhotoLists
           })
       } else deviceInstance.takePhoto(cameraIndex)
@@ -1107,14 +1115,20 @@ $(function() {
 
       if (takePhotoResult) return Promise.resolve(takePhotoResult)
 
-      return Promise.reject('获取拍照结果失败！！！')
+      return Promise.reject('获取拍照图片失败！！！')
     }
 
     return new Promise(function(resolve, reject) {
-      if (appInstance) appInstance.isTakingPhoto = true
-
       dealTakePhotoResult.reject = reject
       dealTakePhotoResult.resolve = resolve
+
+      dealTakePhotoResult.timerId = setTimeout(function(e) {
+        if (!dealTakePhotoResult.timerId) return
+
+        dealTakePhotoResult.timerId = 0
+
+        dealTakePhotoResult(new Error('拍照超时！！！'))
+      }, 3000)
     })
   }
 
@@ -1125,11 +1139,18 @@ $(function() {
     var reject = dealTakePhotoResult.reject
     var resolve = dealTakePhotoResult.resolve
 
-    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
+    var timerId = dealTakePhotoResult.timerId
+    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists
+
+    var isTimeout = timerId === 0 || imageItem instanceof Error
+    var needAppendToPhotoLists = needAppendToPhotoLists === true
 
     delete dealTakePhotoResult.reject
     delete dealTakePhotoResult.resolve
+    delete dealTakePhotoResult.timerId
     delete dealTakePhotoResult.needAppendToPhotoLists
+
+    clearTimeout(timerId)
 
     if (!lodash.isFunction(reject)) reject = lodash.noop
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
@@ -1138,7 +1159,9 @@ $(function() {
 
     takePhotoResult = fixImageItem(takePhotoResult)
 
-    if (!takePhotoResult) {
+    if (isTimeout || !takePhotoResult) {
+      if (isTimeout && !(imageItem instanceof Error)) imageItem = new Error('拍照失败！！！')
+
       reject(imageItem)
 
       return takePhotoResult
