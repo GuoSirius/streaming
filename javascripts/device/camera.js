@@ -88,7 +88,9 @@ $(function() {
   var deviceName = queryString.deviceName
   var deviceUsage = queryString.deviceUsage
 
-  var isValidDeviceName = getDeviceNameAndAlias(deviceName).isValidName
+  var device = getDeviceNameAndAlias(deviceName)
+  var isValidAliasName = device.isValidAliasName
+  var isValidDeviceName = device.isValidDeviceName
 
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
@@ -400,13 +402,20 @@ $(function() {
     }
 
     var device = getDeviceNameAndAlias(name)
-    var isValid = DEVICE_NAME_LISTS.includes(deviceName)
+
+    var alias = device.alias
+    var aliasName = device.aliasName
+    var validDeviceName = device.validDeviceName
+    var isValidAliasName = device.isValidAliasName
+    var isValidDeviceName = device.isValidDeviceName
+
+    name = aliasName
 
     // 存在别名并且已有设备无效时，由外部决定是否刷新
-    if (device.alias && !isValid) needRefresh = needRefresh === true
+    if (alias && !isValidDeviceName) needRefresh = needRefresh === true
 
-    if (!device.isValidName) {
-      name = isValid ? deviceName : getDefaultDeviceName()
+    if (!isValidAliasName) {
+      name = validDeviceName
 
       local.remove(DEVICE_NAME_KEY)
 
@@ -423,10 +432,25 @@ $(function() {
     name = lodash.toLower(name)
 
     var alias = DEVICE_NAME_MAP[name]
-    var validName = alias || name
-    var isValidName = DEVICE_NAME_LISTS.includes(validName)
 
-    return { name: name, alias: alias, validName: validName, isValidName: isValidName }
+    var aliasName = alias || name
+    var isValidAliasName = DEVICE_NAME_LISTS.includes(aliasName)
+    var isValidDeviceName = DEVICE_NAME_LISTS.includes(deviceName)
+
+    var validDeviceName = ''
+
+    if (isValidAliasName) validDeviceName = aliasName
+    else if (isValidDeviceName) validDeviceName = deviceName
+    else validDeviceName = getDefaultDeviceName()
+
+    return {
+      name: name,
+      alias: alias,
+      aliasName: aliasName,
+      validDeviceName: validDeviceName,
+      isValidAliasName: isValidAliasName,
+      isValidDeviceName: isValidDeviceName
+    }
   }
 
   // 获取 默认设备名称
@@ -752,7 +776,7 @@ $(function() {
 
   // 保存 设备信息
   function saveDeviceInformation(needIncludeCache) {
-    needIncludeCache = needIncludeCache === true || !isValidDeviceName
+    needIncludeCache = needIncludeCache === true || !isValidAliasName
 
     var _deviceInformation = lodash.cloneDeep(queryString)
 
@@ -763,7 +787,7 @@ $(function() {
     local.set(deviceName, _deviceInformation)
 
     // TODO 是否真的需要刷新，有待实践
-    // if (!isValidDeviceName) refresh(void 0, true)
+    // if (!isValidAliasName) refresh(void 0, true)
 
     return _deviceInformation
   }

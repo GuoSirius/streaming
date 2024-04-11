@@ -67,6 +67,27 @@
               ></el-option>
             </el-select>
 
+            <el-select
+              v-if="!!cardTypeCount"
+              v-model="cardType"
+              value-key="value"
+              size="mini"
+              filterable
+              :clearable="false"
+              automatic-dropdown
+              default-first-option
+              :popper-append-to-body="false"
+              placeholder="请选择卡片类型"
+            >
+              <el-option
+                v-for="item in cardTypeLists"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+                :disabled="item.disabled"
+              ></el-option>
+            </el-select>
+
             <button
               id="deviceControlFullscreen"
               class="device-control-button"

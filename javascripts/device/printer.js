@@ -28,13 +28,14 @@ $(function() {
 
   var TAKE_PHOTO_EVENT = 'take-photo'
   var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
+  var TAKE_PHOTO_CANCEL_EVENT = 'take-photo-cancel'
 
   var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
   var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
   var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
   var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
-  var DEVICE_NAME_FOR_HARDWARE_INTEGRATION = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
+  var DEVICE_NAME_FOR_USB_DSW = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
 
@@ -44,7 +45,7 @@ $(function() {
     { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
     { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
     // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
-    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_HARDWARE_INTEGRATION }
+    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_USB_DSW }
   ]
 
   var DEVICE_NAME_MAP = {
@@ -61,13 +62,13 @@ $(function() {
     DEVICE_NAME_FOR_ZLM_WVP,
     DEVICE_NAME_FOR_H5STREAM,
     // DEVICE_NAME_FOR_USB,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_USB_DSW
   ]
 
   var DEVICE_IMAGE_LISTS = [
     DEVICE_NAME_FOR_KODA,
     DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_HARDWARE_INTEGRATION
+    DEVICE_NAME_FOR_USB_DSW
   ]
 
   var DEVICE_STREAM_LISTS = [DEVICE_NAME_FOR_USB]
@@ -86,6 +87,10 @@ $(function() {
 
   var deviceName = queryString.deviceName
   var deviceUsage = queryString.deviceUsage
+
+  var device = getDeviceNameAndAlias(deviceName)
+  var isValidAliasName = device.isValidAliasName
+  var isValidDeviceName = device.isValidDeviceName
 
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
@@ -117,6 +122,7 @@ $(function() {
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
   var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
+  var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
@@ -154,7 +160,6 @@ $(function() {
   var $deviceControlRefresh = $('#deviceControlRefresh')
   var $deviceControlClose = $('#deviceControlClose')
   // 设备控制 end
-
 
   var appDom = $app.get(0)
 
@@ -250,6 +255,12 @@ $(function() {
 
           return photoLists.length || 0
         },
+        canConfirm: function() {
+          var photoCount = this.photoCount
+          var allowEmptyConfirm = this.allowEmptyConfirm
+
+          return !!photoCount || allowEmptyConfirm
+        },
         canTakePhoto: function() {
           var photoCount = this.photoCount
           var isIframeMode = this.isIframeMode
@@ -310,6 +321,7 @@ $(function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
 
         this.imageSrcKey = imageSrcKey
+        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
@@ -321,6 +333,9 @@ $(function() {
         },
         confirmHandler: function(needReset) {
           emitImageLists(needReset)
+        },
+        cancelHandler: function() {
+          handshakeModelEmit(TAKE_PHOTO_CANCEL_EVENT)
         },
         refreshHandler: function(needDeleteStagingData, useQueryString) {
           refresh(needDeleteStagingData, useQueryString)
@@ -386,18 +401,21 @@ $(function() {
       return updateDeviceName(name, needRefresh)
     }
 
-    name = lodash.toLower(name)
+    var device = getDeviceNameAndAlias(name)
 
-    var alias = DEVICE_NAME_MAP[name]
-    var isValid = DEVICE_NAME_LISTS.includes(deviceName)
+    var alias = device.alias
+    var aliasName = device.aliasName
+    var validDeviceName = device.validDeviceName
+    var isValidAliasName = device.isValidAliasName
+    var isValidDeviceName = device.isValidDeviceName
 
-    name = alias || name
+    name = aliasName
 
     // 存在别名并且已有设备无效时，由外部决定是否刷新
-    if (alias && !isValid) needRefresh = needRefresh === true
+    if (alias && !isValidDeviceName) needRefresh = needRefresh === true
 
-    if (!DEVICE_NAME_LISTS.includes(name)) {
-      name = isValid ? deviceName : getDefaultDeviceName()
+    if (!isValidAliasName) {
+      name = validDeviceName
 
       local.remove(DEVICE_NAME_KEY)
 
@@ -407,6 +425,32 @@ $(function() {
     handler()
 
     return deviceName
+  }
+
+  // 获取 设备名称及别名
+  function getDeviceNameAndAlias(name) {
+    name = lodash.toLower(name)
+
+    var alias = DEVICE_NAME_MAP[name]
+
+    var aliasName = alias || name
+    var isValidAliasName = DEVICE_NAME_LISTS.includes(aliasName)
+    var isValidDeviceName = DEVICE_NAME_LISTS.includes(deviceName)
+
+    var validDeviceName = ''
+
+    if (isValidAliasName) validDeviceName = aliasName
+    else if (isValidDeviceName) validDeviceName = deviceName
+    else validDeviceName = getDefaultDeviceName()
+
+    return {
+      name: name,
+      alias: alias,
+      aliasName: aliasName,
+      validDeviceName: validDeviceName,
+      isValidAliasName: isValidAliasName,
+      isValidDeviceName: isValidDeviceName
+    }
   }
 
   // 获取 默认设备名称
@@ -732,13 +776,18 @@ $(function() {
 
   // 保存 设备信息
   function saveDeviceInformation(needIncludeCache) {
-    needIncludeCache = needIncludeCache === true
+    needIncludeCache = needIncludeCache === true || !isValidAliasName
 
     var _deviceInformation = lodash.cloneDeep(queryString)
 
     if (needIncludeCache) _deviceInformation = getDeviceInformation(true)
 
+    _deviceInformation = lodash.merge({}, _deviceInformation, { deviceName: deviceName })
+
     local.set(deviceName, _deviceInformation)
+
+    // TODO 是否真的需要刷新，有待实践
+    // if (!isValidAliasName) refresh(void 0, true)
 
     return _deviceInformation
   }
@@ -930,7 +979,7 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL()
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.openDevice()
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.openCamera()
     }
 
@@ -939,6 +988,12 @@ $(function() {
 
   // 切换 摄像头
   function switchCamera(camera) {
+    if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
+      handshakeCallGet('refresh')
+
+      return
+    }
+
     if (!deviceInstance) return
 
     camera = camera == null ? true : camera
@@ -973,7 +1028,7 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.switchCamera(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.switchCamera(cameraIndex)
     }
   }
@@ -1014,7 +1069,7 @@ $(function() {
       if (lodash.isFunction(deviceInstance.closeCamera)) deviceInstance.closeCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.closeDevice(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.closeCamera(cameraIndex)
     }
   }
@@ -1023,16 +1078,30 @@ $(function() {
   function takePhoto(needAppendToPhotoLists) {
     needAppendToPhotoLists = needAppendToPhotoLists === true
 
-    if (appInstance && appInstance.isTakingPhoto) return Promise.reject(new Error('设备拍摄中，请稍后再试！！！'))
+    if (appInstance && !appInstance.canTakePhoto) return Promise.reject(new Error('设备正忙，或者拍摄数量已达上线！！！'))
 
     dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
 
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
-      return handshakeCallGet('snapshot').then(function(result) {
-        dealTakePhotoResult(result)
+      if (appInstance) appInstance.isTakingPhoto = true
 
-        return result
-      })
+      return handshakeCallGet('snapshot')
+        .then(function(result) {
+          dealTakePhotoResult(result)
+
+          return result
+        })
+        .finally(function() {
+          if (appInstance) appInstance.isTakingPhoto = false
+
+          delete dealTakePhotoResult.needAppendToPhotoLists
+        })
+    }
+
+    if (!deviceInstance) {
+      delete dealTakePhotoResult.needAppendToPhotoLists
+
+      return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
     }
 
     var cameraIndex = void 0
@@ -1049,7 +1118,13 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) return
+    if (!camera) {
+      delete dealTakePhotoResult.needAppendToPhotoLists
+
+      return Promise.reject(new Error('拍摄画面不存在，请切换后重试！！！'))
+    }
+
+    if (appInstance) appInstance.isTakingPhoto = true
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
@@ -1062,37 +1137,56 @@ $(function() {
 
             return result
           })
+          .finally(function() {
+            if (appInstance) appInstance.isTakingPhoto = false
+
+            delete dealTakePhotoResult.needAppendToPhotoLists
+          })
       } else deviceInstance.takePhoto(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.takePhoto(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
 
-      if (takePhotoResult) return Promise.resolve(takePhotoResult)
+      if (takePhotoResult instanceof Error) return Promise.reject(takePhotoResult)
+      else if (takePhotoResult) return Promise.resolve(takePhotoResult)
 
-      return Promise.reject('获取拍照结果失败！！！')
+      return Promise.reject(new Error('获取拍照图片失败！！！'))
     }
 
     return new Promise(function(resolve, reject) {
-      if (appInstance) appInstance.isTakingPhoto = true
-
       dealTakePhotoResult.reject = reject
       dealTakePhotoResult.resolve = resolve
+
+      dealTakePhotoResult.timerId = setTimeout(function(e) {
+        if (!dealTakePhotoResult.timerId) return
+
+        dealTakePhotoResult.timerId = 0
+
+        dealTakePhotoResult(new Error('拍照超时！！！'))
+      }, 3000)
     })
   }
 
-  // 处理 拍照结果
+  // 处理 拍照结果，仅返回 null 或者 真实有效的拍照结果
   function dealTakePhotoResult(takePhotoResult) {
     var imageItem = takePhotoResult
 
     var reject = dealTakePhotoResult.reject
     var resolve = dealTakePhotoResult.resolve
 
-    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
+    var timerId = dealTakePhotoResult.timerId
+    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists
+
+    var isTimeout = timerId === 0 || imageItem instanceof Error
+    var needAppendToPhotoLists = needAppendToPhotoLists === true
 
     delete dealTakePhotoResult.reject
     delete dealTakePhotoResult.resolve
+    delete dealTakePhotoResult.timerId
     delete dealTakePhotoResult.needAppendToPhotoLists
+
+    clearTimeout(timerId)
 
     if (!lodash.isFunction(reject)) reject = lodash.noop
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
@@ -1101,7 +1195,9 @@ $(function() {
 
     takePhotoResult = fixImageItem(takePhotoResult)
 
-    if (!takePhotoResult) {
+    if (isTimeout || !takePhotoResult) {
+      if (isTimeout && !(imageItem instanceof Error)) imageItem = new Error('拍照失败！！！')
+
       reject(imageItem)
 
       return takePhotoResult
@@ -1214,7 +1310,7 @@ $(function() {
       }
 
       openCamera()
-    } else if (deviceName === DEVICE_NAME_FOR_HARDWARE_INTEGRATION) {
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
       deviceInstance.use(function(context, next) {
