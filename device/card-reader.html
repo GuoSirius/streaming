@@ -114,9 +114,12 @@
               class="device-control-button"
               title="读卡"
               @click.exact.stop="readCardHandler(true)"
+              @click.alt.exact.stop="readCardHandler(true, true)"
               @click.ctrl.exact.stop="readCardHandler()"
+              @click.alt.ctrl.exact.stop="readCardHandler(void 0, true)"
             >
-              <i class="fa-solid fa-address-card"></i>
+              <!-- <i class="fa-solid" :class="[isReading ? 'fa-credit-card' : 'fa-address-card']"></i> -->
+              <i class="fa-regular" :class="[isReading ? 'fa-credit-card' : 'fa-address-card']"></i>
             </button>
           </div>
           <!-- 设备控制 end -->
@@ -141,8 +144,10 @@
             size="small"
             :disabled="!canRead"
             @click.exact="readCardHandler()"
+            @click.alt.exact="readCardHandler(void 0, true)"
             @click.ctrl.exact="readCardHandler(true)"
-          >读卡</el-button>
+            @click.alt.ctrl.exact="readCardHandler(true, true)"
+          >{{ cardOperationText }}</el-button>
         </el-footer>
       </el-container>
     </div>

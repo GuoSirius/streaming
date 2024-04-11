@@ -222,6 +222,11 @@ $(function() {
           var isFullscreen = this.isFullscreen
 
           return isFullscreen ? '退出全屏' : '开启全屏'
+        },
+        cardOperationText: function() {
+          var isReading = this.isReading
+
+          return isReading ? '停止' : '读卡'
         }
       },
       watch: {
@@ -231,7 +236,7 @@ $(function() {
         cardType: function(val, oldVal) {
           // if (oldVal != null) stopRead(oldVal)
 
-          switchReaderType(val)
+          switchRead(val)
 
           updateDeviceInformation({ cardType: val })
         },
@@ -261,7 +266,7 @@ $(function() {
       methods: {
         commandHandler: function() {},
         readCardHandler: function(needEmit, needContinueRead) {
-          readCard(needEmit, needContinueRead)
+          readCard(needEmit, needContinueRead, true)
         },
         stopReadHandler: function() {
           stopRead()
@@ -478,8 +483,10 @@ $(function() {
   function fixCardInformation(cardInformation, needCardInformation) {
     needCardInformation = needCardInformation !== false
 
-    // TODO 数据处理
-    if (!lodash.isPlainObject(cardInformation)) cardInformation = {}
+    if (!lodash.isPlainObject(cardInformation)) {
+      if (cardInformation == null) cardInformation = {}
+      else cardInformation = { cardNo: cardInformation }
+    }
 
     if (!lodash.isEmpty(cardInformation)) return cardInformation
 
@@ -492,8 +499,8 @@ $(function() {
       var _stagingData = result
 
       if (!lodash.isPlainObject(currentData)) {
-        if (currentData != null) currentData = { cardInformation: currentData }
-        else currentData = {}
+        if (currentData == null) currentData = {}
+        else currentData = { cardInformation: currentData }
       }
 
       var _cardInformation = currentData.cardInformation
@@ -536,8 +543,8 @@ $(function() {
         _stagingData = result
 
         if (!lodash.isPlainObject(_stagingData)) {
-          if (_stagingData != null) _stagingData = { cardInformation: _stagingData }
-          else _stagingData = {}
+          if (_stagingData == null) _stagingData = {}
+          else _stagingData = { cardInformation: _stagingData }
         }
 
         var _cardInformation = _stagingData.cardInformation
@@ -697,21 +704,137 @@ $(function() {
     if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
   }
 
-  // 切换 阅读器类型
-  function switchReaderType() {}
+  // 统一 读卡类型列表
+  function unifyCardTypeLists(cardTypeLists, isRecursion) {
+    isRecursion = isRecursion === true
+
+    var isInvalid = !cardTypeLists || (!lodash.isString(cardTypeLists) && !lodash.isArray(cardTypeLists))
+
+    cardTypeLists = lodash.castArray(cardTypeLists)
+      .map(function(item, index) {
+        if (item && lodash.isString(item)) return { label: item, value: index }
+
+        return item
+      })
+      .filter(function(item) {
+        return lodash.isPlainObject(item) && !!item.label
+      })
+
+    cardTypeLists = lodash.uniqBy(cardTypeLists, 'value')
+
+    if (isInvalid && !isRecursion && appInstance) {
+      cardTypeLists = appInstance.cardTypeLists
+
+      return unifyCardTypeLists(cardTypeLists, true)
+    }
+
+    return cardTypeLists
+  }
+
+  //  更新 读卡类型列表
+  function updateCardTypeLists(cardTypeLists, needSwitchRead) {
+    if (!appInstance) return
+
+    var cardType = appInstance.cardType
+
+    cardTypeLists = unifyCameraLists(cardTypeLists)
+
+    var card = cardTypeLists.find(function(item) {
+      return item.value === cardType
+    })
+
+    if (!card) card = cardTypeLists[0]
+
+    if (card) cardType = card.value
+
+    appInstance.cardType = cardType
+    appInstance.cardTypeLists = cardTypeLists
+
+    if (needSwitchRead !== true) return
+
+    switchRead()
+  }
+
+  var debouncedUpdateCardTypeLists = lodash.debounce(updateCardTypeLists, 300, { leading: false, trailing: true })
+
+  // 切换 读卡
+  function switchRead() {}
+
+  var debouncedSwitchRead = lodash.debounce(switchRead, 300, { leading: false, trailing: true })
 
   // 停止 读卡
   function stopRead() {}
 
   // 读卡
-  function readCard(needEmit, needContinueRead) {}
+  function readCard(needEmit, needContinueRead, needToggle) {
+    needEmit = needEmit === true
+    needToggle = needToggle === true
+    needContinueRead = needContinueRead == null ? needContinuousRead : !!needContinueRead
+
+    if (appInstance && !appInstance.canRead) return Promise.reject(new Error('设备正忙，请稍后重试！！！'))
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    dealReadCardResult.needEmit = needEmit
+  }
 
   // 处理 读卡结果
-  function dealReadCardResult() {}
+  function dealReadCardResult() {
+    // Address: "湖北省枣阳市太平镇东街村七组"
+    // BeginTime: "20180724"
+    // Birthday: "1989-04-08"
+    // EndTime: "20380724"
+    // ICNo: "420683198904082116"
+    // Img: "data:image/jpg;base64,"
+    // Name: "郭之存"
+    // Nation: "汉"
+    // Sex: "男"
+    // SignUnit: "枣阳市公安局"
+    // cardTag: null
+
+    // avatar: "data:image/jpg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD
+    // birthday: "1989-04-08"
+    // bornDate: "1989-04-08"
+    // bornDay: "19890408"
+    // certAddress: "湖北省枣阳市太平镇东街村七组"
+    // certNumber: "420683198904082116"
+    // certOrg: "枣阳市公安局"
+    // certType: " "
+    // effDate: "20180724"
+    // endDate: "2038-07-24"
+    // errorMsg: "读卡成功"
+    // expDate: "20380724"
+    // gender: "男"
+    // identityImage: "data:image/jpg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD
+    // identityPic: "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBA
+    // nation: "汉"
+    // nationCode: "1"
+    // partyName: "郭之存"
+    // resultFlag: 0
+    // startDate: "2018-07-24"
+  }
 
   // 初始化 设备
   function initializeDevice() {
     updateDeviceName()
+
+    if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+      var DEVICE_NAME_MAP = IdentificationCard.DEVICE_NAME_MAP
+
+      deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(DEVICE_NAME_MAP.HUASHI, devicePort, deviceIp)
+
+      readCard()
+    } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
+      deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
+
+      readCard()
+    } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
+      var DEVICE_NAME_MAP = RFID.DEVICE_NAME_MAP
+
+      deviceInstance = new RFID.getRFIDInstanceByDeviceName(DEVICE_NAME_MAP.SKOW, devicePort, deviceIp)
+
+      readCard()
+    } else deviceInstance = null
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }
@@ -724,7 +847,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.readCard = readCard
   DSW_HANDSHAKE_MODEL.stopRead = stopRead
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
-  DSW_HANDSHAKE_MODEL.switchReaderType = switchReaderType
+  DSW_HANDSHAKE_MODEL.switchRead = switchRead
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation
   // postmate-iframe end

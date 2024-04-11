@@ -882,7 +882,7 @@ $(function() {
     needDestroy = needDestroy === true
   }
 
-  // 获取 摄像头信息
+  // 统一 摄像头列表
   function unifyCameraLists(cameraLists, isRecursion) {
     isRecursion = isRecursion === true
 
@@ -903,7 +903,7 @@ $(function() {
     if (isInvalid && !isRecursion && appInstance) {
       cameraLists = appInstance.cameraLists
 
-      cameraLists = unifyCameraLists(cameraLists, true)
+      return unifyCameraLists(cameraLists, true)
     }
 
     return cameraLists
