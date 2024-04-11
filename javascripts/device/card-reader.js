@@ -26,8 +26,9 @@ $(function() {
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
   var DEVICE_STAGING_DATA_DURATION = 60
 
-  var READ_CARD_RESULT_EVENT = 'read-card-result'
+  var READ_CARD_EVENT = 'read-card'
   var READ_CARD_CANCEL_EVENT = 'read-card-cancel'
+  var READ_CARD_CONFIRM_EVENT = 'read-card-confirm'
 
   var DEVICE_NAME_FOR_HUASHI = 'visionchina-electronics' // 华视电子
   var DEVICE_NAME_FOR_HUASHI_DSW = 'visionchina-electronics-dsw' // 华视电子，基于 DSW 硬件集成服务
@@ -68,6 +69,12 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
+  var local = store.namespace(DEVICE_NAMESPACE)
+  var db = localforage.createInstance({
+    name: NAMESPACE,
+    storeName: DEVICE_NAMESPACE
+  })
+
   var queryString = WindowQueryString.getQueryString()
 
   var deviceName = queryString.deviceName
@@ -98,12 +105,6 @@ $(function() {
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
-
-  var local = store.namespace(DEVICE_NAMESPACE)
-  var db = localforage.createInstance({
-    name: NAMESPACE,
-    storeName: DEVICE_NAMESPACE
-  })
 
   var handshake = null
   var appInstance = null
@@ -207,11 +208,16 @@ $(function() {
 
           return cardTypeLists.length || 0
         },
-        canConfirm: function() {
+        hasCardInformation: function() {
           var cardInformation = this.cardInformation
+
+          return lodash.isPlainObject(cardInformation) && !lodash.isEmpty(cardInformation)
+        },
+        canConfirm: function() {
+          var hasCardInformation = this.hasCardInformation
           var allowEmptyConfirm = this.allowEmptyConfirm
 
-          return (lodash.isPlainObject(cardInformation) && !lodash.isEmpty(cardInformation)) || allowEmptyConfirm
+          return hasCardInformation || allowEmptyConfirm
         },
         canRead: function() {
           var isReading = this.isReading
@@ -227,6 +233,11 @@ $(function() {
           var isReading = this.isReading
 
           return isReading ? '停止' : '读卡'
+        },
+        readCardTipText: function() {
+          var isReading = this.isReading
+
+          return isReading ? '请将卡片放置读卡区域' : '请点击读卡，并将卡片放置读卡区域'
         }
       },
       watch: {
@@ -265,8 +276,8 @@ $(function() {
       },
       methods: {
         commandHandler: function() {},
-        readCardHandler: function(needEmit, needContinueRead) {
-          readCard(needEmit, needContinueRead, true)
+        readCardHandler: function(needContinueRead) {
+          readCard(needContinueRead, true)
         },
         stopReadHandler: function() {
           stopRead()
@@ -452,7 +463,7 @@ $(function() {
       cardInformation: cardInformation
     }
 
-    handshakeModelEmit(READ_CARD_RESULT_EVENT, result)
+    handshakeModelEmit(READ_CARD_CONFIRM_EVENT, result)
 
     if (needDeleteStagingData) {
       isFinished = true
@@ -763,23 +774,85 @@ $(function() {
   var debouncedSwitchRead = lodash.debounce(switchRead, 300, { leading: false, trailing: true })
 
   // 停止 读卡
-  function stopRead() {}
+  function stopRead() {
+    if (!deviceInstance) return
+
+    delete dealReadCardResult.needContinueRead
+
+    if (appInstance) appInstance.isReading = false
+
+    if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+      deviceInstance.stopReadCard()
+    } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
+      deviceInstance.stopIdentityCard()
+    } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
+      //
+    }
+  }
 
   // 读卡
-  function readCard(needEmit, needContinueRead, needToggle) {
-    needEmit = needEmit === true
+  function readCard(needContinueRead, needToggle) {
     needToggle = needToggle === true
     needContinueRead = needContinueRead == null ? needContinuousRead : !!needContinueRead
 
-    if (appInstance && !appInstance.canRead) return Promise.reject(new Error('设备正忙，请稍后重试！！！'))
+    if (appInstance && !appInstance.canRead) {
+      if (!needToggle) return null
 
-    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+      stopRead()
 
-    dealReadCardResult.needEmit = needEmit
+      return
+    }
+
+    if (!deviceInstance) return false
+
+    dealReadCardResult.needContinueRead = needContinueRead
+
+    var cardType = void 0
+
+    if (appInstance) cardType = appInstance.cardType
+
+    var cardTypeLists = unifyCardTypeLists()
+
+    var card = cardTypeLists.find(function(item) {
+      return item.value === cardType
+    })
+
+    if (appInstance) appInstance.isReading = true
+
+    if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+      deviceInstance.startReadCard(needContinueRead)
+    } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
+      var cardTypeIndex = HardwareIntegration.IDENTITY_CARD_HSDZ_TYPE
+
+      if (deviceName === DEVICE_NAME_FOR_MHCX_DSW) cardTypeIndex = HardwareIntegration.IDENTITY_CARD_JCX_TYPE
+
+      deviceInstance.timerIdForIDCard = 0
+      deviceInstance.startIdentityCard(cardTypeIndex)
+    } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
+      //
+    }
+
+    return true
   }
 
   // 处理 读卡结果
-  function dealReadCardResult() {
+  function dealReadCardResult(readCardResult) {
+    var needContinueRead = dealReadCardResult.needContinueRead === true
+
+    if (!needContinueRead) {
+      stopRead()
+
+      delete dealReadCardResult.needContinueRead
+
+      if (appInstance) appInstance.isReading = false
+    }
+
+    readCardResult = fixCardInformation(readCardResult)
+
+    if (lodash.isEmpty(readCardResult)) return
+
+    console.log(readCardResult)
+
     // Address: "湖北省枣阳市太平镇东街村七组"
     // BeginTime: "20180724"
     // Birthday: "1989-04-08"
@@ -819,9 +892,19 @@ $(function() {
     updateDeviceName()
 
     if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+      var CONSTANT = {}
+
       var DEVICE_NAME_MAP = IdentificationCard.DEVICE_NAME_MAP
 
       deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(DEVICE_NAME_MAP.HUASHI, devicePort, deviceIp)
+
+      if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+        CONSTANT = IdentificationCard.CVR_CONSTANT
+
+        deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
+          dealReadCardResult(result)
+        })
+      }
 
       readCard()
     } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
@@ -847,8 +930,9 @@ $(function() {
   DSW_HANDSHAKE_MODEL.readCard = readCard
   DSW_HANDSHAKE_MODEL.stopRead = stopRead
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
-  DSW_HANDSHAKE_MODEL.switchRead = switchRead
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation
+  // TODO 以下方法有待考虑是否真的需要暴露给用户使用
+  DSW_HANDSHAKE_MODEL.switchRead = switchRead
   // postmate-iframe end
 })

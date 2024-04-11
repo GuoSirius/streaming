@@ -83,6 +83,12 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
+  var local = store.namespace(DEVICE_NAMESPACE)
+  var db = localforage.createInstance({
+    name: NAMESPACE,
+    storeName: DEVICE_NAMESPACE
+  })
+
   var queryString = WindowQueryString.getQueryString()
 
   var deviceName = queryString.deviceName
@@ -130,12 +136,6 @@ $(function() {
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
-
-  var local = store.namespace(DEVICE_NAMESPACE)
-  var db = localforage.createInstance({
-    name: NAMESPACE,
-    storeName: DEVICE_NAMESPACE
-  })
 
   var handshake = null
   var appInstance = null
@@ -1176,10 +1176,8 @@ $(function() {
     var resolve = dealTakePhotoResult.resolve
 
     var timerId = dealTakePhotoResult.timerId
-    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists
-
     var isTimeout = timerId === 0 || imageItem instanceof Error
-    var needAppendToPhotoLists = needAppendToPhotoLists === true
+    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
 
     delete dealTakePhotoResult.reject
     delete dealTakePhotoResult.resolve
@@ -1390,14 +1388,15 @@ $(function() {
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
+  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
+  DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
+  DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
+  // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.openCamera = openCamera
   DSW_HANDSHAKE_MODEL.switchCamera = switchCamera
   DSW_HANDSHAKE_MODEL.closeCamera = closeCamera
-  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
-  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
-  DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
-  DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
   // postmate-iframe end
 })

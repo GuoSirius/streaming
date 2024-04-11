@@ -41,7 +41,12 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <div v-if="isIdCardMode"></div>
+            <div v-if="isIdCardMode">
+              <div v-if="hasCardInformation"></div>
+              <el-empty v-else :description="readCardTipText" class="empty">
+                <i v-if="isReading" slot="image" class="el-icon-loading"></i>
+              </el-empty>
+            </div>
             <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
           </div>
 
@@ -114,9 +119,8 @@
               class="device-control-button"
               title="读卡"
               @click.exact.stop="readCardHandler(true)"
-              @click.alt.exact.stop="readCardHandler(true, true)"
+              @click.alt.exact.stop="readCardHandler(false)"
               @click.ctrl.exact.stop="readCardHandler()"
-              @click.alt.ctrl.exact.stop="readCardHandler(void 0, true)"
             >
               <!-- <i class="fa-solid" :class="[isReading ? 'fa-credit-card' : 'fa-address-card']"></i> -->
               <i class="fa-regular" :class="[isReading ? 'fa-credit-card' : 'fa-address-card']"></i>
@@ -142,11 +146,9 @@
           <el-button
             type="primary"
             size="small"
-            :disabled="!canRead"
             @click.exact="readCardHandler()"
-            @click.alt.exact="readCardHandler(void 0, true)"
+            @click.alt.exact="readCardHandler(false)"
             @click.ctrl.exact="readCardHandler(true)"
-            @click.alt.ctrl.exact="readCardHandler(true, true)"
           >{{ cardOperationText }}</el-button>
         </el-footer>
       </el-container>

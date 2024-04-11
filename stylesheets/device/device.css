@@ -40,6 +40,10 @@
   transform: translate(-50%, -50%);
 }
 
+.device-content .el-empty .el-icon-loading {
+  font-size: 56px;
+}
+
 .device-footer {
   padding-top: 15px;
   position: relative;

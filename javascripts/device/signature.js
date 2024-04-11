@@ -81,6 +81,12 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
+  var local = store.namespace(DEVICE_NAMESPACE)
+  var db = localforage.createInstance({
+    name: NAMESPACE,
+    storeName: DEVICE_NAMESPACE
+  })
+
   var queryString = WindowQueryString.getQueryString()
 
   var deviceName = queryString.deviceName
@@ -115,12 +121,6 @@ $(function() {
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
-
-  var local = store.namespace(DEVICE_NAMESPACE)
-  var db = localforage.createInstance({
-    name: NAMESPACE,
-    storeName: DEVICE_NAMESPACE
-  })
 
   var handshake = null
   var appInstance = null
@@ -1161,10 +1161,8 @@ $(function() {
     var resolve = dealTakePhotoResult.resolve
 
     var timerId = dealTakePhotoResult.timerId
-    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists
-
     var isTimeout = timerId === 0 || imageItem instanceof Error
-    var needAppendToPhotoLists = needAppendToPhotoLists === true
+    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
 
     delete dealTakePhotoResult.reject
     delete dealTakePhotoResult.resolve
