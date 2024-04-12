@@ -1282,6 +1282,8 @@ $(function() {
 
           var isSuccess = errorCode === KodaCameraService.SUCCESS_CODE
 
+          if (!deviceInstance) return
+
           if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) return closeDevice()
 
           if (!isSuccess) return

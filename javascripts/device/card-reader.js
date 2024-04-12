@@ -802,7 +802,7 @@ $(function() {
 
   // 停止 读卡
   function stopRead() {
-    if (!deviceInstance) return
+    if (!deviceInstance) return false
 
     delete dealReadCardResult.needContinueRead
 
@@ -815,6 +815,8 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
       //
     }
+
+    return true
   }
 
   // 读卡
@@ -918,16 +920,21 @@ $(function() {
   function initializeDevice() {
     updateDeviceName()
 
+    var _deviceName = void 0
+
+    var CONSTANT = {}
+    var DEVICE_NAME_MAP = {}
+
     if (deviceName === DEVICE_NAME_FOR_HUASHI) {
-      var CONSTANT = {}
+      DEVICE_NAME_MAP = IdentificationCard.DEVICE_NAME_MAP
 
-      var DEVICE_NAME_MAP = IdentificationCard.DEVICE_NAME_MAP
+      _deviceName = DEVICE_NAME_MAP.HUASHI
 
-      deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(DEVICE_NAME_MAP.HUASHI, devicePort, deviceIp)
+      deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+
+      CONSTANT = deviceInstance.CONSTANT
 
       if (deviceName === DEVICE_NAME_FOR_HUASHI) {
-        CONSTANT = IdentificationCard.CVR_CONSTANT
-
         deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
           dealReadCardResult(result)
         })
@@ -940,39 +947,55 @@ $(function() {
       deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var errorCode = context.errorCode
+        var messageType = context.messageType
 
         var data = result.data
         var type = result.type
         var method = result.method
 
-        console.log(context, result)
-
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
 
-        if (type !== HardwareIntegration.CAMERA_TYPE) return
+        if (!deviceInstance) return
 
-        if (method === HardwareIntegration.CAMERA_CAMERAING) {
-          var base64 = deviceInstance.cameraBase64
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) return closeDevice()
 
-          updateRealtimePreviewUrl(base64)
-        } else if (method === HardwareIntegration.CAMERA_GET_LISTS) {
-          deviceNameLists = isSuccess && data && lodash.isArray(data.lists) ? data.lists : []
+        if (!HardwareIntegration.IDENTITY_CARD_TYPE_LISTS.includes(type)) return
 
-          deviceNameLists = deviceNameLists.map(function(item) {
-            var label = item.name
-
-            return lodash.merge({}, item, { label: label, value: label })
-          })
-
-          updateCameraLists(deviceNameLists, true)
+        if (method === HardwareIntegration.IDENTITY_CARD_READ) {
+          dealReadCardResult(result)
         }
       })
 
       readCard()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
-      var DEVICE_NAME_MAP = RFID.DEVICE_NAME_MAP
+      DEVICE_NAME_MAP = RFID.DEVICE_NAME_MAP
 
-      deviceInstance = new RFID.getRFIDInstanceByDeviceName(DEVICE_NAME_MAP.SKOW, devicePort, deviceIp)
+      _deviceName = DEVICE_NAME_MAP.SKOW
+
+      deviceInstance = new RFID.getRFIDInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+
+      CONSTANT = deviceInstance.CONSTANT
+
+      deviceInstance.use(function(context, next) {
+        var result = context.data || {}
+        var errorCode = context.errorCode
+        var messageType = context.messageType
+
+        var wid = result.wid
+        var data = result.data
+
+        var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
+
+        if (!deviceInstance) return
+
+        if (messageType === CONSTANT.MESSAGE_TYPE_FAILURE) return closeDevice()
+
+        if (deviceName === DEVICE_NAME_FOR_SKOW) {
+          if (!isSuccess) return
+
+          dealReadCardResult(data)
+        }
+      })
 
       readCard()
     } else deviceInstance = null
