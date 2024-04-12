@@ -208,6 +208,7 @@ $(function() {
         var deviceInformation = getDeviceInformation()
 
         return {
+          random: Date.now(),
           deviceName: updateDeviceName(),
           isFullscreen: false,
 
@@ -262,12 +263,13 @@ $(function() {
           return !!photoCount || allowEmptyConfirm
         },
         canTakePhoto: function() {
+          var random = this.random
           var photoCount = this.photoCount
           var isIframeMode = this.isIframeMode
           var isTakingPhoto = this.isTakingPhoto
           var realtimePreviewImage = this.realtimePreviewImage
 
-          return (!maxImageCount || maxImageCount > photoCount) && !isTakingPhoto && (isIframeMode || !!realtimePreviewImage)
+          return (!maxImageCount || maxImageCount > photoCount) && !isTakingPhoto && (isIframeMode || !!(deviceInstance && realtimePreviewImage))
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -890,11 +892,37 @@ $(function() {
   }
 
   // 打开 设备
-  function openDevice() {}
+  function openDevice(needDeleteStagingData, useQueryString) {
+    return refresh(needDeleteStagingData, useQueryString)
+  }
 
   // 关闭 设备
-  function closeDevice(needDestroy) {
-    needDestroy = needDestroy === true
+  function closeDevice() {
+    closeCamera()
+    updateRealtimePreviewUrl()
+
+    if (!deviceInstance) return
+
+    if (appInstance) appInstance.random = Date.now()
+
+    if (deviceName === DEVICE_NAME_FOR_KODA) {
+      if (!lodash.isFunction(deviceInstance.getPreviewURL)) {
+        deviceInstance.use()
+        deviceInstance.disconnect()
+      }
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
+      var qWebChannel = HighSpeedCamera.qWebChannel
+
+      qWebChannel.use()
+      qWebChannel.disconnect()
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
+      deviceInstance.use()
+      deviceInstance.disconnect()
+    }
+
+    deviceInstance = null
+
+    if (isDebugging) window.deviceInstance = deviceInstance
   }
 
   // 统一 摄像头列表
@@ -960,14 +988,14 @@ $(function() {
   }
 
   // 打开 摄像头
-  function openCamera() {
+  function openCamera(needSwitchCamera) {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       handshakeCallGet('refresh', true)
 
-      return
+      return true
     }
 
-    if (!deviceInstance) return
+    if (!deviceInstance) return false
 
     var realtimePreviewUrl = ''
 
@@ -983,7 +1011,11 @@ $(function() {
       deviceInstance.openCamera()
     }
 
+    if (needSwitchCamera === false) return true
+
     switchCamera()
+
+    return true
   }
 
   // 切换 摄像头
@@ -991,10 +1023,10 @@ $(function() {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       handshakeCallGet('refresh')
 
-      return
+      return true
     }
 
-    if (!deviceInstance) return
+    if (!deviceInstance) return false
 
     camera = camera == null ? true : camera
 
@@ -1012,7 +1044,7 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) return
+    if (!camera) return false
 
     if (appInstance) appInstance.cameraIndex = cameraIndex
 
@@ -1031,6 +1063,8 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.switchCamera(cameraIndex)
     }
+
+    return true
   }
 
   var debouncedSwitchCamera = lodash.debounce(switchCamera, 300, { leading: false, trailing: true })
@@ -1040,10 +1074,10 @@ $(function() {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       handshakeCallGet('stop')
 
-      return
+      return true
     }
 
-    if (!deviceInstance) return
+    if (!deviceInstance) return false
 
     camera = camera == null ? true : camera
 
@@ -1061,7 +1095,7 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) return
+    if (!camera) return false
 
     updateRealtimePreviewUrl()
 
@@ -1072,13 +1106,17 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.closeCamera(cameraIndex)
     }
+
+    return true
   }
 
   // 拍照
   function takePhoto(needAppendToPhotoLists) {
     needAppendToPhotoLists = needAppendToPhotoLists === true
 
-    if (appInstance && !appInstance.canTakePhoto) return Promise.reject(new Error('设备正忙，或者拍摄数量已达上线！！！'))
+    if (appInstance && !appInstance.canTakePhoto) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者拍摄数量已达上线！！！'))
+    }
 
     dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
 
@@ -1237,11 +1275,14 @@ $(function() {
           var data = context.data || {}
           var action = context.action
           var errorCode = context.errorCode
+          var messageType = context.messageType
 
           var url = data.url
           var base64 = data.base64
 
           var isSuccess = errorCode === KodaCameraService.SUCCESS_CODE
+
+          if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) return closeDevice()
 
           if (!isSuccess) return
 
@@ -1265,12 +1306,22 @@ $(function() {
 
       openCamera()
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
+      var qWebChannel = HighSpeedCamera.qWebChannel
+
       var DEVICE_TYPE_SUB = HighSpeedCamera.DEVICE_TYPE_ENUM.SUB
       var DEVICE_TYPE_MAIN = HighSpeedCamera.DEVICE_TYPE_ENUM.MAIN
 
       deviceInstance = HighSpeedCamera.highSpeedCameraFactory({
         connectPC: [[true, false], connectPC],
         connectServerInfo: connectServerInfo
+      })
+
+      qWebChannel.use(function(context, next) {
+        var messageType = context.messageType
+
+        if (messageType !== HighSpeedCamera.MESSAGE_TYPE_FAILURE) return
+
+        closeDevice()
       })
 
       function connectPC(base64, type, deviceType) {
@@ -1314,12 +1365,17 @@ $(function() {
       deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var errorCode = context.errorCode
+        var messageType = context.messageType
 
         var data = result.data
         var type = result.type
         var method = result.method
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
+
+        if (!deviceInstance) return
+
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) return closeDevice()
 
         if (type !== HardwareIntegration.CAMERA_TYPE) return
 
@@ -1346,6 +1402,8 @@ $(function() {
         openCamera()
       })
     } else deviceInstance = null
+
+    if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }
@@ -1388,14 +1446,15 @@ $(function() {
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.takePhoto = takePhoto
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
+  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
+  DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
+  DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
+  // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.openCamera = openCamera
   DSW_HANDSHAKE_MODEL.switchCamera = switchCamera
   DSW_HANDSHAKE_MODEL.closeCamera = closeCamera
-  DSW_HANDSHAKE_MODEL.getImageLists = getImageLists
-  DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
-  DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
-  DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
   // postmate-iframe end
 })

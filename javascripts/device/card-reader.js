@@ -180,6 +180,7 @@ $(function() {
         var deviceInformation = getDeviceInformation()
 
         return {
+          random: Date.now(),
           deviceName: updateDeviceName(),
           isFullscreen: false,
 
@@ -220,9 +221,10 @@ $(function() {
           return hasCardInformation || allowEmptyConfirm
         },
         canRead: function() {
+          var random = this.random
           var isReading = this.isReading
 
-          return !isReading
+          return !isReading && !!deviceInstance
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -715,6 +717,31 @@ $(function() {
     if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
   }
 
+  // 打开 设备
+  function openDevice(needDeleteStagingData, useQueryString) {
+    return refresh(needDeleteStagingData, useQueryString)
+  }
+
+  // 关闭 设备
+  function closeDevice() {
+    stopRead()
+
+    if (!deviceInstance) return
+
+    if (appInstance) appInstance.random = Date.now()
+
+    if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
+      deviceInstance.use()
+      deviceInstance.disconnect()
+    } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
+      //
+    }
+
+    deviceInstance = null
+
+    if (isDebugging) window.deviceInstance = deviceInstance
+  }
+
   // 统一 读卡类型列表
   function unifyCardTypeLists(cardTypeLists, isRecursion) {
     isRecursion = isRecursion === true
@@ -910,6 +937,37 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
       deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
+      deviceInstance.use(function(context, next) {
+        var result = context.data || {}
+        var errorCode = context.errorCode
+
+        var data = result.data
+        var type = result.type
+        var method = result.method
+
+        console.log(context, result)
+
+        var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
+
+        if (type !== HardwareIntegration.CAMERA_TYPE) return
+
+        if (method === HardwareIntegration.CAMERA_CAMERAING) {
+          var base64 = deviceInstance.cameraBase64
+
+          updateRealtimePreviewUrl(base64)
+        } else if (method === HardwareIntegration.CAMERA_GET_LISTS) {
+          deviceNameLists = isSuccess && data && lodash.isArray(data.lists) ? data.lists : []
+
+          deviceNameLists = deviceNameLists.map(function(item) {
+            var label = item.name
+
+            return lodash.merge({}, item, { label: label, value: label })
+          })
+
+          updateCameraLists(deviceNameLists, true)
+        }
+      })
+
       readCard()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
       var DEVICE_NAME_MAP = RFID.DEVICE_NAME_MAP
@@ -933,6 +991,8 @@ $(function() {
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
+  DSW_HANDSHAKE_MODEL.openDevice = openDevice
+  DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.switchRead = switchRead
   // postmate-iframe end
 })
