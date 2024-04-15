@@ -346,11 +346,11 @@ $(function() {
         fullscreenHandler: function() {
           fullScreen()
         },
-        openDeviceHandler: function() {
-          openDevice()
+        openDeviceHandler: function(needDeleteStagingData, useQueryString) {
+          openDevice(needDeleteStagingData, useQueryString)
         },
-        closeDeviceHandler: function(needDestroy) {
-          closeDevice(needDestroy)
+        closeDeviceHandler: function() {
+          closeDevice()
         },
         realtimePreviewErrorHandler: function() {
           var realtimePreviewImage = this.realtimePreviewImage

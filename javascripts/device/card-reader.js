@@ -255,6 +255,13 @@ $(function() {
 
           updateDeviceInformation({ cardType: val })
         },
+        hasCardInformation: function(val, oldVal) {
+          if (!val) return
+
+          this.$nextTick(function() {
+            initializeViewerJs(true)
+          })
+        },
         cardInformation: {
           deep: true,
           immediate: true,
@@ -297,6 +304,21 @@ $(function() {
         },
         fullscreenHandler: function() {
           fullScreen()
+        },
+        openDeviceHandler: function(needDeleteStagingData, useQueryString) {
+          openDevice(needDeleteStagingData, useQueryString)
+        },
+        closeDeviceHandler: function() {
+          closeDevice()
+        },
+        avatarErrorHandler: function() {
+          var cardInformation = this.cardInformation
+          var hasCardInformation = this.hasCardInformation
+
+          if (!hasCardInformation) return
+
+          cardInformation.avatar = ''
+          cardInformation.avatarBase64 = ''
         }
       }
     })
@@ -709,7 +731,7 @@ $(function() {
 
     if (!appInstance) return viewerJsInstance
 
-    var element = appInstance.$refs.devicePreviewLists
+    var element = appInstance.$refs.deviceContentBlock
 
     if (!element) return viewerJsInstance
 

@@ -42,14 +42,14 @@
         <el-main class="device-main">
           <div class="device-content">
             <div v-if="isIdCardMode" class="device-content-box">
-              <div v-if="hasCardInformation">
+              <div v-if="hasCardInformation" ref="deviceContentBlock">
                 <el-descriptions title="" border colon :column="5" direction="horizontal">
                   <el-descriptions-item label="姓名">{{ cardInformation.name }}</el-descriptions-item>
                   <el-descriptions-item label="性别">{{ cardInformation.gender }}</el-descriptions-item>
                   <el-descriptions-item label="民族">{{ cardInformation.nation }}</el-descriptions-item>
                   <el-descriptions-item label="年龄">{{ cardInformation.age }}</el-descriptions-item>
                   <el-descriptions-item label="照片">
-                    <img v-if="!!cardInformation.avatarBase64" :src="cardInformation.avatar" alt="照片" />
+                    <img v-if="!!cardInformation.avatarBase64" :src="cardInformation.avatar" alt="照片" @error="avatarErrorHandler()" />
                   </el-descriptions-item>
 
                   <el-descriptions-item label="证件号码" :span="3">{{ cardInformation.cardNo }}</el-descriptions-item>
