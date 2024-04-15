@@ -670,8 +670,7 @@ $(function() {
     )
 
     var _cardType = _deviceInformation.cardType
-
-    _cardType = _cardType == null ? '' : _cardType
+    _cardType = _cardType == null ? '' : String(_cardType)
 
     _deviceInformation.cardType = _cardType
 
@@ -748,6 +747,12 @@ $(function() {
 
     var isInvalid = !cardTypeLists || (!lodash.isString(cardTypeLists) && !lodash.isArray(cardTypeLists))
 
+    if (isInvalid && !isRecursion && appInstance) {
+      cardTypeLists = appInstance.cardTypeLists
+
+      return unifyCardTypeLists(cardTypeLists, true)
+    }
+
     cardTypeLists = lodash.castArray(cardTypeLists)
       .map(function(item, index) {
         if (item && lodash.isString(item)) return { label: item, value: index }
@@ -758,13 +763,11 @@ $(function() {
         return lodash.isPlainObject(item) && !!item.label
       })
 
+    cardTypeLists.forEach(function(item) {
+      item.value = String(item.value)
+    })
+
     cardTypeLists = lodash.uniqBy(cardTypeLists, 'value')
-
-    if (isInvalid && !isRecursion && appInstance) {
-      cardTypeLists = appInstance.cardTypeLists
-
-      return unifyCardTypeLists(cardTypeLists, true)
-    }
 
     return cardTypeLists
   }
@@ -775,13 +778,13 @@ $(function() {
 
     var cardType = appInstance.cardType
 
-    cardTypeLists = unifyCameraLists(cardTypeLists)
+    cardTypeLists = unifyCardTypeLists(cardTypeLists)
 
     var card = cardTypeLists.find(function(item) {
       return item.value === cardType
     })
 
-    if (!card) card = cardTypeLists[0]
+    if (!card) card = cardTypeLists[cardType] || cardTypeLists[0]
 
     if (card) cardType = card.value
 
@@ -794,6 +797,36 @@ $(function() {
   }
 
   var debouncedUpdateCardTypeLists = lodash.debounce(updateCardTypeLists, 300, { leading: false, trailing: true })
+
+  // 获取 读卡类型
+  function getCard(card, needDefault) {
+    card = card == null ? true : card
+    needDefault = needDefault === true
+
+    if (card === true) {
+      if (appInstance) card = appInstance.cardType
+      else card = void 0
+    }
+
+    var cardType = card && card.value
+    cardType = cardType == null ? card : cardType
+
+    cardType = cardType == null ? cardType : String(cardType)
+
+    var cardTypeLists = unifyCardTypeLists()
+
+    var card = cardTypeLists.find(function(item) {
+      return item.value === cardType
+    })
+
+    if (!card) card = cardTypeLists[cardType] || card
+
+    if (!needDefault) return card
+
+    if (!card) card = cardTypeLists[0] || card
+
+    return card
+  }
 
   // 切换 读卡
   function switchRead() {}
@@ -840,11 +873,7 @@ $(function() {
 
     if (appInstance) cardType = appInstance.cardType
 
-    var cardTypeLists = unifyCardTypeLists()
-
-    var card = cardTypeLists.find(function(item) {
-      return item.value === cardType
-    })
+    var card = getCard()
 
     if (appInstance) appInstance.isReading = true
 

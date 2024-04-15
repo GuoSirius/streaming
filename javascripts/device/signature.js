@@ -828,9 +828,7 @@ $(function() {
     )
 
     var _cameraIndex = _deviceInformation.cameraIndex
-
-    if (INTEGER_REGEXP.test(_cameraIndex)) _cameraIndex = +_cameraIndex
-    else if (!_cameraIndex) _cameraIndex = 0
+    _cameraIndex = _cameraIndex == null ? '' : String(_cameraIndex)
 
     _deviceInformation.cameraIndex = _cameraIndex
 
@@ -916,6 +914,12 @@ $(function() {
 
     var isInvalid = !cameraLists || (!lodash.isString(cameraLists) && !lodash.isArray(cameraLists))
 
+    if (isInvalid && !isRecursion && appInstance) {
+      cameraLists = appInstance.cameraLists
+
+      return unifyCameraLists(cameraLists, true)
+    }
+
     cameraLists = lodash.castArray(cameraLists)
       .map(function(item, index) {
         if (item && lodash.isString(item)) return { label: item, value: index }
@@ -926,13 +930,11 @@ $(function() {
         return lodash.isPlainObject(item) && !!item.label
       })
 
+    cameraLists.forEach(function(item) {
+      item.value = String(item.value)
+    })
+
     cameraLists = lodash.uniqBy(cameraLists, 'value')
-
-    if (isInvalid && !isRecursion && appInstance) {
-      cameraLists = appInstance.cameraLists
-
-      return unifyCameraLists(cameraLists, true)
-    }
 
     return cameraLists
   }
@@ -949,7 +951,7 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) camera = cameraLists[0]
+    if (!camera) camera = cameraLists[cameraIndex] || cameraLists[0]
 
     if (camera) cameraIndex = camera.value
 
@@ -962,6 +964,36 @@ $(function() {
   }
 
   var debouncedUpdateCameraLists = lodash.debounce(updateCameraLists, 300, { leading: false, trailing: true })
+
+  // 获取 摄像头
+  function getCamera(camera, needDefault) {
+    camera = camera == null ? true : camera
+    needDefault = needDefault === true
+
+    if (camera === true) {
+      if (appInstance) camera = appInstance.cameraIndex
+      else camera = void 0
+    }
+
+    var cameraIndex = camera && camera.value
+    cameraIndex = cameraIndex == null ? camera : cameraIndex
+
+    cameraIndex = cameraIndex == null ? cameraIndex : String(cameraIndex)
+
+    var cameraLists = unifyCameraLists()
+
+    var camera = cameraLists.find(function(item) {
+      return item.value === cameraIndex
+    })
+
+    if (!camera) camera = cameraLists[cameraIndex] || camera
+
+    if (!needDefault) return camera
+
+    if (!camera) camera = cameraLists[0] || camera
+
+    return camera
+  }
 
   // 更新 实时预览
   function updateRealtimePreviewUrl(realtimePreviewUrl) {
@@ -1013,23 +1045,11 @@ $(function() {
 
     if (!deviceInstance) return false
 
-    camera = camera == null ? true : camera
-
-    if (camera === true) {
-      if (appInstance) camera = appInstance.cameraIndex
-      else camera = void 0
-    }
-
-    var cameraIndex = camera && camera.value
-    cameraIndex = cameraIndex == null ? camera : cameraIndex
-
-    var cameraLists = unifyCameraLists()
-
-    var camera = cameraLists.find(function(item) {
-      return item.value === cameraIndex
-    })
+    camera = getCamera(camera)
 
     if (!camera) return false
+
+    var cameraIndex = camera.value
 
     if (appInstance) appInstance.cameraIndex = cameraIndex
 
@@ -1038,6 +1058,9 @@ $(function() {
     updateRealtimePreviewUrl()
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
+      cameraIndex = +cameraIndex
+      cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
+
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
         realtimePreviewUrl = deviceInstance.getPreviewURL(cameraIndex)
 
@@ -1064,27 +1087,18 @@ $(function() {
 
     if (!deviceInstance) return false
 
-    camera = camera == null ? true : camera
-
-    if (camera === true) {
-      if (appInstance) camera = appInstance.cameraIndex
-      else camera = void 0
-    }
-
-    var cameraIndex = camera && camera.value
-    cameraIndex = cameraIndex == null ? camera : cameraIndex
-
-    var cameraLists = unifyCameraLists()
-
-    var camera = cameraLists.find(function(item) {
-      return item.value === cameraIndex
-    })
+    camera = getCamera(camera)
 
     if (!camera) return false
+
+    var cameraIndex = camera.value
 
     updateRealtimePreviewUrl()
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
+      cameraIndex = +cameraIndex
+      cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
+
       if (lodash.isFunction(deviceInstance.closeCamera)) deviceInstance.closeCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.closeDevice(cameraIndex)
@@ -1135,11 +1149,7 @@ $(function() {
       realtimePreviewImage = appInstance.realtimePreviewImage
     }
 
-    var cameraLists = unifyCameraLists()
-
-    var camera = cameraLists.find(function(item) {
-      return item.value === cameraIndex
-    })
+    var camera = getCamera()
 
     if (!camera) {
       delete dealTakePhotoResult.needAppendToPhotoLists
@@ -1150,6 +1160,9 @@ $(function() {
     if (appInstance) appInstance.isTakingPhoto = true
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
+      cameraIndex = +cameraIndex
+      cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
+
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
         return CanvasFamily.getImageCanvas(realtimePreviewImage)
           .then(function(canvas) {
@@ -1266,6 +1279,8 @@ $(function() {
           var base64 = data.base64
 
           var isSuccess = errorCode === KodaCameraService.SUCCESS_CODE
+
+          if (!deviceInstance) return
 
           if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) return closeDevice()
 
