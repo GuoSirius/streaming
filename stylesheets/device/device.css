@@ -22,6 +22,13 @@
   overflow: hidden;
 }
 
+.device-content .device-content-box {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .device-content .device-realtime-preview-image {
   display: block;
   max-width: 100%;

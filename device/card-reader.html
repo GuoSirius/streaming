@@ -41,8 +41,26 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <div v-if="isIdCardMode">
-              <div v-if="hasCardInformation"></div>
+            <div v-if="isIdCardMode" class="device-content-box">
+              <div v-if="hasCardInformation">
+                <el-descriptions title="" border colon :column="5" direction="horizontal">
+                  <el-descriptions-item label="姓名">{{ cardInformation.name }}</el-descriptions-item>
+                  <el-descriptions-item label="性别">{{ cardInformation.gender }}</el-descriptions-item>
+                  <el-descriptions-item label="民族">{{ cardInformation.nation }}</el-descriptions-item>
+                  <el-descriptions-item label="年龄">{{ cardInformation.age }}</el-descriptions-item>
+                  <el-descriptions-item label="照片">
+                    <img v-if="!!cardInformation.avatarBase64" :src="cardInformation.avatar" alt="照片" />
+                  </el-descriptions-item>
+
+                  <el-descriptions-item label="证件号码" :span="3">{{ cardInformation.cardNo }}</el-descriptions-item>
+                  <el-descriptions-item label="出生日期" :span="2">{{ cardInformation.birthday }}</el-descriptions-item>
+
+                  <el-descriptions-item label="签发机关" :span="3">{{ cardInformation.issueOrganization }}</el-descriptions-item>
+                  <el-descriptions-item label="证件有效期" :span="2">{{ cardInformation.startDate }} ~ {{ cardInformation.endDate }}</el-descriptions-item>
+
+                  <el-descriptions-item label="住址" :span="5">{{ cardInformation.address }}</el-descriptions-item>
+                </el-descriptions>
+              </div>
               <el-empty v-else :description="readCardTipText" class="empty">
                 <i v-if="isReading" slot="image" class="el-icon-loading"></i>
               </el-empty>
@@ -169,8 +187,8 @@
 
     <script src="../owner/vendors.bundle.js"></script>
 
-    <script src="../vendors/vue/vue.js"></script>
-    <!-- <script src="../vendors/vue/vue.min.js"></script> -->
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
     <script src="../vendors/vue/vuex.min.js"></script>
     <script src="../vendors/element-ui/index.js"></script>
     <script src="../vendors/viewerjs/viewer.min.js"></script>

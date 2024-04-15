@@ -63,6 +63,8 @@ $(function() {
   ]
 
   var DEVICE_RFID_LISTS = [DEVICE_NAME_FOR_SKOW]
+
+  var DEVICE_NEED_CARD_LISTS = [DEVICE_NAME_FOR_SKOW]
   // 私有常量定义 end
 
   var getFilePath = DSW_CONSTANT.getFilePath
@@ -501,6 +503,12 @@ $(function() {
       else cardInformation = { cardNo: cardInformation }
     }
 
+    try {
+      cardInformation = JSON.parseNil(cardInformation)
+    } catch(error) {
+      // TODO 解析异常
+    }
+
     if (!lodash.isEmpty(cardInformation)) return cardInformation
 
     return needCardInformation ? cardInformation : null
@@ -733,7 +741,8 @@ $(function() {
       deviceInstance.use()
       deviceInstance.disconnect()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
-      //
+      deviceInstance.use()
+      deviceInstance.disconnect()
     }
 
     deviceInstance = null
@@ -829,7 +838,30 @@ $(function() {
   }
 
   // 切换 读卡
-  function switchRead() {}
+  function switchRead(card) {
+    if (!DEVICE_NEED_CARD_LISTS.includes(deviceName)) return null
+
+    if (!deviceInstance) return false
+
+    card = getCard(card)
+
+    if (!card) return false
+
+    var cardType = card.value
+
+    if (appInstance) appInstance.cardType = cardType
+
+    if (deviceName === DEVICE_NAME_FOR_SKOW) {
+      deviceInstance.stopDeviceOperation()
+
+      cardType = +cardType
+      cardType = lodash.isNil(cardType) ? void 0 : cardType
+
+      deviceInstance.readTag(void 0, cardType)
+    }
+
+    return true
+  }
 
   var debouncedSwitchRead = lodash.debounce(switchRead, 300, { leading: false, trailing: true })
 
@@ -846,7 +878,7 @@ $(function() {
     } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
       deviceInstance.stopIdentityCard()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
-      //
+      deviceInstance.stopDeviceOperation()
     }
 
     return true
@@ -875,7 +907,16 @@ $(function() {
 
     var card = getCard()
 
-    if (appInstance) appInstance.isReading = true
+    if (!card && DEVICE_NEED_CARD_LISTS.includes(deviceName)) {
+      delete dealReadCardResult.needContinueRead
+
+      return false
+    }
+
+    if (appInstance) {
+      appInstance.isReading = true
+      appInstance.cardInformation = {}
+    }
 
     if (deviceName === DEVICE_NAME_FOR_HUASHI) {
       deviceInstance.startReadCard(needContinueRead)
@@ -887,15 +928,100 @@ $(function() {
       deviceInstance.timerIdForIDCard = 0
       deviceInstance.startIdentityCard(cardTypeIndex)
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
-      //
+      cardType = +cardType
+      cardType = lodash.isNil(cardType) ? void 0 : cardType
+
+      deviceInstance.readTag(void 0, cardType)
     }
 
     return true
   }
 
   // 处理 读卡结果
-  function dealReadCardResult(readCardResult) {
+  function dealReadCardResult(readCardResult, notCareResult) {
+    notCareResult = notCareResult === true
+
     var needContinueRead = dealReadCardResult.needContinueRead === true
+
+    readCardResult = fixCardInformation(readCardResult)
+
+    if (!notCareResult && lodash.isEmpty(readCardResult)) return
+
+    readCardResult.deviceUsage = deviceUsage
+
+    var age = void 0
+    var birthday = void 0
+    var birthdayInstance = null
+
+    var avatar = ''
+    var avatarBase64 = ''
+
+    var startDate = void 0
+    var endDate = void 0
+
+    var dayjsInstance = dayjs()
+
+    if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+      birthday = readCardResult.birthday
+      birthdayInstance = birthday ? dayjs(birthday) : null
+
+      if (birthdayInstance && birthdayInstance.isValid()) {
+        age = dayjsInstance.diff(birthdayInstance, 'year')
+      }
+
+      readCardResult.name = readCardResult.partyName
+      readCardResult.age = age
+
+      avatar = String(readCardResult.avatar || '')
+      avatarBase64 = avatar.replace(CustomValidator.BASE64_URL_REGEXP, '')
+      avatar = avatarBase64 ? avatar : avatarBase64
+
+      readCardResult.avatar = avatar
+      readCardResult.avatarBase64 = avatarBase64
+
+      readCardResult.cardNo = readCardResult.certNumber
+
+      readCardResult.address = readCardResult.certAddress
+      readCardResult.issueOrganization = readCardResult.certOrg
+    } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
+      birthday = readCardResult.Birthday
+      birthdayInstance = birthday ? dayjs(birthday) : null
+
+      if (birthdayInstance && birthdayInstance.isValid()) {
+        age = dayjsInstance.diff(birthdayInstance, 'year')
+      }
+
+      readCardResult.name = readCardResult.Name
+      readCardResult.gender = readCardResult.Sex
+      readCardResult.age = age
+      readCardResult.nation = readCardResult.Nation
+
+      avatar = String(readCardResult.Img || '')
+      avatarBase64 = avatar.replace(CustomValidator.BASE64_URL_REGEXP, '')
+      avatar = avatarBase64 ? avatar : avatarBase64
+
+      readCardResult.avatar = avatar
+      readCardResult.avatarBase64 = avatarBase64
+
+      readCardResult.cardNo = readCardResult.ICNo
+      readCardResult.birthday = readCardResult.Birthday
+
+      readCardResult.address = readCardResult.Address
+      readCardResult.issueOrganization = readCardResult.SignUnit
+
+      startDate = readCardResult.BeginTime
+      endDate = readCardResult.EndTime
+
+      startDate = startDate ? dayjs(startDate).format('date') : ''
+      endDate = endDate === '长期' ? endDate : (endDate ? dayjs(endDate).format('date') : '')
+
+      readCardResult.startDate = startDate
+      readCardResult.endDate = endDate
+    }
+
+    handshakeModelEmit(READ_CARD_EVENT, readCardResult)
+
+    if (appInstance) appInstance.cardInformation = readCardResult
 
     if (!needContinueRead) {
       stopRead()
@@ -904,45 +1030,6 @@ $(function() {
 
       if (appInstance) appInstance.isReading = false
     }
-
-    readCardResult = fixCardInformation(readCardResult)
-
-    if (lodash.isEmpty(readCardResult)) return
-
-    console.log(readCardResult)
-
-    // Address: "湖北省枣阳市太平镇东街村七组"
-    // BeginTime: "20180724"
-    // Birthday: "1989-04-08"
-    // EndTime: "20380724"
-    // ICNo: "420683198904082116"
-    // Img: "data:image/jpg;base64,"
-    // Name: "郭之存"
-    // Nation: "汉"
-    // Sex: "男"
-    // SignUnit: "枣阳市公安局"
-    // cardTag: null
-
-    // avatar: "data:image/jpg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD
-    // birthday: "1989-04-08"
-    // bornDate: "1989-04-08"
-    // bornDay: "19890408"
-    // certAddress: "湖北省枣阳市太平镇东街村七组"
-    // certNumber: "420683198904082116"
-    // certOrg: "枣阳市公安局"
-    // certType: " "
-    // effDate: "20180724"
-    // endDate: "2038-07-24"
-    // errorMsg: "读卡成功"
-    // expDate: "20380724"
-    // gender: "男"
-    // identityImage: "data:image/jpg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD
-    // identityPic: "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAEBAQEBAQEBAQEBA
-    // nation: "汉"
-    // nationCode: "1"
-    // partyName: "郭之存"
-    // resultFlag: 0
-    // startDate: "2018-07-24"
   }
 
   // 初始化 设备
@@ -965,7 +1052,9 @@ $(function() {
 
       if (deviceName === DEVICE_NAME_FOR_HUASHI) {
         deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
-          dealReadCardResult(result)
+          var data = result.data
+
+          dealReadCardResult(data)
         })
       }
 
@@ -991,7 +1080,7 @@ $(function() {
         if (!HardwareIntegration.IDENTITY_CARD_TYPE_LISTS.includes(type)) return
 
         if (method === HardwareIntegration.IDENTITY_CARD_READ) {
-          dealReadCardResult(result)
+          dealReadCardResult(data)
         }
       })
 
@@ -1022,9 +1111,23 @@ $(function() {
         if (deviceName === DEVICE_NAME_FOR_SKOW) {
           if (!isSuccess) return
 
-          dealReadCardResult(data)
+          if (wid === CONSTANT.TAG_REPORT_EVENT_EPC || wid === CONSTANT.TAG_REPORT_EVENT_6B || wid === CONSTANT.TAG_REPORT_EVENT_GB) {
+            dealReadCardResult(data)
+          }
         }
       })
+
+      setTimeout(function(e) {
+        if (deviceName === DEVICE_NAME_FOR_SKOW) {
+          var cardTypeLists = [
+            { label: '6C 标签', value: CONSTANT.TAG_TYPE_6C },
+            { label: '6B 标签', value: CONSTANT.TAG_TYPE_6B },
+            { label: 'GB 标签', value: CONSTANT.TAG_TYPE_GB }
+          ]
+
+          updateCardTypeLists(cardTypeLists, true)
+        }
+      }, 300)
 
       readCard()
     } else deviceInstance = null
