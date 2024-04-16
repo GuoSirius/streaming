@@ -180,7 +180,8 @@
           <el-button type="warning" size="small" @click="cancelHandler()">取消</el-button>
 
           <el-button
-            type="success" size="small"
+            type="success"
+            size="small"
             :disabled="!canConfirm"
             @click.exact="confirmHandler()"
             @click.ctrl.exact="confirmHandler(true)"

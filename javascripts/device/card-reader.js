@@ -293,8 +293,8 @@ $(function() {
         stopReadHandler: function() {
           stopRead()
         },
-        confirmHandler: function() {
-          emitReadCardResult()
+        confirmHandler: function(needReset) {
+          emitReadCardResult(needReset)
         },
         cancelHandler: function() {
           handshakeModelEmit(READ_CARD_CANCEL_EVENT)
