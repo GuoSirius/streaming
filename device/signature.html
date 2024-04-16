@@ -41,28 +41,7 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <img
-              v-if="isImageMode && !!realtimePreviewImage"
-              :src="realtimePreviewImage"
-              alt="实时预览图"
-              class="device-realtime-preview-image"
-              @error="realtimePreviewErrorHandler()"
-            />
-            <iframe
-              v-else-if="isIframeMode"
-              ref="streamPlayerIframe"
-              id="streamPlayerIframe"
-              :key="iframeKey"
-              :src="iframeSrc"
-              class="postmate-iframe"
-              width="100%"
-              height="100%"
-              frameborder="no"
-              scrolling="no"
-              allowfullscreen
-              mozallowfullscreen
-              webkitallowfullscreen
-            ></iframe>
+            <div v-if="canOperate" class="device-content-box"></div>
             <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
           </div>
 
@@ -132,16 +111,44 @@
           <el-button
             type="success"
             size="small"
-            :disabled="!photoCount"
+            :disabled="!canConfirm"
             @click.exact="confirmHandler()"
             @click.ctrl.exact="confirmHandler(true)"
           >确认</el-button>
 
-          <el-button type="primary" size="small" :disabled="!canSignature" @click="signatureHandler()">仅签字</el-button>
-          <el-button type="primary" size="small" :disabled="!canFingerprint" @click="fingerprintHandler()">仅捺印</el-button>
-          <el-button type="primary" size="small" :disabled="!canSFP" @click="sfpHandler()">签字捺印</el-button>
+          <el-button
+            v-if="canIndependentSignature"
+            type="primary"
+            size="small"
+            :disabled="!canSignature"
+            @click.exact="signatureHandler()"
+            @click.alt.exact="signatureHandler(false)"
+            @click.ctrl.exact="signatureHandler(true)"
+          >仅签字</el-button>
+
+          <el-button
+            v-if="canIndependentFingerprint"
+            type="primary"
+            size="small"
+            :disabled="!canFingerprint"
+            @click.exact="fingerprintHandler()"
+            @click.alt.exact="fingerprintHandler(false)"
+            @click.ctrl.exact="fingerprintHandler(true)"
+          >仅捺印</el-button>
+
+          <el-button
+            v-if="isWithSFP"
+            type="primary"
+            size="small"
+            :disabled="!canSFP"
+            @click.exact="sfpHandler()"
+            @click.alt.exact="sfpHandler(false)"
+            @click.ctrl.exact="sfpHandler(true)"
+          >签字捺印</el-button>
+
           <el-button type="primary" size="small" @click="textSignatureHandler()">文本签字</el-button>
-          <el-checkbox v-model="enableRecord" border>开启录像</el-checkbox>
+
+          <el-checkbox v-if="isWithVideo" v-model="enableRecord" border :disabled="!canRecord">开启录像</el-checkbox>
         </el-footer>
       </el-container>
     </div>

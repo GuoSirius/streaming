@@ -34,7 +34,14 @@ $(function() {
   var SFP_CANCEL_EVENT = 'sfp-cancel'
   var SFP_CONFIRM_EVENT = 'sfp-confirm'
 
-  // name: sfp   only-name: signature   name-video: sfp-video   only-name-video: signature-video
+  /**
+   * name: sfp
+   * only-name: signature
+   * only-name-fp: fingerprint
+   * name-video: sfp-video
+   * only-name-video: signature-video
+   * only-name-fp-video: fingerprint-video
+  **/
   var DEVICE_NAME_FOR_HANVON = 'hanvon' // 汉王签字板
   var DEVICE_NAME_FOR_ONLY_HANVON = 'only-hanvon' // 汉王签字板，仅签字
   var DEVICE_NAME_FOR_JIEYU_VIDEO = 'jieyu-video' // 捷宇签字板，带录像，目前仅用于笔录
@@ -64,15 +71,36 @@ $(function() {
     DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
 
-  var DEVICE_ONLY_SIGNATURE_LISTS = [DEVICE_NAME_FOR_ONLY_HANVON]
+  var DEVICE_INDEPENDENT_SIGNATURE_LISTS = [
+    DEVICE_NAME_FOR_HANVON,
+    DEVICE_NAME_FOR_ONLY_HANVON,
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_XINTU_VIDEO,
+    DEVICE_NAME_FOR_YIGUANG,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+  ]
 
-  var DEVICE_SFP_VIDEO_LISTS = [
+  var DEVICE_INDEPENDENT_FINGERPRINT_LISTS = [
+    DEVICE_NAME_FOR_HANVON,
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_XINTU_VIDEO,
+    DEVICE_NAME_FOR_YIGUANG,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+  ]
+
+  var DEVICE_WITH_SFP_LISTS = [
+    DEVICE_NAME_FOR_HANVON,
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+  ]
+
+  var DEVICE_WITH_VIDEO_LISTS = [
     DEVICE_NAME_FOR_JIEYU_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
 
-  var DEVICE_MANUAL_MERGE_LISTS = [
+  var DEVICE_MANUAL_MERGE_SFP_LISTS = [
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
     DEVICE_NAME_FOR_GOSUNCN_VIDEO
@@ -207,6 +235,7 @@ $(function() {
           isFullscreen: false,
 
           isSFPing: false,
+          isRecording: false,
           enableRecord: deviceInformation.enableRecord,
           sfpInformation: {},
 
@@ -214,20 +243,35 @@ $(function() {
         }
       },
       computed: {
-        isOnlySignature: function() {
+        canOperate: function() {
+          var random = this.random
+
+          return !!deviceInstance
+        },
+        canIndependentSignature: function() {
           var deviceName = this.deviceName
 
-          return DEVICE_ONLY_SIGNATURE_LISTS.includes(deviceName)
+          return DEVICE_INDEPENDENT_SIGNATURE_LISTS.includes(deviceName)
+        },
+        canIndependentFingerprint: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_INDEPENDENT_FINGERPRINT_LISTS.includes(deviceName)
+        },
+        isWithSFP: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_WITH_SFP_LISTS.includes(deviceName)
         },
         isWithVideo: function() {
           var deviceName = this.deviceName
 
-          return DEVICE_SFP_VIDEO_LISTS.includes(deviceName)
+          return DEVICE_WITH_VIDEO_LISTS.includes(deviceName)
         },
-        needManualMerge: function() {
+        needManualMergeSFP: function() {
           var deviceName = this.deviceName
 
-          return DEVICE_MANUAL_MERGE_LISTS.includes(deviceName)
+          return DEVICE_MANUAL_MERGE_SFP_LISTS.includes(deviceName)
         },
         hasSFPInformation: function() {
           var sfpInformation = this.sfpInformation
@@ -241,22 +285,32 @@ $(function() {
           return hasSFPInformation || allowEmptyConfirm
         },
         canSignature: function() {
-          var random = this.random
           var isSFPing = this.isSFPing
+          var canOperate = this.canOperate
+          var canIndependentSignature = this.canIndependentSignature
 
-          return !isSFPing && !!deviceInstance
+          return !isSFPing && canOperate && canIndependentSignature
         },
         canFingerprint: function() {
-          var random = this.random
           var isSFPing = this.isSFPing
+          var canOperate = this.canOperate
+          var canIndependentFingerprint = this.canIndependentFingerprint
 
-          return !isSFPing && !!deviceInstance
+          return !isSFPing && canOperate && canIndependentFingerprint
         },
         canSFP: function() {
-          var random = this.random
           var isSFPing = this.isSFPing
+          var isWithSFP = this.isWithSFP
+          var canOperate = this.canOperate
 
-          return !isSFPing && !!deviceInstance
+          return !isSFPing && isWithSFP && canOperate
+        },
+        canRecord: function() {
+          var canOperate = this.canOperate
+          var isRecording = this.isRecording
+          var isWithVideo = this.isWithVideo
+
+          return !isRecording && isWithVideo && canOperate
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -300,14 +354,14 @@ $(function() {
       },
       methods: {
         commandHandler: function() {},
-        sfpHandler: function() {
-          invokeSFP()
+        sfpHandler: function(needRecord) {
+          invokeSFP(needRecord)
         },
-        signatureHandler: function() {
-          invokeSignature()
+        signatureHandler: function(needRecord) {
+          invokeSignature(needRecord)
         },
-        fingerprintHandler: function() {
-          collectFingerprint()
+        fingerprintHandler: function(needRecord) {
+          collectFingerprint(needRecord)
         },
         textSignatureHandler: function() {
           generateTextSignature()

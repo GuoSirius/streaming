@@ -1262,7 +1262,7 @@ $(function() {
     if (needPreview) {
       photoLists = fixImageLists(photoLists)
 
-      photoLists.push(takePhotoResult)
+      photoLists.unshift(takePhotoResult)
     } else photoLists = [takePhotoResult]
 
     appInstance.photoLists = photoLists
