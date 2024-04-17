@@ -148,6 +148,7 @@ $(function() {
   }
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
+  var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
@@ -238,7 +239,22 @@ $(function() {
           isRecording: false,
           enableRecord: deviceInformation.enableRecord,
           sfpInformation: {},
+          signatureContent: {},
+          fingerprintContent: {},
+          sfpContent: {},
 
+          formModel: {
+            username: ''
+          },
+
+          formRules: {
+            username: [{ required: true, message: '请填写签名信息' }]
+          },
+
+          isVisibleForTextSignature: false,
+
+          allowSwitchDevice: allowSwitchDevice,
+          allowEmptyConfirm: allowEmptyConfirm,
           needOperationButton: needOperationButton
         }
       },
@@ -272,6 +288,21 @@ $(function() {
           var deviceName = this.deviceName
 
           return DEVICE_MANUAL_MERGE_SFP_LISTS.includes(deviceName)
+        },
+        hasSignatureContent: function() {
+          var signatureContent = this.signatureContent
+
+          return lodash.isPlainObject(signatureContent) && !lodash.isEmpty(signatureContent)
+        },
+        hasFingerprintContent: function() {
+          var fingerprintContent = this.fingerprintContent
+
+          return lodash.isPlainObject(fingerprintContent) && !lodash.isEmpty(fingerprintContent)
+        },
+        hasSFPContent: function() {
+          var sfpContent = this.sfpContent
+
+          return lodash.isPlainObject(sfpContent) && !lodash.isEmpty(sfpContent)
         },
         hasSFPInformation: function() {
           var sfpInformation = this.sfpInformation
@@ -322,6 +353,9 @@ $(function() {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
         },
+        enableRecord: function(val, oldVal) {
+          updateDeviceInformation({ enableRecord: val })
+        },
         hasSFPInformation: function(val, oldVal) {
           if (!val) return
 
@@ -346,8 +380,6 @@ $(function() {
       },
       created: function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
-
-        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
@@ -364,7 +396,7 @@ $(function() {
           collectFingerprint(needRecord)
         },
         textSignatureHandler: function() {
-          generateTextSignature()
+          this.isVisibleForTextSignature = true
         },
         confirmHandler: function(needReset) {
           emitSFPInformation(needReset)
@@ -383,6 +415,30 @@ $(function() {
         },
         closeDeviceHandler: function() {
           closeDevice()
+        },
+        openDialogHandler: function() {},
+        closeDialogHandler: function() {},
+        cancelDialogHandler: function() {
+          this.isVisibleForTextSignature = false
+        },
+        confirmDialogHandler: function() {
+          var self = this
+
+          var $refs = this.$refs
+
+          var form = $refs.form
+
+          form.validate(function(isValid) {
+            if (!isValid) return
+
+            var formModel = self.formModel
+
+            var username = formModel.username
+
+            self.isVisibleForTextSignature = false
+
+            generateTextSignature(username)
+          })
         }
       }
     })
@@ -737,7 +793,7 @@ $(function() {
     }
 
     _deviceInformation = lodash.mergeWith(
-      {},
+      { enableRecord: enableRecord },
       destination,
       source,
       { deviceName: deviceName },
@@ -747,6 +803,11 @@ $(function() {
         return lodash.isFunction(srcValue) ? srcValue : lodash.cloneDeep(srcValue)
       }
     )
+
+    var _enableRecord = _deviceInformation.enableRecord
+    _enableRecord = _enableRecord == null ? enableRecord : !FALSITY_REGEXP.test(_enableRecord)
+
+    _deviceInformation.enableRecord = _enableRecord
 
     deviceInformation = _deviceInformation
 
@@ -797,8 +858,7 @@ $(function() {
 
   // 关闭 设备
   function closeDevice() {
-    closeCamera()
-    updateRealtimePreviewUrl()
+    closeSFPBoard()
 
     if (!deviceInstance) return
 
@@ -830,7 +890,15 @@ $(function() {
   function collectFingerprint() {}
 
   // 生成 文本签字
-  function generateTextSignature() {}
+  function generateTextSignature(text) {
+    CanvasFamily.textToCanvas(text).then(function(result) {
+      delete result.canvas
+      delete result.context
+
+      console.log(result)
+      window.open(result.base64Image)
+    })
+  }
 
   // 初始化 设备
   function initializeDevice() {

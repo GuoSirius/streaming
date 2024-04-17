@@ -65,6 +65,18 @@
   border-color: #a0cfff;
 }
 
+.device-footer .el-checkbox.is-bordered.is-disabled {
+  border-color: #a2a2a2;
+}
+
+.device-footer .el-checkbox__input:not(.is-checked) .el-checkbox__inner, .device-footer .el-checkbox__input.is-disabled .el-checkbox__inner, .device-footer .el-checkbox__input.is-disabled.is-checked .el-checkbox__inner::after {
+  border-color: #a2a2a2;
+}
+
+.device-footer .el-checkbox.is-bordered.is-disabled .el-checkbox__input.is-disabled + span.el-checkbox__label {
+  color: #a2a2a2;
+}
+
 .device-aside {
   padding: 0 0 0 18px;
   position: relative;
@@ -204,6 +216,10 @@
 }
 
 .device-control-action .device-control-button img {
+}
+
+.device-control-action .el-select .el-input.is-disabled .el-input__inner {
+  color: #808080;
 }
 
 /* 设备控制 end */

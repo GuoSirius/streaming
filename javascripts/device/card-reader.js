@@ -99,6 +99,7 @@ $(function() {
 
   cardInformation = fixCardInformation(cardInformation)
 
+  var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
@@ -192,6 +193,8 @@ $(function() {
           isReading: false,
           cardInformation: {},
 
+          allowSwitchDevice: allowSwitchDevice,
+          allowEmptyConfirm: allowEmptyConfirm,
           needOperationButton: needOperationButton
         }
       },
@@ -279,8 +282,6 @@ $(function() {
       },
       created: function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
-
-        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
