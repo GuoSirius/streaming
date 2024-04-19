@@ -241,6 +241,7 @@ $(function() {
           sfpInformation: {},
           signatureContent: {},
           fingerprintContent: {},
+          videoContent: {},
           sfpContent: {},
 
           formModel: {
@@ -299,6 +300,11 @@ $(function() {
 
           return lodash.isPlainObject(fingerprintContent) && !lodash.isEmpty(fingerprintContent)
         },
+        hasVideoContent: function() {
+          var videoContent = this.videoContent
+
+          return lodash.isPlainObject(videoContent) && !lodash.isEmpty(videoContent)
+        },
         hasSFPContent: function() {
           var sfpContent = this.sfpContent
 
@@ -309,11 +315,32 @@ $(function() {
 
           return lodash.isPlainObject(sfpInformation) && !lodash.isEmpty(sfpInformation)
         },
+        hasSignatureStampInformation: function() {
+          var hasSFPContent = this.hasSFPContent
+          var hasSignatureContent = this.hasSignatureContent
+          var hasFingerprintContent = this.hasFingerprintContent
+
+          return hasSFPContent || hasSignatureContent || hasFingerprintContent
+        },
+        signatureStampInformation: function() {
+          var sfpContent = this.sfpContent
+          var videoContent = this.videoContent
+          var signatureContent = this.signatureContent
+          var fingerprintContent = this.fingerprintContent
+
+          return {
+            sfpContent: sfpContent,
+            videoContent: videoContent,
+            signatureContent: signatureContent,
+            fingerprintContent: fingerprintContent
+          }
+        },
         canConfirm: function() {
           var hasSFPInformation = this.hasSFPInformation
           var allowEmptyConfirm = this.allowEmptyConfirm
+          var hasSignatureStampInformation = this.hasSignatureStampInformation
 
-          return hasSFPInformation || allowEmptyConfirm
+          return hasSFPInformation || allowEmptyConfirm || hasSignatureStampInformation
         },
         canSignature: function() {
           var isSFPing = this.isSFPing
@@ -336,12 +363,76 @@ $(function() {
 
           return !isSFPing && isWithSFP && canOperate
         },
+        canMergeSFP: function() {
+          var needManualMergeSFP = this.needManualMergeSFP
+          var hasSignatureContent = this.hasSignatureContent
+          var hasFingerprintContent = this.hasFingerprintContent
+
+          return needManualMergeSFP && hasSignatureContent && hasFingerprintContent
+        },
         canRecord: function() {
           var canOperate = this.canOperate
           var isRecording = this.isRecording
           var isWithVideo = this.isWithVideo
 
           return !isRecording && isWithVideo && canOperate
+        },
+        canShowVideo: function() {
+          var videoCount = this.videoCount
+          var isWithVideo = this.isWithVideo
+          var hasVideoContent = this.hasVideoContent
+
+          return !!videoCount && isWithVideo && hasVideoContent
+        },
+        rowHeight: function() {
+          var canShowVideo = this.canShowVideo
+
+          return canShowVideo ? '50%' : '100%'
+        },
+        rowStyle: function() {
+          var rowHeight = this.rowHeight
+
+          return { height: rowHeight }
+        },
+        columnCount: function() {
+          var isWithSFP = this.isWithSFP
+          var canMergeSFP = this.canMergeSFP
+          var canIndependentFingerprint = this.canIndependentFingerprint
+
+          var columnCount = 1
+
+          if (isWithSFP || canMergeSFP) columnCount++
+          if (canIndependentFingerprint) columnCount++
+
+          return columnCount
+        },
+        columnSpan: function() {
+          var columnCount = this.columnCount
+
+          var columnSpan = 24 / columnCount
+
+          return columnSpan
+        },
+        videoKeyLists: function() {
+          var videoContent = this.videoContent
+
+          var videoKeyLists = []
+
+          return videoKeyLists
+        },
+        videoCount: function() {
+          var videoKeyLists = this.videoKeyLists
+
+          var videoCount = videoKeyLists.length
+
+          return videoCount
+        },
+        videoSpan: function() {
+          var videoCount = this.videoCount || 1
+
+          var videoSpan = 24 / videoCount
+
+          return videoSpan
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -356,14 +447,7 @@ $(function() {
         enableRecord: function(val, oldVal) {
           updateDeviceInformation({ enableRecord: val })
         },
-        hasSFPInformation: function(val, oldVal) {
-          if (!val) return
-
-          this.$nextTick(function() {
-            initializeViewerJs(true)
-          })
-        },
-        sfpInformation: {
+        signatureStampInformation: {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
@@ -410,6 +494,11 @@ $(function() {
         fullscreenHandler: function() {
           fullScreen()
         },
+        sfpErrorHandler: function(key) {
+          if (!key) return
+
+          this[key] = {}
+        },
         openDeviceHandler: function(needDeleteStagingData, useQueryString) {
           openDevice(needDeleteStagingData, useQueryString)
         },
@@ -417,7 +506,11 @@ $(function() {
           closeDevice()
         },
         openDialogHandler: function() {},
-        closeDialogHandler: function() {},
+        closeDialogHandler: function() {
+          this.formModel = {
+            username: ''
+          }
+        },
         cancelDialogHandler: function() {
           this.isVisibleForTextSignature = false
         },
@@ -836,9 +929,11 @@ $(function() {
 
     if (!appInstance) return viewerJsInstance
 
-    var element = appInstance.$refs.devicePreviewLists
+    var element = appInstance.$refs.deviceContentSFPArea
 
     if (!element) return viewerJsInstance
+
+    element = element.$el || element
 
     viewerJsInstance = new Viewer(element, DEFAULT_VIEWERJS_OPTIONS)
 
@@ -891,12 +986,14 @@ $(function() {
 
   // 生成 文本签字
   function generateTextSignature(text) {
-    CanvasFamily.textToCanvas(text).then(function(result) {
+    return CanvasFamily.textToCanvas(text).then(function(result) {
       delete result.canvas
       delete result.context
 
+      appInstance.signatureContent = result
+
       console.log(result)
-      window.open(result.base64Image)
+      return result
     })
   }
 

@@ -126,6 +126,7 @@ $(function() {
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
   var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
+  var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
 
@@ -220,6 +221,8 @@ $(function() {
           realtimePreviewImage: '',
 
           needPreview: needPreview,
+          allowSwitchDevice: allowSwitchDevice,
+          allowEmptyConfirm: allowEmptyConfirm,
           needOperationButton: needOperationButton
         }
       },
@@ -321,7 +324,6 @@ $(function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
 
         this.imageSrcKey = imageSrcKey
-        this.allowEmptyConfirm = allowEmptyConfirm
       },
       mounted: function() {
         initializeViewerJs()
@@ -1262,7 +1264,7 @@ $(function() {
     if (needPreview) {
       photoLists = fixImageLists(photoLists)
 
-      photoLists.push(takePhotoResult)
+      photoLists.unshift(takePhotoResult)
     } else photoLists = [takePhotoResult]
 
     appInstance.photoLists = photoLists

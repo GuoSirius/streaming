@@ -41,7 +41,51 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <div v-if="canOperate" class="device-content-box"></div>
+            <div v-if="!canOperate" class="device-content-box" style="position: relative;">
+              <el-row ref="deviceContentSFPArea" :gutter="24" :style="rowStyle">
+                <el-col :span="columnSpan" class="device-signature-image">
+                  <img
+                    v-if="hasSignatureContent"
+                    :src="signatureContent.base64Image"
+                    alt="签字图片"
+                    @error="sfpErrorHandler('signatureContent')"
+                  />
+                  <el-empty v-else description="请进行签字操作" class="empty">
+                    <i slot="image" class="fa-solid fa-file-signature"></i>
+                  </el-empty>
+                </el-col>
+
+                <el-col v-if="canIndependentFingerprint" :span="columnSpan" class="device-fingerprint-image">
+                  <img
+                    v-if="hasFingerprintContent"
+                    :src="fingerprintContent.base64Image"
+                    alt="捺印图片"
+                    @error="sfpErrorHandler('fingerprintContent')"
+                  />
+                  <el-empty v-else description="请进行捺印操作" class="empty">
+                    <i slot="image" class="fa-solid fa-fingerprint"></i>
+                  </el-empty>
+                </el-col>
+
+                <el-col v-if="isWithSFP || canMergeSFP" :span="columnSpan" class="device-sfp-image">
+                  <img
+                    v-if="hasSFPContent"
+                    :src="sfpContent.base64Image"
+                    alt="签字捺印图片"
+                    @error="sfpErrorHandler('sfpContent')"
+                  />
+                  <el-empty v-else description="请进行签字捺印操作" class="empty">
+                    <i slot="image" class="fa-solid fa-hand-point-up"></i>
+                  </el-empty>
+                </el-col>
+              </el-row>
+
+              <el-row v-if="canShowVideo" :gutter="24" :style="rowStyle">
+                <el-col v-for="item in videoKeyLists" :key="item" :span="videoSpan">
+                  <div>视频 {{ item }}</div>
+                </el-col>
+              </el-row>
+            </div>
             <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
           </div>
 
@@ -91,7 +135,6 @@
 
             <button id="deviceControlTextSignature" class="device-control-button" title="文本签字" @click.stop="textSignatureHandler()">
               <i class="fa-solid fa-signature"></i>
-              <!-- <i class="fa-solid fa-file-signature"></i> -->
             </button>
           </div>
           <!-- 设备控制 end -->
