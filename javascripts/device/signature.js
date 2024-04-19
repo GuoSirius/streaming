@@ -972,19 +972,29 @@ $(function() {
   }
 
   // 打开 签字板
-  function openSFPBoard() {}
+  function openSFPBoard() {
+    if (!deviceInstance) return false
+  }
 
   // 关闭 签字板
-  function closeSFPBoard() {}
+  function closeSFPBoard() {
+    if (!deviceInstance) return false
+  }
 
   // 调用 签字、捺印
-  function invokeSFP() {}
+  function invokeSFP() {
+    if (!deviceInstance) return false
+  }
 
   // 调用 签字
-  function invokeSignature() {}
+  function invokeSignature() {
+    if (!deviceInstance) return false
+  }
 
   // 采集 指纹
-  function collectFingerprint() {}
+  function collectFingerprint() {
+    if (!deviceInstance) return false
+  }
 
   // 合并 签字、捺印
   function mergeSFP() {
@@ -1007,13 +1017,42 @@ $(function() {
     })
   }
 
+  // 开始 录制
+  function startRecord() {}
+
+  // 停止 录制
+  function stopRecord() {}
+
   // 初始化 设备
   function initializeDevice() {
     updateDeviceName()
 
-    var deviceNameLists = []
+    var _deviceName = void 0
 
-    if (deviceName === DEVICE_NAME_FOR_HANVON) {}
+    var CONSTANT = {}
+    var DEVICE_NAME_MAP = {}
+
+    if (
+      deviceName === DEVICE_NAME_FOR_HANVON ||
+      deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
+      deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO ||
+      deviceName === DEVICE_NAME_FOR_XINTU_VIDEO ||
+      deviceName === DEVICE_NAME_FOR_YIGUANG ||
+      deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    ) {
+      DEVICE_NAME_MAP = SignatureFP.DEVICE_NAME_ENUM
+
+      _deviceName = DEVICE_NAME_MAP.HANVON
+
+      if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) _deviceName = DEVICE_NAME_MAP.JIEYU
+      else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) _deviceName = DEVICE_NAME_MAP.XINTU
+      else if (deviceName === DEVICE_NAME_FOR_YIGUANG) _deviceName = DEVICE_NAME_MAP.YIGUANG
+      else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
+
+      deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName)
+
+      CONSTANT = deviceInstance.CONSTANT
+    }
     else deviceInstance = null
 
     if (appInstance) appInstance.random = Date.now()
