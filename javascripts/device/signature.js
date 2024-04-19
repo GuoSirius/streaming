@@ -454,6 +454,8 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
+            mergeSFP()
+
             stagingCurrentData({ sfpInformation: val })
 
             this.$nextTick(function() {
@@ -984,6 +986,15 @@ $(function() {
   // 采集 指纹
   function collectFingerprint() {}
 
+  // 合并 签字、捺印
+  function mergeSFP() {
+    if (!appInstance) return
+
+    var canMergeSFP = appInstance.canMergeSFP
+
+    if (!canMergeSFP) return
+  }
+
   // 生成 文本签字
   function generateTextSignature(text) {
     return CanvasFamily.textToCanvas(text).then(function(result) {
@@ -992,7 +1003,6 @@ $(function() {
 
       appInstance.signatureContent = result
 
-      console.log(result)
       return result
     })
   }

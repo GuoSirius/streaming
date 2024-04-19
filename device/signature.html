@@ -41,7 +41,7 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <div v-if="!canOperate" class="device-content-box" style="position: relative;">
+            <div class="device-content-box">
               <el-row ref="deviceContentSFPArea" :gutter="24" :style="rowStyle">
                 <el-col :span="columnSpan" class="device-signature-image">
                   <img
@@ -86,7 +86,7 @@
                 </el-col>
               </el-row>
             </div>
-            <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
+            <!-- <el-empty v-else description="当前设备不可用" class="empty"></el-empty> -->
           </div>
 
           <!-- 设备控制 start -->
@@ -203,7 +203,7 @@
         width="80%"
         append-to-body
         destroy-on-close
-        close-on-click-modal
+        :close-on-click-modal="false"
         @open="openDialogHandler()"
         @close="closeDialogHandler()"
       >
