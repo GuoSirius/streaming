@@ -34,6 +34,7 @@ $(function() {
   var SFP_CANCEL_EVENT = 'sfp-cancel'
   var SFP_CONFIRM_EVENT = 'sfp-confirm'
 
+  var PDF_KEY = 'pdf'
   var SFP_KEY = 'sfp'
   var VIDEO_KEY = 'video'
   var SIGNATURE_KEY = 'signature'
@@ -257,6 +258,7 @@ $(function() {
           fingerprintContent: {},
           videoContent: {},
           sfpContent: {},
+          pdfContent: {},
 
           pdfUrl: deviceInformation.pdfUrl,
           iframeKey: nanoid(),
@@ -333,6 +335,11 @@ $(function() {
 
           return lodash.isPlainObject(sfpContent) && !lodash.isEmpty(sfpContent)
         },
+        hasPDFContent: function() {
+          var pdfContent = this.pdfContent
+
+          return lodash.isPlainObject(pdfContent) && !lodash.isEmpty(pdfContent)
+        },
         hasSFPInformation: function() {
           var sfpInformation = this.sfpInformation
 
@@ -359,11 +366,12 @@ $(function() {
           }
         },
         canConfirm: function() {
+          var hasPDFContent = this.hasPDFContent
           var hasSFPInformation = this.hasSFPInformation
           var allowEmptyConfirm = this.allowEmptyConfirm
           var hasSignatureStampInformation = this.hasSignatureStampInformation
 
-          return hasSFPInformation || allowEmptyConfirm || hasSignatureStampInformation
+          return hasPDFContent || hasSFPInformation || allowEmptyConfirm || hasSignatureStampInformation
         },
         canSignature: function() {
           var isSFPing = this.isSFPing
