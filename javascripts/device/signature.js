@@ -34,6 +34,11 @@ $(function() {
   var SFP_CANCEL_EVENT = 'sfp-cancel'
   var SFP_CONFIRM_EVENT = 'sfp-confirm'
 
+  var SFP_KEY = 'sfp'
+  var VIDEO_KEY = 'video'
+  var SIGNATURE_KEY = 'signature'
+  var FINGERPRINT_KEY = 'fingerprint'
+
   /**
    * name: sfp
    * only-name: signature
@@ -88,6 +93,11 @@ $(function() {
     DEVICE_NAME_FOR_GOSUNCN_VIDEO
   ]
 
+  var DEVICE_WITH_PDF_LISTS = [
+    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+  ]
+
   var DEVICE_WITH_SFP_LISTS = [
     DEVICE_NAME_FOR_HANVON,
     DEVICE_NAME_FOR_JIEYU_VIDEO,
@@ -132,6 +142,10 @@ $(function() {
   if (!CustomValidator.IP_REGEXP.test(deviceIp) && lodash.toLower(deviceIp) !== 'localhost') deviceIp = void 0
 
   devicePort = CustomValidator.checkPort(devicePort, false) ? +devicePort : void 0
+
+  var pdfUrl = queryString.pdfUrl || ''
+  var pdfjsUrl = queryString.pdfjsUrl || '/pdfjs/web/viewer.html'
+  var forceUsePDFJS = queryString.forceUsePDFJS != null && !FALSITY_REGEXP.test(queryString.forceUsePDFJS)
 
   var sfpInformation = queryString.sfpInformation
   var enableRecord = queryString.enableRecord != null && !FALSITY_REGEXP.test(queryString.enableRecord)
@@ -244,6 +258,10 @@ $(function() {
           videoContent: {},
           sfpContent: {},
 
+          pdfUrl: deviceInformation.pdfUrl,
+          iframeKey: nanoid(),
+          signedPDFUrl: deviceInformation.pdfUrl,
+
           formModel: {
             username: ''
           },
@@ -274,6 +292,11 @@ $(function() {
           var deviceName = this.deviceName
 
           return DEVICE_INDEPENDENT_FINGERPRINT_LISTS.includes(deviceName)
+        },
+        isWithPDF: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_WITH_PDF_LISTS.includes(deviceName)
         },
         isWithSFP: function() {
           var deviceName = this.deviceName
@@ -356,6 +379,13 @@ $(function() {
 
           return !isSFPing && canOperate && canIndependentFingerprint
         },
+        canSignPDF: function() {
+          var isSFPing = this.isSFPing
+          var isWithPDF = this.isWithPDF
+          var canOperate = this.canOperate
+
+          return !isSFPing && isWithPDF && canOperate
+        },
         canSFP: function() {
           var isSFPing = this.isSFPing
           var isWithSFP = this.isWithSFP
@@ -369,6 +399,24 @@ $(function() {
           var hasFingerprintContent = this.hasFingerprintContent
 
           return needManualMergeSFP && hasSignatureContent && hasFingerprintContent
+        },
+        needShowSFP: function() {
+          var isWithSFP = this.isWithSFP
+          var canMergeSFP = this.canMergeSFP
+          var hasSFPContent = this.hasSFPContent
+
+          return isWithSFP || (canMergeSFP && hasSFPContent)
+        },
+        needShowPDF: function() {
+          var pdfUrl = this.pdfUrl
+
+          return !!pdfUrl
+        },
+        needShowSignPDF: function() {
+          var isWithPDF = this.isWithPDF
+          var needShowPDF = this.needShowPDF
+
+          return isWithPDF && needShowPDF && !forceUsePDFJS
         },
         canRecord: function() {
           var canOperate = this.canOperate
@@ -384,6 +432,16 @@ $(function() {
 
           return !!videoCount && isWithVideo && hasVideoContent
         },
+        iframeSrc: function() {
+          var needShowPDF = this.needShowPDF
+          var signedPDFUrl = this.signedPDFUrl
+
+          if (!needShowPDF) return ''
+
+          var deviceInformation = getDeviceInformation()
+
+          return WindowQueryString.generatePDFJSURL(signedPDFUrl, deviceInformation, pdfjsUrl)
+        },
         rowHeight: function() {
           var canShowVideo = this.canShowVideo
 
@@ -395,13 +453,12 @@ $(function() {
           return { height: rowHeight }
         },
         columnCount: function() {
-          var isWithSFP = this.isWithSFP
-          var canMergeSFP = this.canMergeSFP
+          var needShowSFP = this.needShowSFP
           var canIndependentFingerprint = this.canIndependentFingerprint
 
           var columnCount = 1
 
-          if (isWithSFP || canMergeSFP) columnCount++
+          if (needShowSFP) columnCount++
           if (canIndependentFingerprint) columnCount++
 
           return columnCount
@@ -438,7 +495,17 @@ $(function() {
           var isFullscreen = this.isFullscreen
 
           return isFullscreen ? '退出全屏' : '开启全屏'
-        }
+        },
+        recordText: function() {
+          var isRecording = this.isRecording
+
+          return isRecording ? '结束录制' : '开始录制'
+        },
+        recordType: function() {
+          var isRecording = this.isRecording
+
+          return isRecording ? 'danger' : 'primary'
+        },
       },
       watch: {
         deviceName: function(val, oldVal) {
@@ -446,6 +513,14 @@ $(function() {
         },
         enableRecord: function(val, oldVal) {
           updateDeviceInformation({ enableRecord: val })
+        },
+        isWithVideo: {
+          immediate: true,
+          handler: function(val, oldVal) {
+            if (val) return
+
+            this.enableRecord = false
+          }
         },
         signatureStampInformation: {
           deep: true,
@@ -460,6 +535,22 @@ $(function() {
 
             this.$nextTick(function() {
               updateViewerJs()
+            })
+          }
+        },
+        iframeSrc: {
+          immediate: true,
+          handler: function(val, oldVal) {
+            if (!val) {
+              handshake = null
+
+              return
+            }
+
+            this.iframeKey = nanoid()
+
+            this.$nextTick(function() {
+              handshake = initializePostmate('#signPDFIframe', val, !handshake)
             })
           }
         }
@@ -480,6 +571,12 @@ $(function() {
         },
         fingerprintHandler: function(needRecord) {
           collectFingerprint(needRecord)
+        },
+        signPDFHandler: function(needRecord) {
+          signPDF(needRecord)
+        },
+        recordHandler: function() {
+          startRecord(true)
         },
         textSignatureHandler: function() {
           this.isVisibleForTextSignature = true
@@ -982,17 +1079,17 @@ $(function() {
   }
 
   // 调用 签字、捺印
-  function invokeSFP() {
+  function invokeSFP(needRecord) {
     if (!deviceInstance) return false
   }
 
   // 调用 签字
-  function invokeSignature() {
+  function invokeSignature(needRecord) {
     if (!deviceInstance) return false
   }
 
   // 采集 指纹
-  function collectFingerprint() {
+  function collectFingerprint(needRecord) {
     if (!deviceInstance) return false
   }
 
@@ -1018,10 +1115,16 @@ $(function() {
   }
 
   // 开始 录制
-  function startRecord() {}
+  function startRecord(needToggle) {}
 
   // 停止 录制
   function stopRecord() {}
+
+  // PDF 签字
+  function signPDF(needRecord) {}
+
+  // PDF 签字，附带录像
+  function signPDFWithRecord() {}
 
   // 初始化 设备
   function initializeDevice() {
@@ -1106,5 +1209,9 @@ $(function() {
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
+  DSW_HANDSHAKE_MODEL.startRecord = startRecord
+  DSW_HANDSHAKE_MODEL.stopRecord = stopRecord
+  DSW_HANDSHAKE_MODEL.signPDF = signPDF
+  DSW_HANDSHAKE_MODEL.signPDFWithRecord = signPDFWithRecord
   // postmate-iframe end
 })

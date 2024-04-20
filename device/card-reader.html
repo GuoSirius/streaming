@@ -169,7 +169,7 @@
           >确认</el-button>
 
           <el-button
-            type="primary"
+            :type="cardOperationType"
             size="small"
             @click.exact="readCardHandler()"
             @click.alt.exact="readCardHandler(false)"

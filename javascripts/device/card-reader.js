@@ -241,6 +241,11 @@ $(function() {
 
           return isReading ? '停止' : '读卡'
         },
+        cardOperationType: function() {
+          var isReading = this.isReading
+
+          return isReading ? 'danger' : 'primary'
+        },
         readCardTipText: function() {
           var isReading = this.isReading
 
