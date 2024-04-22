@@ -443,10 +443,13 @@ $(function() {
         iframeSrc: function() {
           var needShowPDF = this.needShowPDF
           var signedPDFUrl = this.signedPDFUrl
+          var needShowSignPDF = this.needShowSignPDF
 
           if (!needShowPDF) return ''
 
           var deviceInformation = getDeviceInformation()
+
+          deviceInformation = lodash.merge({}, deviceInformation, { enableSFP: !needShowSignPDF })
 
           return WindowQueryString.generatePDFJSURL(signedPDFUrl, deviceInformation, pdfjsUrl)
         },
@@ -1066,9 +1069,17 @@ $(function() {
 
     if (appInstance) appInstance.random = Date.now()
 
-    if (deviceName === DEVICE_NAME_FOR_HANVON) {
+    if (
+      deviceName === DEVICE_NAME_FOR_HANVON ||
+      deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
+      deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO ||
+      deviceName === DEVICE_NAME_FOR_YIGUANG ||
+      deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    ) {
       deviceInstance.use()
       deviceInstance.disconnect()
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      stopRecord()
     }
 
     deviceInstance = null
@@ -1163,6 +1174,37 @@ $(function() {
       deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName)
 
       CONSTANT = deviceInstance.CONSTANT
+
+      deviceInstance.use(function(context, next) {
+        var result = context.data || {}
+        var errorCode = context.errorCode
+        var messageType = context.messageType
+
+        var data = result.data
+
+        var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
+
+        if (!deviceInstance) return
+
+        if (
+          messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
+          (deviceName !== DEVICE_NAME_FOR_GOSUNCN_VIDEO && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
+        ) {
+          return closeDevice()
+        }
+
+        if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+          if (!isSuccess) return
+        } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+          if (!isSuccess) return
+        } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+          if (!isSuccess) return
+        } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
+          if (!isSuccess) return
+        } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+          if (!isSuccess) return
+        }
+      })
     }
     else deviceInstance = null
 
