@@ -40,7 +40,13 @@
     <div v-cloak ref="app" id="app">
       <el-container class="device-container">
         <el-main class="device-main">
-          <div class="device-content">
+          <div
+            v-loading="isLoading"
+            element-loading-text="设备使用中，请耐心等待"
+            element-loading-spinner="el-icon-loading"
+            element-loading-background="rgba(0, 0, 0, 0.60)"
+            class="device-content"
+          >
             <iframe
               v-if="needShowPDF"
               ref="signPDFIframe"
@@ -282,6 +288,7 @@
     <script src="../vendors/vue/vuex.min.js"></script>
     <script src="../vendors/element-ui/index.js"></script>
     <script src="../vendors/viewerjs/viewer.min.js"></script>
+    <script src="../vendors/merge-images/index.umd.js"></script>
 
     <script src="../owner/p-limit.bundle.js"></script>
     <script src="../owner/canvas-family.bundle.js"></script>

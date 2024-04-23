@@ -446,6 +446,11 @@ $(function() {
 
           return !!videoCount && isWithVideo && hasVideoContent
         },
+        isLoading: function() {
+          var isSFPing = this.isSFPing
+
+          return isSFPing
+        },
         iframeSrc: function() {
           var needShowPDF = this.needShowPDF
           var signedPDFUrl = this.signedPDFUrl
@@ -546,7 +551,13 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
-            mergeSFP()
+            if (mergeSFP.hasMerged) delete mergeSFP.hasMerged
+            else if (appInstance) {
+              mergeSFP.hasMerged = true
+              mergeSFP().finally(function() {
+                delete mergeSFP.hasMerged
+              })
+            }
 
             stagingCurrentData({ sfpInformation: val })
 
@@ -1105,38 +1116,165 @@ $(function() {
 
   // 调用 签字、捺印
   function invokeSFP(needRecord) {
+    if (!DEVICE_WITH_SFP_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持签字捺印联动功能！！！'))
+    }
+
     if (appInstance && !appInstance.canSFP) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字捺印功能！！！'))
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字捺印联动功能！！！'))
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    return dealSFPProcess(SFP_KEY)
   }
 
   // 调用 签字
   function invokeSignature(needRecord) {
+    if (!DEVICE_INDEPENDENT_SIGNATURE_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持独立签字功能！！！'))
+    }
+
     if (appInstance && !appInstance.canSignature) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字功能！！！'))
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    return dealSFPProcess(SIGNATURE_KEY)
   }
 
   // 采集 指纹
   function collectFingerprint(needRecord) {
-    if (appInstance && !appInstance.canFingerprint) {
+    if (!DEVICE_INDEPENDENT_FINGERPRINT_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持独立捺印功能！！！'))
+    }
+
+    if (appInstance && !appInstance.canSignature) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持捺印功能！！！'))
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    return dealSFPProcess(FINGERPRINT_KEY)
+  }
+
+  // 处理 签字、捺印 流程
+  function dealSFPProcess(action) {
+    var method = ''
+
+    if (action === SIGNATURE_KEY) {
+      method = 'invokeSignature'
+    } else if (action === FINGERPRINT_KEY) {
+      method = 'collectFingerprint'
+    } else if (action === SFP_KEY) {
+      method = 'invokeSFP'
+    }
+
+    if (!deviceInstance || !lodash.isFunction(deviceInstance[method])) {
+      return Promise.reject(new Error('设备尚未初始化，或者尚未实现 ' + method + ' 方法！！！'))
+    }
+
+    if (appInstance) appInstance.isSFPing = true
+
+    if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+      // if (!isSuccess) return
+    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // if (!isSuccess) return
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      return deviceInstance[method]()
+        .then(function(result) {
+          dealSFPResult(result, action)
+        })
+        .finally(function(result) {
+          if (appInstance) appInstance.isSFPing = false
+        })
+    } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
+      // if (!isSuccess) return
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // if (!isSuccess) return
+    }
+
+    return new Promise(function(resolve, reject) {
+      dealSFPResult.reject = reject
+      dealSFPResult.resolve = resolve
+    })
+  }
+
+  // 处理 签字、捺印 结果
+  function dealSFPResult(sfpResult, action) {
+    var result = sfpResult
+    console.log(sfpResult)
+
+    var reject = dealSFPResult.reject
+    var resolve = dealSFPResult.resolve
+
+    delete dealSFPResult.reject
+    delete dealSFPResult.resolve
+
+    if (!lodash.isFunction(reject)) reject = lodash.noop
+    if (!lodash.isFunction(resolve)) resolve = lodash.noop
+
+    if (appInstance) appInstance.isSFPing = false
+
+    sfpResult = fixSFPInformation(sfpResult, false)
+
+    if (!sfpResult) {
+      reject(result)
+
+      return sfpResult
+    }
+
+    sfpResult.deviceUsage = deviceUsage
+
+    resolve(sfpResult)
+    handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
+
+    if (!appInstance) return sfpResult
+
+    if (action === SIGNATURE_KEY) {
+      appInstance.signatureContent = sfpResult
+    } else if (action === FINGERPRINT_KEY) {
+      appInstance.fingerprintContent = sfpResult
+    } else if (action === SFP_KEY) {
+      appInstance.sfpContent = sfpResult
+    }
+
+    return sfpResult
   }
 
   // 合并 签字、捺印
   function mergeSFP() {
-    if (!appInstance) return
+    if (!appInstance) return Promise.reject(new Error('应用尚未实例化！！！'))
 
-    var canMergeSFP = appInstance.canMergeSFP
+    var canMerge = appInstance.canMerge
+    var signatureContent = appInstance.signatureContent
+    var fingerprintContent = appInstance.fingerprintContent
 
-    if (!canMergeSFP) return
+    if (!canMerge) return Promise.reject(new Error('尚不满足合并需求，缺少签字或者捺印信息！！！'))
+
+    var signatureBase64Image = signatureContent.base64Image
+    var fingerprintBase64Image = fingerprintContent.base64Image
+
+    return mergeImages(
+      [
+        { src: signatureBase64Image },
+        { src: fingerprintBase64Image }
+      ],
+      {
+        format: 'image/png',
+        quality: 0.96,
+        crossOrigin: 'Anonymous'
+      }
+    ).then(function(result) {
+      var base64 = result.replace(CustomValidator.BASE64_URL_REGEXP, '')
+
+      result = { base64: result, base64Image: result }
+
+      dealSFPResult(result, SFP_KEY)
+
+      return result
+    })
   }
 
   // 生成 文本签字
@@ -1145,7 +1283,7 @@ $(function() {
       delete result.canvas
       delete result.context
 
-      appInstance.signatureContent = result
+      dealSFPResult(result, SIGNATURE_KEY)
 
       return result
     })
@@ -1274,7 +1412,7 @@ $(function() {
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
           if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-          if (!isSuccess) return
+          // TODO
         } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
           if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
