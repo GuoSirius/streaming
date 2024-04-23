@@ -199,6 +199,11 @@ $(function() {
         }
       },
       computed: {
+        canOperate: function() {
+          var random = this.random
+
+          return !!deviceInstance
+        },
         isIdCardMode: function() {
           var deviceName = this.deviceName
 
@@ -226,10 +231,10 @@ $(function() {
           return hasCardInformation || allowEmptyConfirm
         },
         canRead: function() {
-          var random = this.random
           var isReading = this.isReading
+          var canOperate = this.canOperate
 
-          return !isReading && !!deviceInstance
+          return !isReading && canOperate
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -763,8 +768,6 @@ $(function() {
 
     if (!deviceInstance) return
 
-    if (appInstance) appInstance.random = Date.now()
-
     if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
       deviceInstance.use()
       deviceInstance.disconnect()
@@ -774,6 +777,8 @@ $(function() {
     }
 
     deviceInstance = null
+
+    if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }
@@ -1079,6 +1084,14 @@ $(function() {
       CONSTANT = deviceInstance.CONSTANT
 
       if (deviceName === DEVICE_NAME_FOR_HUASHI) {
+        deviceInstance.readSafeSerialNumber().catch(function(error) {
+          var code = error && error.code
+
+          if (code !== 'ERR_NETWORK') return
+
+          closeDevice()
+        })
+
         deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
           var data = result.data
 
@@ -1103,7 +1116,7 @@ $(function() {
 
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) return closeDevice()
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) return closeDevice()
 
         if (!HardwareIntegration.IDENTITY_CARD_TYPE_LISTS.includes(type)) return
 
@@ -1159,6 +1172,8 @@ $(function() {
 
       readCard()
     } else deviceInstance = null
+
+    if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }

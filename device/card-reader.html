@@ -134,6 +134,7 @@
             </button>
 
             <button
+              v-if="canOperate"
               id="deviceControlReadCard"
               class="device-control-button"
               title="读卡"
@@ -171,6 +172,7 @@
           <el-button
             :type="cardOperationType"
             size="small"
+            :disabled="!canOperate"
             @click.exact="readCardHandler()"
             @click.alt.exact="readCardHandler(false)"
             @click.ctrl.exact="readCardHandler(true)"

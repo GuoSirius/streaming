@@ -29,6 +29,7 @@ $(function() {
   var SIGNATURE_EVENT = 'signature'
   var FINGERPRINT_EVENT = 'fingerprint'
   var SIGNATURE_FINGERPRINT_EVENT = 'signature-fingerprint'
+  var SFP_PDF_EVENT = 'sfp-pdf'
   var SFP_VIDEO_EVENT = 'sfp-video'
   var SFP_RESULT_EVENT = 'sfp-result'
   var SFP_CANCEL_EVENT = 'sfp-cancel'
@@ -401,12 +402,17 @@ $(function() {
 
           return !isSFPing && isWithSFP && canOperate
         },
-        canMergeSFP: function() {
-          var needManualMergeSFP = this.needManualMergeSFP
+        canMerge: function() {
           var hasSignatureContent = this.hasSignatureContent
           var hasFingerprintContent = this.hasFingerprintContent
 
-          return needManualMergeSFP && hasSignatureContent && hasFingerprintContent
+          return hasSignatureContent && hasFingerprintContent
+        },
+        canMergeSFP: function() {
+          var canMerge = this.canMerge
+          var needManualMergeSFP = this.needManualMergeSFP
+
+          return canMerge && needManualMergeSFP
         },
         needShowSFP: function() {
           var isWithSFP = this.isWithSFP
@@ -1067,8 +1073,6 @@ $(function() {
 
     if (!deviceInstance) return
 
-    if (appInstance) appInstance.random = Date.now()
-
     if (
       deviceName === DEVICE_NAME_FOR_HANVON ||
       deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
@@ -1083,6 +1087,8 @@ $(function() {
     }
 
     deviceInstance = null
+
+    if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }
@@ -1099,17 +1105,29 @@ $(function() {
 
   // 调用 签字、捺印
   function invokeSFP(needRecord) {
-    if (!deviceInstance) return false
+    if (appInstance && !appInstance.canSFP) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字捺印功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
   }
 
   // 调用 签字
   function invokeSignature(needRecord) {
-    if (!deviceInstance) return false
+    if (appInstance && !appInstance.canSignature) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
   }
 
   // 采集 指纹
   function collectFingerprint(needRecord) {
-    if (!deviceInstance) return false
+    if (appInstance && !appInstance.canFingerprint) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持捺印功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
   }
 
   // 合并 签字、捺印
@@ -1134,16 +1152,72 @@ $(function() {
   }
 
   // 开始 录制
-  function startRecord(needToggle) {}
+  function startRecord(needToggle) {
+    needToggle = needToggle === true
+
+    if (!DEVICE_WITH_VIDEO_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持录制功能！！！'))
+    }
+
+    if (appInstance && appInstance.isRecording) {
+      if (!needToggle) return Promise.resolve(null)
+
+      return stopRecord()
+    }
+
+    if (appInstance && !appInstance.canRecord) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持录制功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    if (appInstance) appInstance.isRecording = true
+
+    return Promise.resolve(true)
+  }
 
   // 停止 录制
-  function stopRecord() {}
+  function stopRecord() {
+    if (appInstance && !appInstance.canRecord) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持录制功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    if (appInstance) appInstance.isRecording = false
+
+    return Promise.resolve(true)
+  }
 
   // PDF 签字
-  function signPDF(needRecord) {}
+  function signPDF(needRecord) {
+    needRecord = needRecord === true
+
+    if (needRecord) return signPDFWithRecord()
+
+    if (appInstance && !appInstance.canSignPDF) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    if (appInstance) appInstance.isSFPing = true
+
+    return Promise.resolve(true)
+  }
 
   // PDF 签字，附带录像
-  function signPDFWithRecord() {}
+  function signPDFWithRecord() {
+    if (appInstance && !appInstance.canSignPDF) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    if (appInstance) appInstance.isSFPing = true
+
+    return Promise.resolve(true)
+  }
 
   // 初始化 设备
   function initializeDevice() {
@@ -1171,7 +1245,7 @@ $(function() {
       else if (deviceName === DEVICE_NAME_FOR_YIGUANG) _deviceName = DEVICE_NAME_MAP.YIGUANG
       else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
 
-      deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName)
+      deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
       CONSTANT = deviceInstance.CONSTANT
 
@@ -1183,6 +1257,8 @@ $(function() {
         var data = result.data
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
+
+        console.log(data, context)
 
         if (!deviceInstance) return
 
@@ -1205,6 +1281,16 @@ $(function() {
           if (!isSuccess) return
         }
       })
+
+      if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+        deviceInstance.getDeviceStatus().catch(function(error) {
+          var code = error && error.code
+
+          if (code !== 'ERR_NETWORK') return
+
+          closeDevice()
+        })
+      }
     }
     else deviceInstance = null
 
