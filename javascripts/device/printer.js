@@ -901,8 +901,6 @@ $(function() {
 
     if (!deviceInstance) return
 
-    if (appInstance) appInstance.random = Date.now()
-
     if (deviceName === DEVICE_NAME_FOR_KODA) {
       if (!lodash.isFunction(deviceInstance.getPreviewURL)) {
         deviceInstance.use()
@@ -919,6 +917,8 @@ $(function() {
     }
 
     deviceInstance = null
+
+    if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }

@@ -182,7 +182,7 @@ $(function() {
   var isFinished = false
   var hasDirtyData = false
 
-  var stagingData = { sfpInformation: {} }
+  var stagingData = { sfpInformation: {}, pdfInformation: {} }
   var deviceInformation = { enableRecord: enableRecord }
 
   var $document = $(document)
@@ -252,16 +252,15 @@ $(function() {
           isFullscreen: false,
 
           isSFPing: false,
+          isMerging: false,
           isRecording: false,
           enableRecord: deviceInformation.enableRecord,
-          sfpInformation: {},
           signatureContent: {},
           fingerprintContent: {},
           videoContent: {},
           sfpContent: {},
           pdfContent: {},
 
-          pdfUrl: deviceInformation.pdfUrl,
           iframeKey: nanoid(),
           signedPDFUrl: deviceInformation.pdfUrl,
 
@@ -341,11 +340,6 @@ $(function() {
 
           return lodash.isPlainObject(pdfContent) && !lodash.isEmpty(pdfContent)
         },
-        hasSFPInformation: function() {
-          var sfpInformation = this.sfpInformation
-
-          return lodash.isPlainObject(sfpInformation) && !lodash.isEmpty(sfpInformation)
-        },
         hasSignatureStampInformation: function() {
           var hasSFPContent = this.hasSFPContent
           var hasSignatureContent = this.hasSignatureContent
@@ -353,13 +347,21 @@ $(function() {
 
           return hasSFPContent || hasSignatureContent || hasFingerprintContent
         },
-        signatureStampInformation: function() {
+        pdfInformation: function() {
+          var pdfContent = this.pdfContent
+          var videoContent = this.videoContent
+
+          return { pdfContent: pdfContent, videoContent: videoContent }
+        },
+        sfpInformation: function() {
+          // var pdfContent = this.pdfContent
           var sfpContent = this.sfpContent
           var videoContent = this.videoContent
           var signatureContent = this.signatureContent
           var fingerprintContent = this.fingerprintContent
 
           return {
+            // pdfContent: pdfContent,
             sfpContent: sfpContent,
             videoContent: videoContent,
             signatureContent: signatureContent,
@@ -368,11 +370,10 @@ $(function() {
         },
         canConfirm: function() {
           var hasPDFContent = this.hasPDFContent
-          var hasSFPInformation = this.hasSFPInformation
           var allowEmptyConfirm = this.allowEmptyConfirm
           var hasSignatureStampInformation = this.hasSignatureStampInformation
 
-          return hasPDFContent || hasSFPInformation || allowEmptyConfirm || hasSignatureStampInformation
+          return hasPDFContent || allowEmptyConfirm || hasSignatureStampInformation
         },
         canSignature: function() {
           var isSFPing = this.isSFPing
@@ -403,10 +404,11 @@ $(function() {
           return !isSFPing && isWithSFP && canOperate
         },
         canMerge: function() {
+          var isMerging = this.isMerging
           var hasSignatureContent = this.hasSignatureContent
           var hasFingerprintContent = this.hasFingerprintContent
 
-          return hasSignatureContent && hasFingerprintContent
+          return !isMerging && hasSignatureContent && hasFingerprintContent
         },
         canMergeSFP: function() {
           var canMerge = this.canMerge
@@ -415,11 +417,11 @@ $(function() {
           return canMerge && needManualMergeSFP
         },
         needShowSFP: function() {
+          var canMerge = this.canMerge
           var isWithSFP = this.isWithSFP
-          var canMergeSFP = this.canMergeSFP
           var hasSFPContent = this.hasSFPContent
 
-          return isWithSFP || (canMergeSFP && hasSFPContent)
+          return isWithSFP || (canMerge && hasSFPContent)
         },
         needShowPDF: function() {
           var pdfUrl = this.pdfUrl
@@ -431,6 +433,12 @@ $(function() {
           var needShowPDF = this.needShowPDF
 
           return isWithPDF && needShowPDF && !forceUsePDFJS
+        },
+        needShowFingerprint: function() {
+          var hasFingerprintContent = this.hasFingerprintContent
+          var canIndependentFingerprint = this.canIndependentFingerprint
+
+          return hasFingerprintContent || canIndependentFingerprint
         },
         canRecord: function() {
           var canOperate = this.canOperate
@@ -444,12 +452,19 @@ $(function() {
           var isWithVideo = this.isWithVideo
           var hasVideoContent = this.hasVideoContent
 
+          isWithVideo = true
+
           return !!videoCount && isWithVideo && hasVideoContent
         },
         isLoading: function() {
           var isSFPing = this.isSFPing
 
-          return isSFPing
+          return !!isSFPing
+        },
+        pdfUrl: function() {
+          var deviceInformation = getDeviceInformation()
+
+          return deviceInformation.pdfUrl || ''
         },
         iframeSrc: function() {
           var needShowPDF = this.needShowPDF
@@ -476,12 +491,12 @@ $(function() {
         },
         columnCount: function() {
           var needShowSFP = this.needShowSFP
-          var canIndependentFingerprint = this.canIndependentFingerprint
+          var needShowFingerprint = this.needShowFingerprint
 
           var columnCount = 1
 
           if (needShowSFP) columnCount++
-          if (canIndependentFingerprint) columnCount++
+          if (needShowFingerprint) columnCount++
 
           return columnCount
         },
@@ -544,20 +559,22 @@ $(function() {
             this.enableRecord = false
           }
         },
-        signatureStampInformation: {
+        pdfInformation: {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
             isFinished = false
             hasDirtyData = true
 
-            if (mergeSFP.hasMerged) delete mergeSFP.hasMerged
-            else if (appInstance) {
-              mergeSFP.hasMerged = true
-              mergeSFP().finally(function() {
-                delete mergeSFP.hasMerged
-              })
-            }
+            stagingCurrentData({ pdfInformation: val })
+          }
+        },
+        sfpInformation: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            isFinished = false
+            hasDirtyData = true
 
             stagingCurrentData({ sfpInformation: val })
 
@@ -605,6 +622,9 @@ $(function() {
         },
         recordHandler: function() {
           startRecord(true)
+        },
+        mergeSFPHandler: function() {
+          mergeSFP()
         },
         textSignatureHandler: function() {
           this.isVisibleForTextSignature = true
@@ -814,19 +834,39 @@ $(function() {
     needReset = needReset === true
     needDeleteStagingData = needDeleteStagingData !== false
 
+    var deviceInformation = getDeviceInformation()
+
+    var pdfUrl = deviceInformation.pdfUrl
+
     var sfpInformation = {}
+    var pdfInformation = {}
 
     if (appInstance) {
-      sfpInformation = appInstance.sfpInformation
+      pdfUrl = appInstance.pdfUrl
 
-      if (needReset) appInstance.sfpInformation = {}
+      sfpInformation = appInstance.sfpInformation
+      pdfInformation = appInstance.pdfInformation
+
+      if (needReset) {
+        if (pdfUrl) {
+          appInstance.pdfContent = {}
+          appInstance.videoContent = {}
+        } else {
+          appInstance.sfpContent = {}
+          appInstance.videoContent = {}
+          appInstance.signatureContent = {}
+          appInstance.fingerprintContent = {}
+        }
+      }
     }
 
     sfpInformation = fixSFPInformation(sfpInformation)
+    pdfInformation = fixSFPInformation(pdfInformation)
 
     var result = {
       deviceUsage: deviceUsage,
-      sfpInformation: sfpInformation
+      sfpInformation: sfpInformation,
+      pdfInformation: pdfInformation
     }
 
     handshakeModelEmit(SFP_CONFIRM_EVENT, result)
@@ -853,14 +893,75 @@ $(function() {
 
     if (!appInstance) return
 
-    appInstance.sfpInformation = sfpInformation
+    var pdfUrl = appInstance.pdfUrl
+
+    if (pdfUrl) {
+      appInstance.pdfContent = fixSFPInformation(sfpInformation.pdfContent)
+      appInstance.videoContent = fixSFPInformation(sfpInformation.videoContent)
+    } else {
+      appInstance.sfpContent = fixSFPInformation(sfpInformation.sfpContent)
+      appInstance.videoContent = fixSFPInformation(sfpInformation.videoContent)
+      appInstance.signatureContent = fixSFPInformation(sfpInformation.signatureContent)
+      appInstance.fingerprintContent = fixSFPInformation(sfpInformation.fingerprintContent)
+    }
   }
 
   // 修正 签捺信息
   function fixSFPInformation(sfpInformation, needSFPInformation) {
     needSFPInformation = needSFPInformation !== false
 
+    var deviceInformation = getDeviceInformation()
+
+    var pdfUrl = deviceInformation.pdfUrl
+
     if (!lodash.isPlainObject(sfpInformation)) sfpInformation = {}
+
+    var pdfContent = sfpInformation.pdfContent
+    var videoContent = sfpInformation.videoContent
+    var sfpContent = sfpInformation.sfpContent
+    var signatureContent = sfpInformation.signatureContent
+    var fingerprintContent = sfpInformation.fingerprintContent
+
+    var base64 = ''
+    var base64Image = sfpInformation.image || sfpInformation.base64 || ''
+    var fingerprintBase64 = sfpInformation.fingerprintBase64 || ''
+
+    var isSingleFingerprint = !!fingerprintBase64 && base64Image !== fingerprintBase64
+
+    if (pdfUrl) {
+      if (!lodash.has(sfpInformation, 'pdfContent') || !lodash.has(sfpInformation, 'videoContent')) {
+        sfpInformation = {}
+      } else {
+        pdfContent = fixSFPInformation(pdfContent)
+        videoContent = fixSFPInformation(videoContent)
+
+        sfpInformation = { pdfContent: pdfContent, videoContent: videoContent }
+      }
+    } else {
+      if (
+        !lodash.has(sfpInformation, 'videoContent') ||
+        !lodash.has(sfpInformation, 'sfpContent') ||
+        !lodash.has(sfpInformation, 'signatureContent') ||
+        !lodash.has(sfpInformation, 'fingerprintContent')
+      ) {
+        base64 = String(base64Image || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
+
+        if (base64) sfpInformation = { base64: base64, base64Image: base64Image }
+        else sfpInformation = {}
+      } else {
+        sfpContent = fixSFPInformation(sfpContent)
+        videoContent = fixSFPInformation(videoContent)
+        signatureContent = fixSFPInformation(signatureContent)
+        fingerprintContent = fixSFPInformation(fingerprintContent)
+
+        sfpInformation = {
+          sfpContent: sfpContent,
+          videoContent: videoContent,
+          signatureContent: signatureContent,
+          fingerprintContent: fingerprintContent
+        }
+      }
+    }
 
     if (!lodash.isEmpty(sfpInformation)) return sfpInformation
 
@@ -1107,11 +1208,39 @@ $(function() {
   // 打开 签字板
   function openSFPBoard() {
     if (!deviceInstance) return false
+
+    if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+      deviceInstance.initializeDevice()
+    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // deviceInstance[method]()
+    }
+
+    return true
   }
 
   // 关闭 签字板
   function closeSFPBoard() {
-    if (!deviceInstance) return false
+    if (!deviceInstance) return null
+
+    if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+      deviceInstance.releaseDevice()
+    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
+      // deviceInstance[method]()
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // deviceInstance[method]()
+    }
+
+    return true
   }
 
   // 调用 签字、捺印
@@ -1178,9 +1307,9 @@ $(function() {
     if (appInstance) appInstance.isSFPing = true
 
     if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
-      // if (!isSuccess) return
+      deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      // if (!isSuccess) return
+      deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
       return deviceInstance[method]()
         .then(function(result) {
@@ -1190,9 +1319,9 @@ $(function() {
           if (appInstance) appInstance.isSFPing = false
         })
     } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
-      // if (!isSuccess) return
+      deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      // if (!isSuccess) return
+      deviceInstance[method]()
     }
 
     return new Promise(function(resolve, reject) {
@@ -1217,9 +1346,9 @@ $(function() {
 
     if (appInstance) appInstance.isSFPing = false
 
-    sfpResult = fixSFPInformation(sfpResult, false)
+    sfpResult = fixSFPInformation(sfpResult)
 
-    if (!sfpResult) {
+    if (lodash.isEmpty(sfpResult)) {
       reject(result)
 
       return sfpResult
@@ -1248,32 +1377,68 @@ $(function() {
     if (!appInstance) return Promise.reject(new Error('应用尚未实例化！！！'))
 
     var canMerge = appInstance.canMerge
+    var isMerging = appInstance.isMerging
     var signatureContent = appInstance.signatureContent
     var fingerprintContent = appInstance.fingerprintContent
+
+    if (isMerging) return Promise.reject(new Error('签字捺印合并中，请稍等！！！'))
 
     if (!canMerge) return Promise.reject(new Error('尚不满足合并需求，缺少签字或者捺印信息！！！'))
 
     var signatureBase64Image = signatureContent.base64Image
     var fingerprintBase64Image = fingerprintContent.base64Image
 
-    return mergeImages(
-      [
-        { src: signatureBase64Image },
-        { src: fingerprintBase64Image }
-      ],
-      {
-        format: 'image/png',
-        quality: 0.96,
-        crossOrigin: 'Anonymous'
+    var signaturePromise = CanvasFamily.getImageCanvas(signatureBase64Image)
+    var fingerprintPromise = CanvasFamily.getImageCanvas(fingerprintBase64Image)
+
+    return Promise.all([signaturePromise, fingerprintPromise]).then(function(result) {
+      var signature = result[0]
+      var fingerprint = result[1]
+
+      var signatureX = 0
+      var signatureY = 0
+      var signatureWidth = signature.width
+      var signatureHeight = signature.height
+
+      var fingerprintX = 0
+      var fingerprintY = 0
+      var fingerprintWidth = fingerprint.width
+      var fingerprintHeight = fingerprint.height
+
+      var maxWidth = Math.max(signatureWidth, fingerprintWidth)
+      var maxHeight = Math.max(signatureHeight, fingerprintHeight)
+
+      if (maxWidth > signatureWidth) {
+        signatureX = (maxWidth - signatureWidth) / 2
+      } else if (maxWidth > fingerprintWidth) {
+        fingerprintX = (maxWidth - fingerprintWidth) / 2
       }
-    ).then(function(result) {
-      var base64 = result.replace(CustomValidator.BASE64_URL_REGEXP, '')
 
-      result = { base64: result, base64Image: result }
+      if (maxHeight > signatureHeight) {
+        signatureY = (maxHeight - signatureHeight) / 2
+      } else if (maxHeight > fingerprintHeight) {
+        fingerprintY = (maxHeight - fingerprintHeight) / 2
+      }
 
-      dealSFPResult(result, SFP_KEY)
+      return mergeImages(
+        [
+          { src: signatureBase64Image, x: signatureX, y: signatureY },
+          { src: fingerprintBase64Image, x: fingerprintX, y: fingerprintY }
+        ],
+        {
+          format: 'image/png',
+          quality: 0.96,
+          crossOrigin: 'Anonymous'
+        }
+      ).then(function(result) {
+        var base64 = result.replace(CustomValidator.BASE64_URL_REGEXP, '')
 
-      return result
+        result = { base64: result, base64Image: result }
+
+        dealSFPResult(result, SFP_KEY)
+
+        return result
+      })
     })
   }
 
@@ -1389,6 +1554,7 @@ $(function() {
 
       deviceInstance.use(function(context, next) {
         var result = context.data || {}
+        var action = context.action
         var errorCode = context.errorCode
         var messageType = context.messageType
 
@@ -1408,6 +1574,13 @@ $(function() {
         }
 
         if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+          if (action === CONSTANT.ESP_SFP_KEY) {
+            dealSFPResult(result, SFP_KEY)
+          } else if (action === CONSTANT.ESP_SIGNATURE_KEY) {
+            dealSFPResult(result, SIGNATURE_KEY)
+          } else if (action === CONSTANT.ESP_FINGERPRINT_KEY) {
+            dealSFPResult(result, FINGERPRINT_KEY)
+          }
           if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
           if (!isSuccess) return
