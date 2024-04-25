@@ -150,9 +150,11 @@ $(function() {
   var forceUsePDFJS = queryString.forceUsePDFJS != null && !FALSITY_REGEXP.test(queryString.forceUsePDFJS)
 
   var sfpInformation = queryString.sfpInformation
+  var pdfInformation = queryString.pdfInformation
   var enableRecord = queryString.enableRecord != null && !FALSITY_REGEXP.test(queryString.enableRecord)
 
-  sfpInformation = fixSFPInformation(sfpInformation)
+  sfpInformation = fixSFPInformation(sfpInformation, void 0, null)
+  pdfInformation = fixPDFInformation(pdfInformation, void 0, null)
 
   var uploadUrl = queryString.uploadUrl || '/device-signature-api/uploadBase64'
   var uploadData = queryString.uploadData
@@ -164,6 +166,7 @@ $(function() {
   }
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
+  var needFullRecovery = queryString.needFullRecovery != null && !FALSITY_REGEXP.test(queryString.needFullRecovery)
   var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
@@ -182,7 +185,7 @@ $(function() {
   var isFinished = false
   var hasDirtyData = false
 
-  var stagingData = { sfpInformation: {}, pdfInformation: {} }
+  var stagingData = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
   var deviceInformation = { enableRecord: enableRecord }
 
   var $document = $(document)
@@ -354,14 +357,27 @@ $(function() {
           return { pdfContent: pdfContent, videoContent: videoContent }
         },
         sfpInformation: function() {
-          // var pdfContent = this.pdfContent
           var sfpContent = this.sfpContent
           var videoContent = this.videoContent
           var signatureContent = this.signatureContent
           var fingerprintContent = this.fingerprintContent
 
           return {
-            // pdfContent: pdfContent,
+            sfpContent: sfpContent,
+            videoContent: videoContent,
+            signatureContent: signatureContent,
+            fingerprintContent: fingerprintContent
+          }
+        },
+        sfpFinalInformation: function() {
+          var pdfContent = this.pdfContent
+          var sfpContent = this.sfpContent
+          var videoContent = this.videoContent
+          var signatureContent = this.signatureContent
+          var fingerprintContent = this.fingerprintContent
+
+          return {
+            pdfContent: pdfContent,
             sfpContent: sfpContent,
             videoContent: videoContent,
             signatureContent: signatureContent,
@@ -834,10 +850,6 @@ $(function() {
     needReset = needReset === true
     needDeleteStagingData = needDeleteStagingData !== false
 
-    var deviceInformation = getDeviceInformation()
-
-    var pdfUrl = deviceInformation.pdfUrl
-
     var sfpInformation = {}
     var pdfInformation = {}
 
@@ -860,8 +872,10 @@ $(function() {
       }
     }
 
-    sfpInformation = fixSFPInformation(sfpInformation)
-    pdfInformation = fixSFPInformation(pdfInformation)
+    var sfpPDFInformation = fixSFPPDFInformation(sfpInformation, pdfInformation)
+
+    sfpInformation = sfpPDFInformation.sfpInformation
+    pdfInformation = sfpPDFInformation.pdfInformation
 
     var result = {
       deviceUsage: deviceUsage,
@@ -886,86 +900,186 @@ $(function() {
   }
 
   // 设置 签捺信息
-  function setSFPInformation(sfpInformation) {
-    sfpInformation = fixSFPInformation(sfpInformation)
+  function setSFPInformation(sfpInformation, allowFullRecovery) {
+    allowFullRecovery = allowFullRecovery == null ? needFullRecovery : !!allowFullRecovery
 
-    stagingCurrentData({ sfpInformation: sfpInformation })
+    var pdfInformation = lodash.get(sfpInformation, 'pdfInformation', {})
+
+    sfpInformation = lodash.get(sfpInformation, 'sfpInformation', sfpInformation)
+
+    var sfpPDFInformation = fixSFPPDFInformation(sfpInformation, pdfInformation)
+
+    sfpInformation = sfpPDFInformation.sfpInformation
+    pdfInformation = sfpPDFInformation.pdfInformation
+
+    stagingCurrentData({ sfpInformation: sfpInformation, pdfInformation: pdfInformation })
 
     if (!appInstance) return
 
     var pdfUrl = appInstance.pdfUrl
 
-    if (pdfUrl) {
-      appInstance.pdfContent = fixSFPInformation(sfpInformation.pdfContent)
-      appInstance.videoContent = fixSFPInformation(sfpInformation.videoContent)
-    } else {
-      appInstance.sfpContent = fixSFPInformation(sfpInformation.sfpContent)
-      appInstance.videoContent = fixSFPInformation(sfpInformation.videoContent)
-      appInstance.signatureContent = fixSFPInformation(sfpInformation.signatureContent)
-      appInstance.fingerprintContent = fixSFPInformation(sfpInformation.fingerprintContent)
+    if (pdfUrl || allowFullRecovery) {
+      appInstance.pdfContent = pdfInformation.pdfContent
+      appInstance.videoContent = pdfInformation.videoContent
+    }
+
+    if (!pdfUrl || allowFullRecovery) {
+      appInstance.sfpContent = sfpInformation.sfpContent
+      appInstance.videoContent = sfpInformation.videoContent
+      appInstance.signatureContent = sfpInformation.signatureContent
+      appInstance.fingerprintContent = sfpInformation.fingerprintContent
     }
   }
 
-  // 修正 签捺信息
-  function fixSFPInformation(sfpInformation, needSFPInformation) {
+  // 修正 签捺、PDF信息 null {} {sfpInformation}
+  function fixSFPPDFInformation(sfpInformation, pdfInformation, needSFPPDFInformation) {
+    needSFPPDFInformation = needSFPPDFInformation !== false
+
+    sfpInformation = fixSFPInformation(sfpInformation)
+    pdfInformation = fixPDFInformation(pdfInformation)
+
+    if (lodash.has(pdfInformation, 'pdfUrl')) {
+      pdfInformation = { pdfContent: pdfInformation, videoContent: {} }
+    }
+
+    if (
+      !lodash.has(sfpInformation, 'sfpContent') ||
+      !lodash.has(sfpInformation, 'videoContent') ||
+      !lodash.has(sfpInformation, 'signatureContent') ||
+      !lodash.has(sfpInformation, 'fingerprintContent')
+    ) {
+      sfpInformation = {}
+    }
+
+    var sfpPDFInformation = {}
+
+    if (needSFPPDFInformation || !lodash.isEmpty(sfpInformation) || !lodash.isEmpty(pdfInformation)) {
+      sfpInformation.sfpContent = fixSFPInformation(sfpInformation.sfpContent, void 0, true)
+      sfpInformation.videoContent = fixVideoInformation(sfpInformation.videoContent)
+      sfpInformation.signatureContent = fixSFPInformation(sfpInformation.signatureContent, void 0, true)
+      sfpInformation.fingerprintContent = fixSFPInformation(sfpInformation.fingerprintContent, void 0, true)
+
+      pdfInformation.pdfContent = fixPDFInformation(pdfInformation.sfpContent, void 0, true)
+      pdfInformation.videoContent = fixVideoInformation(pdfInformation.sfpContent)
+
+      sfpPDFInformation = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
+    } else sfpPDFInformation = {}
+
+    if (!lodash.isEmpty(sfpPDFInformation)) return sfpPDFInformation
+
+    return needSFPPDFInformation ? sfpPDFInformation : null
+  }
+
+  // 修正 签捺信息 null {} {base64} {sfpContent}
+  function fixSFPInformation(sfpInformation, needSFPInformation, isRecursion) {
+    // isRecursion = isRecursion === true
     needSFPInformation = needSFPInformation !== false
-
-    var deviceInformation = getDeviceInformation()
-
-    var pdfUrl = deviceInformation.pdfUrl
 
     if (!lodash.isPlainObject(sfpInformation)) sfpInformation = {}
 
-    var pdfContent = sfpInformation.pdfContent
-    var videoContent = sfpInformation.videoContent
     var sfpContent = sfpInformation.sfpContent
+    var videoContent = sfpInformation.videoContent
     var signatureContent = sfpInformation.signatureContent
     var fingerprintContent = sfpInformation.fingerprintContent
 
     var base64 = ''
+    var base64Bmp = sfpInformation.base64Bmp || ''
     var base64Image = sfpInformation.image || sfpInformation.base64 || ''
     var fingerprintBase64 = sfpInformation.fingerprintBase64 || ''
 
     var isSingleFingerprint = !!fingerprintBase64 && base64Image !== fingerprintBase64
 
-    if (pdfUrl) {
-      if (!lodash.has(sfpInformation, 'pdfContent') || !lodash.has(sfpInformation, 'videoContent')) {
-        sfpInformation = {}
-      } else {
-        pdfContent = fixSFPInformation(pdfContent)
-        videoContent = fixSFPInformation(videoContent)
+    if (
+      isRecursion === null ||
+      (
+        isRecursion !== true &&
+        lodash.has(sfpInformation, 'sfpContent') &&
+        lodash.has(sfpInformation, 'videoContent') &&
+        lodash.has(sfpInformation, 'signatureContent') &&
+        lodash.has(sfpInformation, 'fingerprintContent')
+      )
+    ) {
+      sfpContent = fixSFPInformation(sfpContent, void 0, true)
+      videoContent = fixVideoInformation(videoContent)
+      signatureContent = fixSFPInformation(signatureContent, void 0, true)
+      fingerprintContent = fixSFPInformation(fingerprintContent, void 0, true)
 
-        sfpInformation = { pdfContent: pdfContent, videoContent: videoContent }
-      }
-    } else {
       if (
-        !lodash.has(sfpInformation, 'videoContent') ||
-        !lodash.has(sfpInformation, 'sfpContent') ||
-        !lodash.has(sfpInformation, 'signatureContent') ||
-        !lodash.has(sfpInformation, 'fingerprintContent')
+        needSFPInformation ||
+        !lodash.isEmpty(sfpContent) ||
+        !lodash.isEmpty(videoContent) ||
+        !lodash.isEmpty(signatureContent) ||
+        !lodash.isEmpty(fingerprintContent)
       ) {
-        base64 = String(base64Image || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
-
-        if (base64) sfpInformation = { base64: base64, base64Image: base64Image }
-        else sfpInformation = {}
-      } else {
-        sfpContent = fixSFPInformation(sfpContent)
-        videoContent = fixSFPInformation(videoContent)
-        signatureContent = fixSFPInformation(signatureContent)
-        fingerprintContent = fixSFPInformation(fingerprintContent)
-
         sfpInformation = {
           sfpContent: sfpContent,
           videoContent: videoContent,
           signatureContent: signatureContent,
           fingerprintContent: fingerprintContent
         }
-      }
+      } else sfpInformation = {}
+    } else {
+      base64 = String(base64Image || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
+
+      if (base64) {
+        if (!CustomValidator.BASE64_URL_REGEXP.test(base64Bmp)) {
+          base64Bmp = 'data:image/bmp;base64,' + base64
+        }
+
+        if (!CustomValidator.BASE64_URL_REGEXP.test(base64Image)) {
+          base64Image = 'data:image/png;base64,' + base64
+        }
+
+        sfpInformation = { base64: base64, base64Bmp: base64Bmp, base64Image: base64Image }
+      } else sfpInformation = {}
     }
 
     if (!lodash.isEmpty(sfpInformation)) return sfpInformation
 
     return needSFPInformation ? sfpInformation : null
+  }
+
+  // 修正 PDF信息 null {} {pdfUrl} {pdfContent}
+  function fixPDFInformation(pdfInformation, needPDFInformation, isRecursion) {
+    // isRecursion = isRecursion === true
+    needPDFInformation = needPDFInformation !== false
+
+    if (!lodash.isPlainObject(pdfInformation)) pdfInformation = {}
+
+    var pdfContent = pdfInformation.pdfContent
+    var videoContent = pdfInformation.videoContent
+
+    if (
+      isRecursion === null ||
+      (isRecursion !== true && (lodash.has(pdfInformation, 'pdfContent') && lodash.has(pdfInformation, 'videoContent')))
+    ) {
+      pdfContent = fixPDFInformation(pdfContent, void 0, true)
+      videoContent = fixVideoInformation(videoContent)
+
+      if (needPDFInformation || !lodash.isEmpty(pdfContent) || !lodash.isEmpty(videoContent)) {
+        pdfInformation = { pdfContent: pdfContent, videoContent: videoContent }
+      } else pdfInformation = {}
+    } else {
+      // TODO pdfUrl pdfBlob pdfBase64
+      pdfInformation = {}
+    }
+
+    if (!lodash.isEmpty(pdfInformation)) return pdfInformation
+
+    return needPDFInformation ? pdfInformation : null
+  }
+
+  // 修正 视频信息 null {} {video}
+  function fixVideoInformation(videoInformation, needVideoInformation) {
+    needVideoInformation = needVideoInformation !== false
+
+    if (!lodash.isPlainObject(videoInformation)) videoInformation = {}
+
+    // TODO video video0 video1 ... videoBlob video0Blob video1Blob ...
+
+    if (!lodash.isEmpty(videoInformation)) return videoInformation
+
+    return needVideoInformation ? videoInformation : null
   }
 
   // 暂存 当前数据
@@ -976,17 +1090,32 @@ $(function() {
       if (!lodash.isPlainObject(currentData)) currentData = {}
 
       var _sfpInformation = currentData.sfpInformation
+      var _pdfInformation = currentData.pdfInformation
+
+      _sfpInformation = fixSFPInformation(_sfpInformation, false, null)
+      _pdfInformation = fixPDFInformation(_pdfInformation, false, null)
 
       if (appInstance) {
-        if (!lodash.isPlainObject(_sfpInformation)) _sfpInformation = appInstance.sfpInformation
+        if (lodash.isEmpty(_sfpInformation)) _sfpInformation = appInstance.sfpInformation
+        if (lodash.isEmpty(_pdfInformation)) _pdfInformation = appInstance.pdfInformation
       }
 
-      if (lodash.isPlainObject(_sfpInformation)) _stagingData.sfpInformation = _sfpInformation
+      _sfpInformation = fixSFPInformation(_sfpInformation, false, null)
+      _pdfInformation = fixPDFInformation(_pdfInformation, false, null)
+
+      if (!lodash.isEmpty(_sfpInformation)) _stagingData.sfpInformation = _sfpInformation
+      if (!lodash.isEmpty(_pdfInformation)) _stagingData.pdfInformation = _pdfInformation
 
       _sfpInformation = _stagingData.sfpInformation
-      _sfpInformation = fixSFPInformation(_sfpInformation)
+      _pdfInformation = _stagingData.pdfInformation
+
+      var sfpPDFInformation = fixSFPPDFInformation(_sfpInformation, _pdfInformation)
+
+      _sfpInformation = sfpPDFInformation.sfpInformation
+      _pdfInformation = sfpPDFInformation.pdfInformation
 
       _stagingData.sfpInformation = _sfpInformation
+      _stagingData.pdfInformation = _pdfInformation
 
       return db.setItem(DEVICE_STAGING_DATA_KEY, _stagingData).then(function(result) {
         stagingData = _stagingData
@@ -1017,14 +1146,23 @@ $(function() {
         if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
 
         var _sfpInformation = _stagingData.sfpInformation
+        var _pdfInformation = _stagingData.pdfInformation
 
-        _sfpInformation = fixSFPInformation(_sfpInformation)
+        _sfpInformation = fixSFPInformation(_sfpInformation, false, null)
+        _pdfInformation = fixPDFInformation(_pdfInformation, false, null)
 
         if (!hasStagingData && needIncludeInput) {
           if (lodash.isEmpty(_sfpInformation)) _sfpInformation = sfpInformation
+          if (lodash.isEmpty(_pdfInformation)) _pdfInformation = pdfInformation
         }
 
+        var sfpPDFInformation = fixSFPPDFInformation(_sfpInformation, _pdfInformation)
+
+        _sfpInformation = sfpPDFInformation.sfpInformation
+        _pdfInformation = sfpPDFInformation.pdfInformation
+
         _stagingData.sfpInformation = _sfpInformation
+        _stagingData.pdfInformation = _pdfInformation
 
         stagingData = _stagingData
 
@@ -1040,7 +1178,27 @@ $(function() {
 
       if (!appInstance) return result
 
-      appInstance.sfpInformation = result.sfpInformation
+      var pdfUrl = appInstance.pdfUrl
+
+      var sfpInformation = result.sfpInformation
+      var pdfInformation = result.pdfInformation
+
+      var sfpPDFInformation = fixSFPPDFInformation(sfpInformation, pdfInformation)
+
+      sfpInformation = sfpPDFInformation.sfpInformation
+      pdfInformation = sfpPDFInformation.pdfInformation
+
+      if (pdfUrl || needFullRecovery) {
+        appInstance.pdfContent = pdfInformation.pdfContent
+        appInstance.videoContent = pdfInformation.videoContent
+      }
+
+      if (!pdfUrl || needFullRecovery) {
+        appInstance.sfpContent = sfpInformation.sfpContent
+        appInstance.videoContent = sfpInformation.videoContent
+        appInstance.signatureContent = sfpInformation.signatureContent
+        appInstance.fingerprintContent = sfpInformation.fingerprintContent
+      }
 
       return result
     })
@@ -1053,7 +1211,7 @@ $(function() {
 
       local.remove(DEVICE_STAGING_DATA_KEY)
 
-      stagingData = { sfpInformation: {} }
+      stagingData = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
 
       return result
     })
