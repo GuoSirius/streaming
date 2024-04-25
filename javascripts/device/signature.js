@@ -41,6 +41,11 @@ $(function() {
   var SIGNATURE_KEY = 'signature'
   var FINGERPRINT_KEY = 'fingerprint'
 
+  var SFP_KEY_LISTS = ['base64', 'base64Bmp', 'base64Image']
+  var PDF_KEY_LISTS = ['pdfUrl', 'pdfBlob', 'pdfBase64']
+  var VIDEO_KEY_REGEXP = /^video\d*(?:Url|Blob|Base64)$/
+  var VIDEO_URL_KEY_REGEXP = /^video\d+Url$/
+
   /**
    * name: sfp
    * only-name: signature
@@ -528,7 +533,11 @@ $(function() {
         videoKeyLists: function() {
           var videoContent = this.videoContent
 
-          var videoKeyLists = []
+          var videoKeyLists = lodash.keys(videoContent)
+
+          videoKeyLists = videoKeyLists.filter(function(key) {
+            return VIDEO_URL_KEY_REGEXP.test(key) && !!videoContent[key]
+          })
 
           return videoKeyLists
         },
@@ -566,8 +575,26 @@ $(function() {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
         },
-        enableRecord: function(val, oldVal) {
-          updateDeviceInformation({ enableRecord: val })
+        needPreview: function(val, oldVal) {
+          val = !!val
+
+          this.needPreview = val
+
+          if (!val) return
+
+          this.$nextTick(function() {
+            updateViewerJs()
+          })
+        },
+        enableRecord: {
+          immediate: true,
+          handler: function(val, oldVal) {
+            val = !!val
+
+            this.enableRecord = val
+
+            updateDeviceInformation({ enableRecord: val })
+          }
         },
         isWithVideo: {
           immediate: true,
@@ -575,6 +602,41 @@ $(function() {
             if (val) return
 
             this.enableRecord = false
+          }
+        },
+        pdfContent: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            fixSFPPDFKey(val, PDF_KEY, 'pdfContent')
+          }
+        },
+        videoContent: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            fixSFPPDFKey(val, VIDEO_KEY, 'videoContent')
+          }
+        },
+        sfpContent: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            fixSFPPDFKey(val, SFP_KEY, 'sfpContent')
+          }
+        },
+        signatureContent: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            fixSFPPDFKey(val, SFP_KEY, 'signatureContent')
+          }
+        },
+        fingerprintContent: {
+          deep: true,
+          immediate: true,
+          handler: function(val, oldVal) {
+            fixSFPPDFKey(val, SFP_KEY, 'fingerprintContent')
           }
         },
         pdfInformation: {
@@ -594,7 +656,14 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
+            var isMerging = this.isMerging
+            var needPreview = this.needPreview
+
+            // if (appInstance && !isMerging)
+
             stagingCurrentData({ sfpInformation: val })
+
+            if (!needPreview) return
 
             this.$nextTick(function() {
               updateViewerJs()
@@ -636,6 +705,10 @@ $(function() {
           collectFingerprint(needRecord)
         },
         signPDFHandler: function(needRecord) {
+          var enableRecord = this.enableRecord
+
+          needRecord = needRecord == null ? enableRecord : !!needRecord
+
           signPDF(needRecord)
         },
         recordHandler: function() {
@@ -933,6 +1006,33 @@ $(function() {
     }
   }
 
+  // 修正 签捺、PDF键
+  function fixSFPPDFKey(content, action, contentKey) {
+    var validKeyLists = SFP_KEY_LISTS
+
+    if (action === PDF_KEY) validKeyLists = PDF_KEY_LISTS
+    else if (action === VIDEO_KEY) validKeyLists = VIDEO_KEY_REGEXP
+
+    if (!lodash.isPlainObject(content)) {
+      if (appInstance && lodash.has(appInstance, contentKey)) appInstance[contentKey] = {}
+
+      return
+    } else if (lodash.isEmpty(content)) return
+
+    var keyLists = lodash.keys(content)
+
+    if (lodash.isArray(validKeyLists)) keyLists = lodash.difference(keyLists, validKeyLists)
+    else if (lodash.isRegExp(validKeyLists)) {
+      keyLists = keyLists.filter(function(key) {
+        return !validKeyLists.test(key)
+      })
+    }
+
+    keyLists.forEach(function(key) {
+      delete content[key]
+    })
+  }
+
   // 修正 签捺、PDF信息 null {} {sfpInformation}
   function fixSFPPDFInformation(sfpInformation, pdfInformation, needSFPPDFInformation) {
     needSFPPDFInformation = needSFPPDFInformation !== false
@@ -1089,7 +1189,7 @@ $(function() {
 
     if (!lodash.isPlainObject(videoInformation)) videoInformation = {}
 
-    // TODO video video0 video1 ... videoBlob video0Blob video1Blob ...
+    // TODO videoUrl video0Url video1Url ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
 
     if (!lodash.isEmpty(videoInformation)) {
       videoInformation.deviceUsage = deviceUsage
@@ -1558,7 +1658,7 @@ $(function() {
     var signatureContent = appInstance.signatureContent
     var fingerprintContent = appInstance.fingerprintContent
 
-    if (isMerging) return Promise.reject(new Error('签字捺印合并中，请稍等！！！'))
+    if (isMerging) return Promise.reject(new Error('签字捺印合并中，请耐心稍等！！！'))
 
     if (!canMerge) return Promise.reject(new Error('尚不满足合并需求，缺少签字或者捺印信息！！！'))
 
@@ -1568,55 +1668,61 @@ $(function() {
     var signaturePromise = CanvasFamily.getImageCanvas(signatureBase64Image)
     var fingerprintPromise = CanvasFamily.getImageCanvas(fingerprintBase64Image)
 
-    return Promise.all([signaturePromise, fingerprintPromise]).then(function(result) {
-      var signature = result[0]
-      var fingerprint = result[1]
+    appInstance.isMerging = true
 
-      var signatureX = 0
-      var signatureY = 0
-      var signatureWidth = signature.width
-      var signatureHeight = signature.height
+    return Promise.all([signaturePromise, fingerprintPromise])
+      .then(function(result) {
+        var signature = result[0]
+        var fingerprint = result[1]
 
-      var fingerprintX = 0
-      var fingerprintY = 0
-      var fingerprintWidth = fingerprint.width
-      var fingerprintHeight = fingerprint.height
+        var signatureX = 0
+        var signatureY = 0
+        var signatureWidth = signature.width
+        var signatureHeight = signature.height
 
-      var maxWidth = Math.max(signatureWidth, fingerprintWidth)
-      var maxHeight = Math.max(signatureHeight, fingerprintHeight)
+        var fingerprintX = 0
+        var fingerprintY = 0
+        var fingerprintWidth = fingerprint.width
+        var fingerprintHeight = fingerprint.height
 
-      if (maxWidth > signatureWidth) {
-        signatureX = (maxWidth - signatureWidth) / 2
-      } else if (maxWidth > fingerprintWidth) {
-        fingerprintX = (maxWidth - fingerprintWidth) / 2
-      }
+        var maxWidth = Math.max(signatureWidth, fingerprintWidth)
+        var maxHeight = Math.max(signatureHeight, fingerprintHeight)
 
-      if (maxHeight > signatureHeight) {
-        signatureY = (maxHeight - signatureHeight) / 2
-      } else if (maxHeight > fingerprintHeight) {
-        fingerprintY = (maxHeight - fingerprintHeight) / 2
-      }
-
-      return mergeImages(
-        [
-          { src: signatureBase64Image, x: signatureX, y: signatureY },
-          { src: fingerprintBase64Image, x: fingerprintX, y: fingerprintY }
-        ],
-        {
-          format: 'image/png',
-          quality: 0.96,
-          crossOrigin: 'Anonymous'
+        if (maxWidth > signatureWidth) {
+          signatureX = (maxWidth - signatureWidth) / 2
+        } else if (maxWidth > fingerprintWidth) {
+          fingerprintX = (maxWidth - fingerprintWidth) / 2
         }
-      ).then(function(result) {
-        var base64 = result.replace(CustomValidator.BASE64_URL_REGEXP, '')
 
-        result = { base64: result, base64Image: result }
+        if (maxHeight > signatureHeight) {
+          signatureY = (maxHeight - signatureHeight) / 2
+        } else if (maxHeight > fingerprintHeight) {
+          fingerprintY = (maxHeight - fingerprintHeight) / 2
+        }
 
-        dealSFPResult(result, SFP_KEY)
+        return mergeImages(
+          [
+            { src: signatureBase64Image, x: signatureX, y: signatureY },
+            { src: fingerprintBase64Image, x: fingerprintX, y: fingerprintY }
+          ],
+          {
+            format: 'image/png',
+            quality: 0.96,
+            crossOrigin: 'Anonymous'
+          }
+        ).then(function(result) {
+          var base64 = result.replace(CustomValidator.BASE64_URL_REGEXP, '')
 
-        return result
+          result = { base64: result, base64Image: result }
+
+          dealSFPResult(result, SFP_KEY)
+
+          return result
+        })
       })
-    })
+      .finally(function() {
+        if (appInstance) appInstance.isMerging = false
+      })
   }
 
   // 生成 文本签字
@@ -1653,18 +1759,26 @@ $(function() {
 
     if (appInstance) appInstance.isRecording = true
 
+    // TODO 开始 录制
+
     return Promise.resolve(true)
   }
 
   // 停止 录制
   function stopRecord() {
-    if (appInstance && !appInstance.canRecord) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持录制功能！！！'))
+    if (!DEVICE_WITH_VIDEO_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持录制功能！！！'))
+    }
+
+    if (appInstance && !appInstance.isRecording) {
+      return Promise.resolve(null)
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
     if (appInstance) appInstance.isRecording = false
+
+    // TODO 停止 录制
 
     return Promise.resolve(true)
   }
@@ -1683,18 +1797,26 @@ $(function() {
 
     if (appInstance) appInstance.isSFPing = true
 
+    // TODO PDF 签字
+
     return Promise.resolve(true)
   }
 
   // PDF 签字，附带录像
   function signPDFWithRecord() {
-    if (appInstance && !appInstance.canSignPDF) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+    if (appInstance) {
+      if (!appInstance.isWithVideo) return signPDF()
+
+      if (!appInstance.canSignPDF) {
+        return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+      }
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
     if (appInstance) appInstance.isSFPing = true
+
+    // TODO PDF 签字，附带录像
 
     return Promise.resolve(true)
   }

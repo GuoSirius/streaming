@@ -282,6 +282,17 @@ $(function() {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
         },
+        needPreview: function(val, oldVal) {
+          val = !!val
+
+          this.needPreview = val
+
+          if (!val) return
+
+          this.$nextTick(function() {
+            updateViewerJs()
+          })
+        },
         cameraIndex: function(val, oldVal) {
           // if (oldVal != null) closeCamera(oldVal)
 
@@ -296,7 +307,11 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
+            var needPreview = this.needPreview
+
             stagingCurrentData(val)
+
+            if (!needPreview) return
 
             this.$nextTick(function() {
               updateViewerJs()
