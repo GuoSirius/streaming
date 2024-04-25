@@ -67,6 +67,7 @@
                 <el-col :span="columnSpan" class="device-signature-image">
                   <img
                     v-if="hasSignatureContent"
+                    :gs-viewers-ignored="!needPreview"
                     :src="signatureContent.base64Image"
                     alt="签字图片"
                     @error="sfpErrorHandler('signatureContent')"
@@ -79,6 +80,7 @@
                 <el-col v-if="needShowFingerprint" :span="columnSpan" class="device-fingerprint-image">
                   <img
                     v-if="hasFingerprintContent"
+                    :gs-viewers-ignored="!needPreview"
                     :src="fingerprintContent.base64Image"
                     alt="捺印图片"
                     @error="sfpErrorHandler('fingerprintContent')"
@@ -91,6 +93,7 @@
                 <el-col v-if="needShowSFP" :span="columnSpan" class="device-sfp-image">
                   <img
                     v-if="hasSFPContent"
+                    :gs-viewers-ignored="!needPreview"
                     :src="sfpContent.base64Image"
                     alt="签字捺印图片"
                     @error="sfpErrorHandler('sfpContent')"

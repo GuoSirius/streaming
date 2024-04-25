@@ -613,7 +613,7 @@ $(function() {
     needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
 
     if (isValidImageItem(imageItem, isRecursion)) {
-      if (imageItem.deviceUsage == null) imageItem.deviceUsage = deviceUsage
+      imageItem.deviceUsage = deviceUsage
 
       if (!needFixImage || isRecursion) return imageItem
 

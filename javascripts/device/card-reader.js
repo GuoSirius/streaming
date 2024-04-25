@@ -542,7 +542,11 @@ $(function() {
       // TODO 解析异常
     }
 
-    if (!lodash.isEmpty(cardInformation)) return cardInformation
+    if (!lodash.isEmpty(cardInformation)) {
+      cardInformation.deviceUsage = deviceUsage
+
+      return cardInformation
+    }
 
     return needCardInformation ? cardInformation : null
   }

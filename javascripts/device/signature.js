@@ -166,6 +166,7 @@ $(function() {
   }
 
   var needUpload = queryString.needUpload != null && !FALSITY_REGEXP.test(queryString.needUpload)
+  var needPreview = queryString.needPreview != null && !FALSITY_REGEXP.test(queryString.needPreview)
   var needFullRecovery = queryString.needFullRecovery != null && !FALSITY_REGEXP.test(queryString.needFullRecovery)
   var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
@@ -277,6 +278,7 @@ $(function() {
 
           isVisibleForTextSignature: false,
 
+          needPreview: needPreview,
           allowSwitchDevice: allowSwitchDevice,
           allowEmptyConfirm: allowEmptyConfirm,
           needOperationButton: needOperationButton
@@ -965,7 +967,11 @@ $(function() {
       sfpPDFInformation = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
     } else sfpPDFInformation = {}
 
-    if (!lodash.isEmpty(sfpPDFInformation)) return sfpPDFInformation
+    if (!lodash.isEmpty(sfpPDFInformation)) {
+      sfpPDFInformation.deviceUsage = deviceUsage
+
+      return sfpPDFInformation
+    }
 
     return needSFPPDFInformation ? sfpPDFInformation : null
   }
@@ -1034,7 +1040,11 @@ $(function() {
       } else sfpInformation = {}
     }
 
-    if (!lodash.isEmpty(sfpInformation)) return sfpInformation
+    if (!lodash.isEmpty(sfpInformation)) {
+      sfpInformation.deviceUsage = deviceUsage
+
+      return sfpInformation
+    }
 
     return needSFPInformation ? sfpInformation : null
   }
@@ -1064,7 +1074,11 @@ $(function() {
       pdfInformation = {}
     }
 
-    if (!lodash.isEmpty(pdfInformation)) return pdfInformation
+    if (!lodash.isEmpty(pdfInformation)) {
+      pdfInformation.deviceUsage = deviceUsage
+
+      return pdfInformation
+    }
 
     return needPDFInformation ? pdfInformation : null
   }
@@ -1077,7 +1091,11 @@ $(function() {
 
     // TODO video video0 video1 ... videoBlob video0Blob video1Blob ...
 
-    if (!lodash.isEmpty(videoInformation)) return videoInformation
+    if (!lodash.isEmpty(videoInformation)) {
+      videoInformation.deviceUsage = deviceUsage
+
+      return videoInformation
+    }
 
     return needVideoInformation ? videoInformation : null
   }
@@ -1491,7 +1509,8 @@ $(function() {
   // 处理 签字、捺印 结果
   function dealSFPResult(sfpResult, action) {
     var result = sfpResult
-    console.log(sfpResult)
+
+    console.log('dealSFPResult', sfpResult)
 
     var reject = dealSFPResult.reject
     var resolve = dealSFPResult.resolve
@@ -1816,6 +1835,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.startRecord = startRecord
   DSW_HANDSHAKE_MODEL.stopRecord = stopRecord
+  DSW_HANDSHAKE_MODEL.mergeSFP = mergeSFP
   DSW_HANDSHAKE_MODEL.signPDF = signPDF
   DSW_HANDSHAKE_MODEL.signPDFWithRecord = signPDFWithRecord
   // postmate-iframe end
