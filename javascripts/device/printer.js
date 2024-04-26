@@ -931,11 +931,7 @@ $(function() {
       deviceInstance.disconnect()
     }
 
-    deviceInstance = null
-
-    if (appInstance) appInstance.random = Date.now()
-
-    if (isDebugging) window.deviceInstance = deviceInstance
+    updateDeviceInstance(null)
   }
 
   // 统一 摄像头列表
@@ -1291,15 +1287,17 @@ $(function() {
   function initializeDevice() {
     updateDeviceName()
 
+    var _deviceInstance = null
+
     var deviceNameLists = []
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
-      deviceInstance = new KodaCameraService.Koda(devicePort, deviceIp)
+      _deviceInstance = new KodaCameraService.Koda(devicePort, deviceIp)
 
       var cameraServiceInstance = new KodaCameraService.CameraService(devicePort, deviceIp)
 
-      if (deviceInstance) {
-        deviceInstance.use(function(context, next) {
+      if (_deviceInstance) {
+        _deviceInstance.use(function(context, next) {
           var data = context.data || {}
           var action = context.action
           var errorCode = context.errorCode
@@ -1310,9 +1308,17 @@ $(function() {
 
           var isSuccess = errorCode === KodaCameraService.SUCCESS_CODE
 
+          if (messageType === KodaCameraService.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
+
           if (!deviceInstance) return
 
-          if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) return closeDevice()
+          if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) {
+            closeDevice()
+
+            _deviceInstance = null
+
+            return
+          }
 
           if (!isSuccess) return
 
@@ -1328,20 +1334,36 @@ $(function() {
             dealTakePhotoResult(result)
           }
         })
-      } else deviceInstance = cameraServiceInstance
+      } else _deviceInstance = cameraServiceInstance
 
-      cameraServiceInstance.getDeviceStatus(true).then(function(deviceNameLists) {
-        updateCameraLists(deviceNameLists, true)
-      })
+      cameraServiceInstance.getDeviceStatus(true)
+        .catch(function(error) {
+          var code = error && error.code
 
-      openCamera()
+          if (code !== 'ERR_NETWORK') return null
+
+          closeDevice()
+
+          _deviceInstance = null
+
+          return Promise.reject(error)
+        })
+        .then(function(deviceNameLists) {
+          updateDeviceInstance(_deviceInstance)
+
+          if (deviceNameLists === null) return
+
+          updateCameraLists(deviceNameLists, true)
+
+          openCamera()
+        })
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       var qWebChannel = HighSpeedCamera.qWebChannel
 
       var DEVICE_TYPE_SUB = HighSpeedCamera.DEVICE_TYPE_ENUM.SUB
       var DEVICE_TYPE_MAIN = HighSpeedCamera.DEVICE_TYPE_ENUM.MAIN
 
-      deviceInstance = HighSpeedCamera.highSpeedCameraFactory({
+      _deviceInstance = HighSpeedCamera.highSpeedCameraFactory({
         connectPC: [[true, false], connectPC],
         connectServerInfo: connectServerInfo
       })
@@ -1388,11 +1410,23 @@ $(function() {
         }
       }
 
-      openCamera()
-    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
-      deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
+      qWebChannel.checkReady().then(function(isConnected) {
+        if (!isConnected) {
+          closeDevice()
 
-      deviceInstance.use(function(context, next) {
+          _deviceInstance = null
+
+          return
+        }
+
+        updateDeviceInstance(_deviceInstance)
+
+        openCamera()
+      })
+    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
+      _deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
+
+      _deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var errorCode = context.errorCode
         var messageType = context.messageType
@@ -1403,9 +1437,21 @@ $(function() {
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
 
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) {
+          updateDeviceInstance(_deviceInstance)
+
+          openCamera()
+        }
+
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) return closeDevice()
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) {
+          closeDevice()
+
+          _deviceInstance = null
+
+          return
+        }
 
         if (type !== HardwareIntegration.CAMERA_TYPE) return
 
@@ -1425,13 +1471,17 @@ $(function() {
           updateCameraLists(deviceNameLists, true)
         }
       })
+    } else _deviceInstance = null
 
-      deviceInstance.checkReady().then(function(isConnected) {
-        if (!isConnected) return
+    // updateDeviceInstance(_deviceInstance)
+  }
 
-        openCamera()
-      })
-    } else deviceInstance = null
+  // 更新 设备实例
+  function updateDeviceInstance(clientInstance) {
+    if (clientInstance === void 0) clientInstance = deviceInstance
+    else if (!lodash.isObjectLike(clientInstance)) clientInstance = null
+
+    deviceInstance = clientInstance
 
     if (appInstance) appInstance.random = Date.now()
 

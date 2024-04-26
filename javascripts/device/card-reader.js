@@ -780,11 +780,7 @@ $(function() {
       deviceInstance.disconnect()
     }
 
-    deviceInstance = null
-
-    if (appInstance) appInstance.random = Date.now()
-
-    if (isDebugging) window.deviceInstance = deviceInstance
+    updateDeviceInstance(null)
   }
 
   // 统一 读卡类型列表
@@ -1074,6 +1070,7 @@ $(function() {
     updateDeviceName()
 
     var _deviceName = void 0
+    var _deviceInstance = null
 
     var CONSTANT = {}
     var DEVICE_NAME_MAP = {}
@@ -1083,31 +1080,41 @@ $(function() {
 
       _deviceName = DEVICE_NAME_MAP.HUASHI
 
-      deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
-      CONSTANT = deviceInstance.CONSTANT
+      CONSTANT = _deviceInstance.CONSTANT
 
       if (deviceName === DEVICE_NAME_FOR_HUASHI) {
-        deviceInstance.readSafeSerialNumber().catch(function(error) {
-          var code = error && error.code
+        _deviceInstance.readSafeSerialNumber()
+          .catch(function(error) {
+            var code = error && error.code
 
-          if (code !== 'ERR_NETWORK') return
+            if (code !== 'ERR_NETWORK') return null
 
-          closeDevice()
-        })
+            closeDevice()
 
-        deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
+            _deviceInstance = null
+
+            return Promise.reject(error)
+          })
+          .then(function(result) {
+            updateDeviceInstance(_deviceInstance)
+
+            if (result === null) return
+
+            readCard()
+          })
+
+        _deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
           var data = result.data
 
           dealReadCardResult(data)
         })
       }
-
-      readCard()
     } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
-      deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
+      _deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
-      deviceInstance.use(function(context, next) {
+      _deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var errorCode = context.errorCode
         var messageType = context.messageType
@@ -1118,9 +1125,21 @@ $(function() {
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
 
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) {
+          updateDeviceInstance(_deviceInstance)
+
+          readCard()
+        }
+
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) return closeDevice()
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) {
+          closeDevice()
+
+          _deviceInstance = null
+
+          return
+        }
 
         if (!HardwareIntegration.IDENTITY_CARD_TYPE_LISTS.includes(type)) return
 
@@ -1128,18 +1147,16 @@ $(function() {
           dealReadCardResult(data)
         }
       })
-
-      readCard()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
       DEVICE_NAME_MAP = RFID.DEVICE_NAME_MAP
 
       _deviceName = DEVICE_NAME_MAP.SKOW
 
-      deviceInstance = new RFID.getRFIDInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = new RFID.getRFIDInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
-      CONSTANT = deviceInstance.CONSTANT
+      CONSTANT = _deviceInstance.CONSTANT
 
-      deviceInstance.use(function(context, next) {
+      _deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var errorCode = context.errorCode
         var messageType = context.messageType
@@ -1149,9 +1166,21 @@ $(function() {
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
+        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) {
+          updateDeviceInstance(_deviceInstance)
+
+          readCard()
+        }
+
         if (!deviceInstance) return
 
-        if (messageType === CONSTANT.MESSAGE_TYPE_FAILURE) return closeDevice()
+        if (messageType === CONSTANT.MESSAGE_TYPE_FAILURE) {
+          closeDevice()
+
+          _deviceInstance = null
+
+          return
+        }
 
         if (deviceName === DEVICE_NAME_FOR_SKOW) {
           if (!isSuccess) return
@@ -1173,9 +1202,17 @@ $(function() {
           updateCardTypeLists(cardTypeLists, true)
         }
       }, 300)
+    } else _deviceInstance = null
 
-      readCard()
-    } else deviceInstance = null
+    // updateDeviceInstance(_deviceInstance)
+  }
+
+  // 更新 设备实例
+  function updateDeviceInstance(clientInstance) {
+    if (clientInstance === void 0) clientInstance = deviceInstance
+    else if (!lodash.isObjectLike(clientInstance)) clientInstance = null
+
+    deviceInstance = clientInstance
 
     if (appInstance) appInstance.random = Date.now()
 

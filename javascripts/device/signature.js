@@ -350,6 +350,13 @@ $(function() {
 
           return lodash.isPlainObject(pdfContent) && !lodash.isEmpty(pdfContent)
         },
+        hasFullSFP: function() {
+          var hasSFPContent = this.hasSFPContent
+          var hasSignatureContent = this.hasSignatureContent
+          var hasFingerprintContent = this.hasFingerprintContent
+
+          return hasSFPContent && hasSignatureContent && hasFingerprintContent
+        },
         hasSignatureStampInformation: function() {
           var hasSFPContent = this.hasSFPContent
           var hasSignatureContent = this.hasSignatureContent
@@ -440,11 +447,11 @@ $(function() {
           return canMerge && needManualMergeSFP
         },
         needShowSFP: function() {
-          var canMerge = this.canMerge
           var isWithSFP = this.isWithSFP
-          var hasSFPContent = this.hasSFPContent
+          var hasSignatureContent = this.hasSignatureContent
+          var hasFingerprintContent = this.hasFingerprintContent
 
-          return isWithSFP || (canMerge && hasSFPContent)
+          return isWithSFP || (hasSignatureContent && hasFingerprintContent)
         },
         needShowPDF: function() {
           var pdfUrl = this.pdfUrl
@@ -1474,11 +1481,7 @@ $(function() {
       stopRecord()
     }
 
-    deviceInstance = null
-
-    if (appInstance) appInstance.random = Date.now()
-
-    if (isDebugging) window.deviceInstance = deviceInstance
+    updateDeviceInstance(null)
   }
 
   // 打开 签字板
@@ -1826,6 +1829,7 @@ $(function() {
     updateDeviceName()
 
     var _deviceName = void 0
+    var _deviceInstance = null
 
     var CONSTANT = {}
     var DEVICE_NAME_MAP = {}
@@ -1847,11 +1851,11 @@ $(function() {
       else if (deviceName === DEVICE_NAME_FOR_YIGUANG) _deviceName = DEVICE_NAME_MAP.YIGUANG
       else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
 
-      deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
-      CONSTANT = deviceInstance.CONSTANT
+      CONSTANT = _deviceInstance.CONSTANT
 
-      deviceInstance.use(function(context, next) {
+      _deviceInstance.use(function(context, next) {
         var result = context.data || {}
         var action = context.action
         var errorCode = context.errorCode
@@ -1863,13 +1867,19 @@ $(function() {
 
         console.log(data, context)
 
+        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
+
         if (!deviceInstance) return
 
         if (
           messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
           (deviceName !== DEVICE_NAME_FOR_GOSUNCN_VIDEO && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
         ) {
-          return closeDevice()
+          closeDevice()
+
+          _deviceInstance = null
+
+          return
         }
 
         if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
@@ -1893,16 +1903,33 @@ $(function() {
       })
 
       if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-        deviceInstance.getDeviceStatus().catch(function(error) {
-          var code = error && error.code
+        _deviceInstance.getDeviceStatus()
+          .catch(function(error) {
+            var code = error && error.code
 
-          if (code !== 'ERR_NETWORK') return
+            if (code !== 'ERR_NETWORK') return null
 
-          closeDevice()
-        })
+            closeDevice()
+
+            _deviceInstance = null
+
+            return Promise.reject(error)
+          })
+          .then(function(result) {
+            updateDeviceInstance(_deviceInstance)
+          })
       }
-    }
-    else deviceInstance = null
+    } else _deviceInstance = null
+
+    // updateDeviceInstance(_deviceInstance)
+  }
+
+  // 更新 设备实例
+  function updateDeviceInstance(clientInstance) {
+    if (clientInstance === void 0) clientInstance = deviceInstance
+    else if (!lodash.isObjectLike(clientInstance)) clientInstance = null
+
+    deviceInstance = clientInstance
 
     if (appInstance) appInstance.random = Date.now()
 
