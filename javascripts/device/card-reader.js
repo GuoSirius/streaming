@@ -337,6 +337,67 @@ $(function() {
     if (isDebugging) window.appInstance = appInstance
   }
 
+  // 获取 应用状态
+  function getApplicationStatus(needStatus) {
+    needStatus = needStatus === true
+
+    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+
+    // 应用数据 $data
+    var deviceName = appInstance.deviceName
+    var isFullscreen = appInstance.isFullscreen
+
+    var cardType = appInstance.cardType
+    var cardTypeLists = appInstance.cardTypeLists
+
+    var isReading = appInstance.isReading
+    var cardInformation = appInstance.cardInformation
+
+    var allowSwitchDevice = appInstance.allowSwitchDevice
+    var allowEmptyConfirm = appInstance.allowEmptyConfirm
+    var needOperationButton = appInstance.needOperationButton
+
+    // 计算属性
+    var canOperate = appInstance.canOperate
+    var isIdCardMode = appInstance.isIdCardMode
+    var isRFIDMode = appInstance.isRFIDMode
+    var cardTypeCount = appInstance.cardTypeCount
+    var hasCardInformation = appInstance.hasCardInformation
+    var canConfirm = appInstance.canConfirm
+    var canRead = appInstance.canRead
+    var fullscreenText = appInstance.fullscreenText
+    var cardOperationText = appInstance.cardOperationText
+    var cardOperationType = appInstance.cardOperationType
+    var readCardTipText = appInstance.readCardTipText
+
+    // 应用状态
+    var applicationStatus = {
+      deviceUsage: deviceUsage,
+      deviceName: deviceName,
+      isFullscreen: isFullscreen,
+      cardType: cardType,
+      cardTypeLists: cardTypeLists,
+      isReading: isReading,
+      cardInformation: cardInformation,
+      allowSwitchDevice: allowSwitchDevice,
+      allowEmptyConfirm: allowEmptyConfirm,
+      needOperationButton: needOperationButton,
+      canOperate: canOperate,
+      isIdCardMode: isIdCardMode,
+      isRFIDMode: isRFIDMode,
+      cardTypeCount: cardTypeCount,
+      hasCardInformation: hasCardInformation,
+      canConfirm: canConfirm,
+      canRead: canRead,
+      fullscreenText: fullscreenText,
+      cardOperationText: cardOperationText,
+      cardOperationType: cardOperationType,
+      readCardTipText: readCardTipText
+    }
+
+    return applicationStatus
+  }
+
   // 更新 设备名称
   function updateDeviceName(name, needRefresh) {
     if (lodash.isBoolean(name)) {
@@ -1229,6 +1290,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
   DSW_HANDSHAKE_MODEL.getCardInformation = getCardInformation
   DSW_HANDSHAKE_MODEL.setCardInformation = setCardInformation
+  DSW_HANDSHAKE_MODEL.getApplicationStatus = getApplicationStatus
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice

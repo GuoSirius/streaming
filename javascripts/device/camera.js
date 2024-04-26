@@ -382,6 +382,72 @@ $(function() {
     if (isDebugging) window.appInstance = appInstance
   }
 
+  // 获取 应用状态
+  function getApplicationStatus(needStatus) {
+    needStatus = needStatus === true
+
+    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+
+    // 应用数据 $data
+    var deviceName = appInstance.deviceName
+    var isFullscreen = appInstance.isFullscreen
+
+    var cameraLists = appInstance.cameraLists
+    var cameraIndex = appInstance.cameraIndex
+
+    var iframeKey = appInstance.iframeKey
+    var photoLists = appInstance.photoLists
+
+    var isTakingPhoto = appInstance.isTakingPhoto
+    var realtimePreviewImage = appInstance.realtimePreviewImage
+
+    var needPreview = appInstance.needPreview
+    var allowSwitchDevice = appInstance.allowSwitchDevice
+    var allowEmptyConfirm = appInstance.allowEmptyConfirm
+    var needOperationButton = appInstance.needOperationButton
+
+    // 非响应式数据
+    var imageSrcKey = appInstance.imageSrcKey
+
+    // 计算属性
+    var isImageMode = appInstance.isImageMode
+    var isIframeMode = appInstance.isIframeMode
+    var iframeSrc = appInstance.iframeSrc
+    var cameraCount = appInstance.cameraCount
+    var photoCount = appInstance.photoCount
+    var canConfirm = appInstance.canConfirm
+    var canTakePhoto = appInstance.canTakePhoto
+    var fullscreenText = appInstance.fullscreenText
+
+    // 应用状态
+    var applicationStatus = {
+      deviceUsage: deviceUsage,
+      deviceName: deviceName,
+      isFullscreen: isFullscreen,
+      cameraLists: cameraLists,
+      cameraIndex: cameraIndex,
+      iframeKey: iframeKey,
+      photoLists: photoLists,
+      isTakingPhoto: isTakingPhoto,
+      realtimePreviewImage: realtimePreviewImage,
+      needPreview: needPreview,
+      allowSwitchDevice: allowSwitchDevice,
+      allowEmptyConfirm: allowEmptyConfirm,
+      needOperationButton: needOperationButton,
+      imageSrcKey: imageSrcKey,
+      isImageMode: isImageMode,
+      isIframeMode: isIframeMode,
+      iframeSrc: iframeSrc,
+      cameraCount: cameraCount,
+      photoCount: photoCount,
+      canConfirm: canConfirm,
+      canTakePhoto: canTakePhoto,
+      fullscreenText: fullscreenText
+    }
+
+    return applicationStatus
+  }
+
   // 更新 设备名称
   function updateDeviceName(name, needRefresh) {
     if (lodash.isBoolean(name)) {
@@ -1530,6 +1596,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.setImageLists = setImageLists
   DSW_HANDSHAKE_MODEL.clearImageLists = clearImageLists
   DSW_HANDSHAKE_MODEL.deleteImageItem = deleteImageItem
+  DSW_HANDSHAKE_MODEL.getApplicationStatus = getApplicationStatus
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice

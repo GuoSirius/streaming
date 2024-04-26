@@ -807,6 +807,154 @@ $(function() {
     if (isDebugging) window.appInstance = appInstance
   }
 
+  // 获取 应用状态
+  function getApplicationStatus(needStatus) {
+    needStatus = needStatus === true
+
+    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+
+    // 应用数据 $data
+    var deviceName = appInstance.deviceName
+    var isFullscreen = appInstance.isFullscreen
+
+    var isSFPing = appInstance.isSFPing
+    var isMerging = appInstance.isMerging
+    var isRecording = appInstance.isRecording
+    var enableRecord = appInstance.enableRecord
+    var signatureContent = appInstance.signatureContent
+    var fingerprintContent = appInstance.fingerprintContent
+    var videoContent = appInstance.videoContent
+    var sfpContent = appInstance.sfpContent
+    var pdfContent = appInstance.pdfContent
+
+    var iframeKey = appInstance.iframeKey
+    var signedPDFUrl = appInstance.signedPDFUrl
+
+    var formModel = appInstance.formModel
+    var formRules = appInstance.formRules
+
+    var isVisibleForTextSignature = appInstance.isVisibleForTextSignature
+
+    var needPreview = appInstance.needPreview
+    var allowSwitchDevice = appInstance.allowSwitchDevice
+    var allowEmptyConfirm = appInstance.allowEmptyConfirm
+    var needOperationButton = appInstance.needOperationButton
+
+    // 计算属性
+    var canOperate = appInstance.canOperate
+    var canIndependentSignature = appInstance.canIndependentSignature
+    var canIndependentFingerprint = appInstance.canIndependentFingerprint
+    var isWithPDF = appInstance.isWithPDF
+    var isWithSFP = appInstance.isWithSFP
+    var isWithVideo = appInstance.isWithVideo
+    var needManualMergeSFP = appInstance.needManualMergeSFP
+    var hasSignatureContent = appInstance.hasSignatureContent
+    var hasFingerprintContent = appInstance.hasFingerprintContent
+    var hasVideoContent = appInstance.hasVideoContent
+    var hasSFPContent = appInstance.hasSFPContent
+    var hasPDFContent = appInstance.hasPDFContent
+    var hasFullSFP = appInstance.hasFullSFP
+    var hasSignatureStampInformation = appInstance.hasSignatureStampInformation
+    var pdfInformation = appInstance.pdfInformation
+    var sfpInformation = appInstance.sfpInformation
+    var sfpFinalInformation = appInstance.sfpFinalInformation
+    var canConfirm = appInstance.canConfirm
+    var canSignature = appInstance.canSignature
+    var canFingerprint = appInstance.canFingerprint
+    var canSignPDF = appInstance.canSignPDF
+    var canSFP = appInstance.canSFP
+    var canMerge = appInstance.canMerge
+    var canMergeSFP = appInstance.canMergeSFP
+    var needShowSFP = appInstance.needShowSFP
+    var needShowPDF = appInstance.needShowPDF
+    var needShowSignPDF = appInstance.needShowSignPDF
+    var needShowFingerprint = appInstance.needShowFingerprint
+    var canRecord = appInstance.canRecord
+    var canShowVideo = appInstance.canShowVideo
+    var isLoading = appInstance.isLoading
+    var pdfUrl = appInstance.pdfUrl
+    var iframeSrc = appInstance.iframeSrc
+    var rowHeight = appInstance.rowHeight
+    var rowStyle = appInstance.rowStyle
+    var columnCount = appInstance.columnCount
+    var columnSpan = appInstance.columnSpan
+    var videoKeyLists = appInstance.videoKeyLists
+    var videoCount = appInstance.videoCount
+    var videoSpan = appInstance.videoSpan
+    var fullscreenText = appInstance.fullscreenText
+    var recordText = appInstance.recordText
+    var recordType = appInstance.recordType
+
+    var applicationStatus = {
+      deviceUsage: deviceUsage,
+      deviceName: deviceName,
+      isFullscreen: isFullscreen,
+      isSFPing: isSFPing,
+      isMerging: isMerging,
+      isRecording: isRecording,
+      enableRecord: enableRecord,
+      signatureContent: signatureContent,
+      fingerprintContent: fingerprintContent,
+      videoContent: videoContent,
+      sfpContent: sfpContent,
+      pdfContent: pdfContent,
+      iframeKey: iframeKey,
+      signedPDFUrl: signedPDFUrl,
+      formModel: formModel,
+      formRules: formRules,
+      isVisibleForTextSignature: isVisibleForTextSignature,
+      needPreview: needPreview,
+      allowSwitchDevice: allowSwitchDevice,
+      allowEmptyConfirm: allowEmptyConfirm,
+      needOperationButton: needOperationButton,
+      canOperate: canOperate,
+      canIndependentSignature: canIndependentSignature,
+      canIndependentFingerprint: canIndependentFingerprint,
+      isWithPDF: isWithPDF,
+      isWithSFP: isWithSFP,
+      isWithVideo: isWithVideo,
+      needManualMergeSFP: needManualMergeSFP,
+      hasSignatureContent: hasSignatureContent,
+      hasFingerprintContent: hasFingerprintContent,
+      hasVideoContent: hasVideoContent,
+      hasSFPContent: hasSFPContent,
+      hasPDFContent: hasPDFContent,
+      hasFullSFP: hasFullSFP,
+      hasSignatureStampInformation: hasSignatureStampInformation,
+      pdfInformation: pdfInformation,
+      sfpInformation: sfpInformation,
+      sfpFinalInformation: sfpFinalInformation,
+      canConfirm: canConfirm,
+      canSignature: canSignature,
+      canFingerprint: canFingerprint,
+      canSignPDF: canSignPDF,
+      canSFP: canSFP,
+      canMerge: canMerge,
+      canMergeSFP: canMergeSFP,
+      needShowSFP: needShowSFP,
+      needShowPDF: needShowPDF,
+      needShowSignPDF: needShowSignPDF,
+      needShowFingerprint: needShowFingerprint,
+      canRecord: canRecord,
+      canShowVideo: canShowVideo,
+      isLoading: isLoading,
+      pdfUrl: pdfUrl,
+      iframeSrc: iframeSrc,
+      rowHeight: rowHeight,
+      rowStyle: rowStyle,
+      columnCount: columnCount,
+      columnSpan: columnSpan,
+      videoKeyLists: videoKeyLists,
+      videoCount: videoCount,
+      videoSpan: videoSpan,
+      fullscreenText: fullscreenText,
+      recordText: recordText,
+      recordType: recordType
+    }
+
+    return applicationStatus
+  }
+
   // 更新 设备名称
   function updateDeviceName(name, needRefresh) {
     if (lodash.isBoolean(name)) {
@@ -2009,6 +2157,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
   DSW_HANDSHAKE_MODEL.getSFPInformation = getSFPInformation
   DSW_HANDSHAKE_MODEL.setSFPInformation = setSFPInformation
+  DSW_HANDSHAKE_MODEL.getApplicationStatus = getApplicationStatus
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
