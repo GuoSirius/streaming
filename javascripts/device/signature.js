@@ -636,6 +636,10 @@ $(function() {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
+            var isWithSFP = this.isWithSFP
+
+            if (lodash.isEmpty(val) && !isWithSFP) this.sfpContent = {}
+
             fixSFPPDFKey(val, SFP_KEY, 'signatureContent')
           }
         },
@@ -643,6 +647,10 @@ $(function() {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
+            var isWithSFP = this.isWithSFP
+
+            if (lodash.isEmpty(val) && !isWithSFP) this.sfpContent = {}
+
             fixSFPPDFKey(val, SFP_KEY, 'fingerprintContent')
           }
         },
@@ -663,10 +671,25 @@ $(function() {
             isFinished = false
             hasDirtyData = true
 
+            var canMerge = this.canMerge
+            var isWithSFP = this.isWithSFP
             var isMerging = this.isMerging
             var needPreview = this.needPreview
+            var hasSFPContent = this.hasSFPContent
+            var hasSignatureContent = this.hasSignatureContent
+            var hasFingerprintContent = this.hasFingerprintContent
 
-            // if (appInstance && !isMerging)
+            if (
+              appInstance &&
+              canMerge &&
+              !isMerging &&
+              hasSignatureContent &&
+              hasFingerprintContent &&
+              (!isWithSFP || !hasSFPContent)
+            ) {
+              console.log('mergeSFP')
+              mergeSFP()
+            }
 
             stagingCurrentData({ sfpInformation: val })
 
@@ -1653,25 +1676,32 @@ $(function() {
   }
 
   // 合并 签字、捺印
-  function mergeSFP() {
-    if (!appInstance) return Promise.reject(new Error('应用尚未实例化！！！'))
+  function mergeSFP(sfpImageContent) {
+    var signatureBase64Image = lodash.get(sfpImageContent, 'signatureBase64Image')
+    var fingerprintBase64Image = lodash.get(sfpImageContent, 'fingerprintBase64Image')
 
-    var canMerge = appInstance.canMerge
-    var isMerging = appInstance.isMerging
-    var signatureContent = appInstance.signatureContent
-    var fingerprintContent = appInstance.fingerprintContent
+    var isValidBase64Image = CustomValidator.BASE64_URL_REGEXP.test(signatureBase64Image) && CustomValidator.BASE64_URL_REGEXP.test(fingerprintBase64Image)
+
+    if (!appInstance && !isValidBase64Image) return Promise.reject(new Error('应用尚未实例化！！！'))
+
+    var canMerge = lodash.get(appInstance, 'canMerge', false)
+    var isMerging = lodash.get(appInstance, 'isMerging', false)
+    var signatureContent = lodash.get(appInstance, 'signatureContent', {})
+    var fingerprintContent = lodash.get(appInstance, 'fingerprintContent', {})
 
     if (isMerging) return Promise.reject(new Error('签字捺印合并中，请耐心稍等！！！'))
 
-    if (!canMerge) return Promise.reject(new Error('尚不满足合并需求，缺少签字或者捺印信息！！！'))
+    if (!canMerge && !isValidBase64Image) return Promise.reject(new Error('尚不满足合并需求，缺少签字或者捺印信息！！！'))
 
-    var signatureBase64Image = signatureContent.base64Image
-    var fingerprintBase64Image = fingerprintContent.base64Image
+    if (!isValidBase64Image) {
+      signatureBase64Image = signatureContent.base64Image
+      fingerprintBase64Image = fingerprintContent.base64Image
+    }
 
     var signaturePromise = CanvasFamily.getImageCanvas(signatureBase64Image)
     var fingerprintPromise = CanvasFamily.getImageCanvas(fingerprintBase64Image)
 
-    appInstance.isMerging = true
+    if (appInstance) appInstance.isMerging = true
 
     return Promise.all([signaturePromise, fingerprintPromise])
       .then(function(result) {
