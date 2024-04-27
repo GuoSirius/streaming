@@ -673,20 +673,10 @@ $(function() {
 
             var canMerge = this.canMerge
             var isWithSFP = this.isWithSFP
-            var isMerging = this.isMerging
             var needPreview = this.needPreview
             var hasSFPContent = this.hasSFPContent
-            var hasSignatureContent = this.hasSignatureContent
-            var hasFingerprintContent = this.hasFingerprintContent
 
-            if (
-              appInstance &&
-              canMerge &&
-              !isMerging &&
-              hasSignatureContent &&
-              hasFingerprintContent &&
-              (!isWithSFP || !hasSFPContent)
-            ) {
+            if (appInstance && canMerge && (!isWithSFP || !hasSFPContent)) {
               console.log('mergeSFP')
               mergeSFP()
             }
@@ -1754,29 +1744,38 @@ $(function() {
       return Promise.reject(new Error('设备尚未初始化，或者尚未实现 ' + method + ' 方法！！！'))
     }
 
-    if (appInstance) appInstance.isSFPing = true
+    var enableRecord = false
+    var recordPromise = Promise.resolve()
 
-    if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
-      deviceInstance[method]()
-    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      deviceInstance[method]()
-    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      return deviceInstance[method]()
-        .then(function(result) {
-          dealSFPResult(result, action)
-        })
-        .finally(function(result) {
-          if (appInstance) appInstance.isSFPing = false
-        })
-    } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
-      deviceInstance[method]()
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      deviceInstance[method]()
-    }
+    if (appInstance) enableRecord = appInstance.enableRecord
 
-    return new Promise(function(resolve, reject) {
-      dealSFPResult.reject = reject
-      dealSFPResult.resolve = resolve
+    if (enableRecord) recordPromise = startRecord()
+
+    return recordPromise.then(function(result) {
+      if (appInstance) appInstance.isSFPing = true
+
+      if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
+        deviceInstance[method]()
+      } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+        deviceInstance[method]()
+      } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+        return deviceInstance[method]()
+          .then(function(result) {
+            dealSFPResult(result, action)
+          })
+          .finally(function(result) {
+            if (appInstance) appInstance.isSFPing = false
+          })
+      } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
+        deviceInstance[method]()
+      } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+        deviceInstance[method]()
+      }
+
+      return new Promise(function(resolve, reject) {
+        dealSFPResult.reject = reject
+        dealSFPResult.resolve = resolve
+      })
     })
   }
 
