@@ -152,7 +152,10 @@ $(function() {
 
   var pdfUrl = queryString.pdfUrl || ''
   var pdfjsUrl = queryString.pdfjsUrl || '/pdfjs/web/viewer.html'
+  var signedPDFUrl = queryString.signedPDFUrl || pdfUrl
   var forceUsePDFJS = queryString.forceUsePDFJS != null && !FALSITY_REGEXP.test(queryString.forceUsePDFJS)
+
+  queryString.signedPDFUrl = signedPDFUrl
 
   var sfpInformation = queryString.sfpInformation
   var pdfInformation = queryString.pdfInformation
@@ -261,6 +264,8 @@ $(function() {
       data: function() {
         var deviceInformation = getDeviceInformation()
 
+        var signedPDFUrl = deviceInformation.signedPDFUrl || deviceInformation.pdfUrl
+
         return {
           random: Date.now(),
           deviceName: updateDeviceName(),
@@ -277,7 +282,7 @@ $(function() {
           pdfContent: {},
 
           iframeKey: nanoid(),
-          signedPDFUrl: deviceInformation.pdfUrl,
+          signedPDFUrl: signedPDFUrl,
 
           formModel: {
             username: ''
@@ -686,7 +691,6 @@ $(function() {
             var hasSFPContent = this.hasSFPContent
 
             if (appInstance && canMerge && (!isWithSFP || !hasSFPContent)) {
-              console.log('mergeSFP')
               mergeSFP()
             }
 
@@ -753,6 +757,11 @@ $(function() {
           this.isVisibleForTextSignature = true
         },
         confirmHandler: function(needReset) {
+          var needShowPDF = this.needShowPDF
+          var needShowSignPDF = this.needShowSignPDF
+
+          if (needShowPDF && !needShowSignPDF) getPDFSFPLists()
+
           emitSFPInformation(needReset)
         },
         cancelHandler: function() {
@@ -2412,7 +2421,6 @@ $(function() {
 
       SignatureFPHelper.getAllSFPImageLists(signPDFIframe)
     }).then(function(result) {
-      console.log(result)
       handshakeModelEmit(SFP_PDF_EVENT, result)
 
       return result
