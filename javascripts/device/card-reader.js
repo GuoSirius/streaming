@@ -949,9 +949,11 @@ $(function() {
       deviceInstance.stopDeviceOperation()
 
       cardType = +cardType
-      cardType = lodash.isNil(cardType) ? void 0 : cardType
+      cardType = lodash.isNaN(cardType) ? void 0 : cardType
 
       deviceInstance.readTag(void 0, cardType)
+
+      if (appInstance) appInstance.isReading = true
     }
 
     return true
@@ -961,27 +963,31 @@ $(function() {
 
   // 停止 读卡
   function stopRead() {
-    if (!deviceInstance) return false
+    if (!deviceInstance) return Promise.resolve(false)
 
     delete dealReadCardResult.needContinueRead
 
-    if (appInstance) appInstance.isReading = false
+    var promise = Promise.resolve(true)
 
     if (deviceName === DEVICE_NAME_FOR_HUASHI) {
-      deviceInstance.stopReadCard()
+      promise = deviceInstance.stopReadCard()
     } else if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
       deviceInstance.stopIdentityCard()
     } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
       deviceInstance.stopDeviceOperation()
     }
 
-    return true
+    return promise.finally(function() {
+      if (appInstance) appInstance.isReading = false
+    })
   }
 
   // 读卡
   function readCard(needContinueRead, needToggle) {
     needToggle = needToggle === true
     needContinueRead = needContinueRead == null ? needContinuousRead : !!needContinueRead
+
+    if (!deviceInstance) return false
 
     if (appInstance && !appInstance.canRead) {
       if (!needToggle) return null
@@ -990,8 +996,6 @@ $(function() {
 
       return
     }
-
-    if (!deviceInstance) return false
 
     dealReadCardResult.needContinueRead = needContinueRead
 

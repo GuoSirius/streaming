@@ -405,11 +405,14 @@ $(function() {
           }
         },
         canConfirm: function() {
+          var needShowPDF = this.needShowPDF
+          var needShowSignPDF = this.needShowSignPDF
+
           var hasPDFContent = this.hasPDFContent
           var allowEmptyConfirm = this.allowEmptyConfirm
           var hasSignatureStampInformation = this.hasSignatureStampInformation
 
-          return hasPDFContent || allowEmptyConfirm || hasSignatureStampInformation
+          return hasPDFContent || allowEmptyConfirm || hasSignatureStampInformation || (needShowPDF && !needShowSignPDF)
         },
         canSignature: function() {
           var isSFPing = this.isSFPing
@@ -1698,13 +1701,13 @@ $(function() {
       return Promise.reject(new Error('该设备不支持签字捺印联动功能！！！'))
     }
 
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
     if (appInstance && !appInstance.canSFP) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字捺印联动功能！！！'))
     }
 
-    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
-
-    return dealSFPProcess(SFP_KEY)
+    return dealSFPProcess(SFP_KEY, needRecord)
   }
 
   // 调用 签字
@@ -1713,13 +1716,13 @@ $(function() {
       return Promise.reject(new Error('该设备不支持独立签字功能！！！'))
     }
 
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
     if (appInstance && !appInstance.canSignature) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持签字功能！！！'))
     }
 
-    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
-
-    return dealSFPProcess(SIGNATURE_KEY)
+    return dealSFPProcess(SIGNATURE_KEY, needRecord)
   }
 
   // 采集 指纹
@@ -1728,17 +1731,19 @@ $(function() {
       return Promise.reject(new Error('该设备不支持独立捺印功能！！！'))
     }
 
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
     if (appInstance && !appInstance.canSignature) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持捺印功能！！！'))
     }
 
-    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
-
-    return dealSFPProcess(FINGERPRINT_KEY)
+    return dealSFPProcess(FINGERPRINT_KEY, needRecord)
   }
 
   // 处理 签字、捺印 流程
-  function dealSFPProcess(action) {
+  function dealSFPProcess(action, needRecord) {
+    needRecord = needRecord === true
+
     var method = ''
 
     if (action === SIGNATURE_KEY) {
@@ -1753,11 +1758,11 @@ $(function() {
       return Promise.reject(new Error('设备尚未初始化，或者尚未实现 ' + method + ' 方法！！！'))
     }
 
-    var enableRecord = false
+    var enableRecord = needRecord
     var recordPromise = Promise.resolve()
 
     // TODO 是否真的需要自动开启录制，有待考虑，实践出真知
-    // if (appInstance) enableRecord = appInstance.enableRecord
+    // if (appInstance) enableRecord = enableRecord || appInstance.enableRecord
 
     if (enableRecord) recordPromise = startRecord()
 
@@ -1935,33 +1940,43 @@ $(function() {
       return Promise.reject(new Error('该设备不支持录制功能！！！'))
     }
 
-    if (appInstance && appInstance.isRecording) {
-      if (!needToggle) return Promise.resolve(null)
-
-      return stopRecord()
-    }
-
-    if (appInstance && !appInstance.canRecord) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持录制功能！！！'))
-    }
-
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
-    if (appInstance) appInstance.isRecording = true
+    if (appInstance) {
+      if (appInstance.isRecording) {
+        if (!needToggle) return Promise.resolve(null)
+
+        return stopRecord()
+      }
+
+      if (!appInstance.canRecord) {
+        return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持录制功能！！！'))
+      }
+
+      appInstance.isRecording = true
+    }
+
+    var promise = Promise.resolve(true)
 
     if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
       // TODO
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      return deviceInstance.startRecord().catch(function(error) {
-        if (appInstance) appInstance.isRecording = false
-
-        return Promise.reject(error)
-      })
+      promise = deviceInstance.startRecord()
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
       // TODO
     }
 
-    return Promise.resolve(true)
+    return promise
+      .then(function(result) {
+        console.log('startRecord', result)
+
+        return true
+      })
+      .catch(function(error) {
+        if (appInstance) appInstance.isRecording = false
+
+        return Promise.reject(error)
+      })
   }
 
   // 停止 录制
@@ -1970,24 +1985,51 @@ $(function() {
       return Promise.reject(new Error('该设备不支持录制功能！！！'))
     }
 
-    if (appInstance && !appInstance.isRecording) {
-      return Promise.resolve(null)
-    }
-
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
-    if (appInstance) appInstance.isRecording = false
+    if (appInstance && !appInstance.isRecording) return Promise.resolve(null)
+
+    var promise = Promise.resolve(true)
 
     if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
       // TODO
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      return deviceInstance.stopRecord(true)
-        .then(function(result) {
-          console.log(result)
-        })
-        .finally(function() {
-          if (appInstance) appInstance.isRecording = false
-        })
+      promise = deviceInstance.stopRecord(true)
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // TODO
+    }
+
+    return promise
+      .then(function(result) {
+        console.log('stopRecord', result)
+
+        return result
+      })
+      .finally(function() {
+        if (appInstance) appInstance.isRecording = false
+      })
+  }
+
+  // PDF 签字
+  function signPDF(needRecord) {
+    needRecord = needRecord === true
+
+    if (!DEVICE_WITH_PDF_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持PDF签字捺印功能！！！'))
+    }
+
+    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
+
+    if (needRecord && (!appInstance || !appInstance.isRecording)) return signPDFWithRecord()
+
+    if (appInstance && !appInstance.canSignPDF) {
+      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+    }
+
+    if (appInstance) appInstance.isSFPing = true
+
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // TODO
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
       // TODO
     }
@@ -1995,40 +2037,29 @@ $(function() {
     return Promise.resolve(true)
   }
 
-  // PDF 签字
-  function signPDF(needRecord) {
-    needRecord = needRecord === true
-
-    if (needRecord) return signPDFWithRecord()
-
-    if (appInstance && !appInstance.canSignPDF) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+  // PDF 签字，附带录像
+  function signPDFWithRecord() {
+    if (!DEVICE_WITH_PDF_LISTS.includes(deviceName)) {
+      return Promise.reject(new Error('该设备不支持PDF签字捺印功能！！！'))
     }
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
-    if (appInstance) appInstance.isSFPing = true
-
-    // TODO PDF 签字
-
-    return Promise.resolve(true)
-  }
-
-  // PDF 签字，附带录像
-  function signPDFWithRecord() {
     if (appInstance) {
-      if (!appInstance.isWithVideo) return signPDF()
+      if (!appInstance.isWithVideo || appInstance.isRecording) return signPDF()
 
       if (!appInstance.canSignPDF) {
         return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
       }
     }
 
-    if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
-
     if (appInstance) appInstance.isSFPing = true
 
-    // TODO PDF 签字，附带录像
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // TODO
+    }
 
     return Promise.resolve(true)
   }
@@ -2074,7 +2105,7 @@ $(function() {
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
-        console.log(data, context)
+        console.log('context', data, context)
 
         if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
@@ -2237,7 +2268,15 @@ $(function() {
 
         if (!lodash.isArray(pdfjsSFPLists)) pdfjsSFPLists = []
 
-        if (lodash.isFunction(getPDFSFPLists.resolve)) getPDFSFPLists.resolve(pdfjsSFPLists)
+        if (lodash.isFunction(getPDFSFPLists.resolve)) {
+          getPDFSFPLists.resolve(pdfjsSFPLists)
+
+          clearTimeout(getPDFSFPLists.timerId)
+
+          delete getPDFSFPLists.reject
+          delete getPDFSFPLists.resolve
+          delete getPDFSFPLists.timerId
+        }
 
         state.pdfjsSFPLists = pdfjsSFPLists
       },
@@ -2328,18 +2367,55 @@ $(function() {
   // 获取 PDF 签字捺印列表
   function getPDFSFPLists() {
     return new Promise(function(resolve, reject) {
-      var signPDFIframe = document.getElemnetById('#signPDFIframe')
+      var needShowPDF = false
+      var needShowSignPDF = false
 
-      if (!(signPDFIframe instanceof HTMLIFrameElement)) {
-        reject(new Error())
+      if (getPDFSFPLists.timerId) {
+        reject(new Error('上次PDF签字捺印功尚未完成，请耐心等待！！！'))
 
         return
       }
 
-      getPDFSFPLists.resolve = resolve
+      if (appInstance) {
+        needShowPDF = appInstance.needShowPDF
+        needShowSignPDF = appInstance.needShowSignPDF
+      }
+
+      if (!needShowPDF || needShowSignPDF) {
+        reject(new Error('该设备自带PDF签字捺印功能，无需额外获取流程！！！'))
+
+        return
+      }
+
+      var signPDFIframe = document.getElementById('signPDFIframe')
+
+      if (!(signPDFIframe instanceof HTMLIFrameElement)) {
+        reject(new Error('PDF签字捺印子页面不存在！！！'))
+
+        return
+      }
+
       getPDFSFPLists.reject = reject
+      getPDFSFPLists.resolve = resolve
+
+      getPDFSFPLists.timerId = setTimeout(function(e) {
+        if (!getPDFSFPLists.timerId) return
+
+        getPDFSFPLists.timerId = 0
+
+        delete getPDFSFPLists.reject
+        delete getPDFSFPLists.resolve
+        delete getPDFSFPLists.timerId
+
+        reject(new Error('获取PDF签字捺印超时！！！'))
+      }, 3000)
 
       SignatureFPHelper.getAllSFPImageLists(signPDFIframe)
+    }).then(function(result) {
+      console.log(result)
+      handshakeModelEmit(SFP_PDF_EVENT, result)
+
+      return result
     })
   }
   // PDF end

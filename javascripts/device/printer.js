@@ -406,7 +406,7 @@ $(function() {
     var allowEmptyConfirm = appInstance.allowEmptyConfirm
     var needOperationButton = appInstance.needOperationButton
 
-    // 非响应数据
+    // 非响应式数据
     var imageSrcKey = appInstance.imageSrcKey
 
     // 计算属性
