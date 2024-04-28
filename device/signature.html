@@ -230,9 +230,14 @@
             @click.ctrl.exact="signPDFHandler(true)"
           >PDF 签字</el-button>
 
-          <el-button v-else-if="isWithVideo" :type="recordType" size="small" :disabled="!enableRecord" @click="recordHandler()">{{ recordText }}</el-button>
+          <el-button v-else type="primary" size="small" @click="getPDFSFPListHandler()">获取签字捺印列表</el-button>
 
-          <el-checkbox v-if="isWithVideo" v-model="enableRecord" border :disabled="!canRecord">开启录像</el-checkbox>
+          <template v-if="isWithVideo">
+            <el-button :type="recordType" size="small" :disabled="!enableRecord" @click="recordHandler()">{{ recordText }}</el-button>
+
+            <el-checkbox v-if="isWithVideo" v-model="enableRecord" border :disabled="!canRecord">开启录像</el-checkbox>
+          </template>
+
         </el-footer>
       </el-container>
 

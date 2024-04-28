@@ -191,6 +191,9 @@ $(function() {
   var isFinished = false
   var hasDirtyData = false
 
+  var storeState = {}
+  var mutationMap = {}
+
   var stagingData = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
   var deviceInformation = { enableRecord: enableRecord }
 
@@ -216,6 +219,9 @@ $(function() {
   function initialize() {
     updateDeviceName()
     saveDeviceInformation()
+
+    initializeStoreState()
+    initializeCommitMutation()
 
     getStagingData().then(function(result) {
       initializeApplication()
@@ -730,6 +736,9 @@ $(function() {
           needRecord = needRecord == null ? enableRecord : !!needRecord
 
           signPDF(needRecord)
+        },
+        getPDFSFPListHandler: function() {
+          getPDFSFPLists()
         },
         recordHandler: function() {
           startRecord(true)
@@ -1747,7 +1756,8 @@ $(function() {
     var enableRecord = false
     var recordPromise = Promise.resolve()
 
-    if (appInstance) enableRecord = appInstance.enableRecord
+    // TODO 是否真的需要自动开启录制，有待考虑，实践出真知
+    // if (appInstance) enableRecord = appInstance.enableRecord
 
     if (enableRecord) recordPromise = startRecord()
 
@@ -1939,7 +1949,17 @@ $(function() {
 
     if (appInstance) appInstance.isRecording = true
 
-    // TODO 开始 录制
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      return deviceInstance.startRecord().catch(function(error) {
+        if (appInstance) appInstance.isRecording = false
+
+        return Promise.reject(error)
+      })
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // TODO
+    }
 
     return Promise.resolve(true)
   }
@@ -1958,7 +1978,19 @@ $(function() {
 
     if (appInstance) appInstance.isRecording = false
 
-    // TODO 停止 录制
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
+      return deviceInstance.stopRecord(true)
+        .then(function(result) {
+          console.log(result)
+        })
+        .finally(function() {
+          if (appInstance) appInstance.isRecording = false
+        })
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      // TODO
+    }
 
     return Promise.resolve(true)
   }
@@ -2108,10 +2140,209 @@ $(function() {
 
     deviceInstance = clientInstance
 
+    installPlugin()
+
     if (appInstance) appInstance.random = Date.now()
 
     if (isDebugging) window.deviceInstance = deviceInstance
   }
+
+  // PDF start
+  // 安装 插件
+  function installPlugin(isForce) {
+    isForce = isForce === true
+
+    if (!deviceInstance) {
+      delete installPlugin.isInstalled
+
+      return false
+    }
+
+    var pdfUrl = ''
+    var pdfjsSFPListAction = 'signature/setPDFJSSFPLists'
+
+    if (appInstance) pdfUrl = appInstance.needShowPDF
+    else pdfUrl = getDeviceInformation().pdfUrl
+
+    if (!pdfUrl) {
+      delete installPlugin.isInstalled
+
+      return false
+    }
+
+    if (!isForce && installPlugin.isInstalled === true) return true
+
+    installPlugin.isInstalled = true
+
+    var store = { commit: storeCommit }
+
+    var pdfjsPlugin = SignatureFPHelper.sfpFactory(deviceInstance, [pdfjsSFPListAction])
+    var signaturePlugin = SignatureFPHelper.sfpFactory(deviceInstance, [
+      pdfjsSFPListAction,
+      'signature/setSignatureBase64',
+      'signature/setFingerprintBase64',
+      'signature/setSFPBase64'
+    ])
+
+    pdfjsPlugin(store)
+    signaturePlugin(store)
+
+    return true
+  }
+
+  // 初始化 仓储状态
+  function initializeStoreState() {
+    storeState = {
+      sfpBase64: '',
+      pdfjsSFPLists: [],
+      signatureBase64: '',
+      fingerprintBase64: '',
+
+      isPDFSFPing: false,
+      pdfPreviewUrl: '',
+      videoPreviewUrl: '',
+      videoPreviewUrl01: '',
+      videoPreviewUrl02: '',
+      videoPreviewUrl03: ''
+    }
+
+    return storeState
+  }
+
+  // 获取 仓储状态
+  function getStoreState(needOriginalData) {
+    var _storeState = storeState
+
+    if (needOriginalData !== true) _storeState = lodash.cloneDeep(_storeState)
+
+    return _storeState
+  }
+
+  // 初始化 提交修改
+  function initializeCommitMutation() {
+    mutationMap = {
+      clearSFPBase64: function(state) {
+        state.sfpBase64 = ''
+        state.pdfjsSFPLists = []
+        state.signatureBase64 = ''
+        state.fingerprintBase64 = ''
+      },
+      setSFPBase64: function(state, base64) {
+        base64 = base64 == null ? '' : base64
+
+        state.sfpBase64 = base64
+      },
+      setPDFJSSFPLists: function(state, pdfjsSFPLists) {
+        pdfjsSFPLists = pdfjsSFPLists == null ? [] : pdfjsSFPLists
+
+        if (!lodash.isArray(pdfjsSFPLists)) pdfjsSFPLists = []
+
+        if (lodash.isFunction(getPDFSFPLists.resolve)) getPDFSFPLists.resolve(pdfjsSFPLists)
+
+        state.pdfjsSFPLists = pdfjsSFPLists
+      },
+      setSignatureBase64: function(state, base64) {
+        base64 = base64 == null ? '' : base64
+
+        state.signatureBase64 = base64
+      },
+      setFingerprintBase64: function(state, base64) {
+        base64 = base64 == null ? '' : base64
+
+        state.fingerprintBase64 = base64
+      },
+      clearPreview: function(state, isPDFSFPing) {
+        isPDFSFPing = isPDFSFPing == null ? false : !!isPDFSFPing
+
+        state.isPDFSFPing = isPDFSFPing
+        state.pdfPreviewUrl = ''
+        state.videoPreviewUrl = ''
+        state.videoPreviewUrl01 = ''
+        state.videoPreviewUrl02 = ''
+        state.videoPreviewUrl03 = ''
+      },
+      clearPDFPreview: function(state, isPDFSFPing) {
+        isPDFSFPing = isPDFSFPing == null ? false : !!isPDFSFPing
+
+        state.isPDFSFPing = isPDFSFPing
+        state.pdfPreviewUrl = ''
+      },
+      clearVideoPreview: function(state) {
+        state.videoPreviewUrl = ''
+        state.videoPreviewUrl01 = ''
+        state.videoPreviewUrl02 = ''
+        state.videoPreviewUrl03 = ''
+      },
+      setPDFSFPStatus: function(state, isPDFSFPing) {
+        isPDFSFPing = isPDFSFPing == null ? true : !!isPDFSFPing
+
+        state.isPDFSFPing = isPDFSFPing
+      },
+      setPDFPreviewURL: function(state, pdfPreviewUrl) {
+        pdfPreviewUrl = pdfPreviewUrl == null ? '' : pdfPreviewUrl
+
+        state.pdfPreviewUrl = pdfPreviewUrl
+      },
+      setVideoPreviewURL: function(state, videoPreviewUrl) {
+        videoPreviewUrl = videoPreviewUrl == null ? '' : videoPreviewUrl
+
+        state.videoPreviewUrl = videoPreviewUrl
+        state.videoPreviewUrl01 = videoPreviewUrl
+      },
+      setVideoPreviewURL01: function(state, videoPreviewUrl) {
+        videoPreviewUrl = videoPreviewUrl == null ? '' : videoPreviewUrl
+
+        state.videoPreviewUrl = videoPreviewUrl
+        state.videoPreviewUrl01 = videoPreviewUrl
+      },
+      setVideoPreviewURL02: function(state, videoPreviewUrl) {
+        videoPreviewUrl = videoPreviewUrl == null ? '' : videoPreviewUrl
+
+        state.videoPreviewUrl02 = videoPreviewUrl
+      },
+      setVideoPreviewURL03: function(state, videoPreviewUrl) {
+        videoPreviewUrl = videoPreviewUrl == null ? '' : videoPreviewUrl
+
+        state.videoPreviewUrl03 = videoPreviewUrl
+      }
+    }
+
+    return mutationMap
+  }
+
+  // 提交 仓储数据
+  function storeCommit(mutation, data) {
+    mutation = String(mutation || '')
+    mutation = mutation.split('/')
+    mutation = lodash.last(mutation)
+
+    var mutationMethod = lodash.get(mutationMap, mutation)
+
+    if (!lodash.isFunction(mutationMethod)) return false
+
+    mutationMethod(storeState, data)
+
+    if (appInstance) appInstance.random = Date.now()
+  }
+
+  // 获取 PDF 签字捺印列表
+  function getPDFSFPLists() {
+    return new Promise(function(resolve, reject) {
+      var signPDFIframe = document.getElemnetById('#signPDFIframe')
+
+      if (!(signPDFIframe instanceof HTMLIFrameElement)) {
+        reject(new Error())
+
+        return
+      }
+
+      getPDFSFPLists.resolve = resolve
+      getPDFSFPLists.reject = reject
+
+      SignatureFPHelper.getAllSFPImageLists(signPDFIframe)
+    })
+  }
+  // PDF end
 
   // 接口定义 start
   // 上传
@@ -2165,5 +2396,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.mergeSFP = mergeSFP
   DSW_HANDSHAKE_MODEL.signPDF = signPDF
   DSW_HANDSHAKE_MODEL.signPDFWithRecord = signPDFWithRecord
+  DSW_HANDSHAKE_MODEL.getStoreState = getStoreState
+  DSW_HANDSHAKE_MODEL.getPDFSFPLists = getPDFSFPLists
   // postmate-iframe end
 })
