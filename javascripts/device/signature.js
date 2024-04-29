@@ -1785,6 +1785,7 @@ $(function() {
       return Promise.reject(new Error('设备尚未初始化，或者尚未实现 ' + method + ' 方法！！！'))
     }
 
+    var options = void 0
     var enableRecord = needRecord
     var recordPromise = Promise.resolve()
 
@@ -1797,11 +1798,13 @@ $(function() {
       if (appInstance) appInstance.isSFPing = true
 
       if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
-        deviceInstance[method]()
+        options = { image: { imageWidth: 0, imageHeight: 0 } }
+
+        deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-        deviceInstance[method]()
+        deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-        return deviceInstance[method]()
+        return deviceInstance[method](options)
           .then(function(result) {
             return dealSFPResult(result, action)
           })
@@ -1809,9 +1812,9 @@ $(function() {
             if (appInstance) appInstance.isSFPing = false
           })
       } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
-        deviceInstance[method]()
+        deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-        deviceInstance[method]()
+        deviceInstance[method](options)
       }
 
       return new Promise(function(resolve, reject) {
@@ -2041,7 +2044,9 @@ $(function() {
   }
 
   // 处理 录制 结果
-  function dealRecordResult(recordResult) {
+  function dealRecordResult(recordResult, isStart) {
+    isStart = isStart === true
+
     var result = recordResult
 
     console.log('dealRecordResult', recordResult)
@@ -2054,6 +2059,15 @@ $(function() {
 
     if (!lodash.isFunction(reject)) reject = lodash.noop
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
+
+    if (isStart) {
+      if (recordResult) {
+        if (recordResult instanceof Error) reject(recordResult)
+        else resolve(true)
+      } else reject(new Error('启动录制失败！！！'))
+
+      return null
+    }
 
     if (appInstance) appInstance.isRecording = false
 
