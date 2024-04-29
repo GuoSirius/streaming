@@ -30,6 +30,7 @@ $(function() {
   var FINGERPRINT_EVENT = 'fingerprint'
   var SIGNATURE_FINGERPRINT_EVENT = 'signature-fingerprint'
   var SFP_PDF_EVENT = 'sfp-pdf'
+  var SFP_PDFJS_EVENT = 'sfp-pdfjs'
   var SFP_VIDEO_EVENT = 'sfp-video'
   var SFP_RESULT_EVENT = 'sfp-result'
   var SFP_CANCEL_EVENT = 'sfp-cancel'
@@ -410,14 +411,12 @@ $(function() {
           }
         },
         canConfirm: function() {
-          var needShowPDF = this.needShowPDF
-          var needShowSignPDF = this.needShowSignPDF
-
+          var isPDFJSMode = this.isPDFJSMode
           var hasPDFContent = this.hasPDFContent
           var allowEmptyConfirm = this.allowEmptyConfirm
           var hasSignatureStampInformation = this.hasSignatureStampInformation
 
-          return hasPDFContent || allowEmptyConfirm || hasSignatureStampInformation || (needShowPDF && !needShowSignPDF)
+          return isPDFJSMode || hasPDFContent || allowEmptyConfirm || hasSignatureStampInformation
         },
         canSignature: function() {
           var isSFPing = this.isSFPing
@@ -471,6 +470,12 @@ $(function() {
           var pdfUrl = this.pdfUrl
 
           return !!pdfUrl
+        },
+        isPDFJSMode: function() {
+          var needShowPDF = this.needShowPDF
+          var needShowSignPDF = this.needShowSignPDF
+
+          return needShowPDF && !needShowSignPDF
         },
         needShowSignPDF: function() {
           var isWithPDF = this.isWithPDF
@@ -757,10 +762,9 @@ $(function() {
           this.isVisibleForTextSignature = true
         },
         confirmHandler: function(needReset) {
-          var needShowPDF = this.needShowPDF
-          var needShowSignPDF = this.needShowSignPDF
+          var isPDFJSMode = this.isPDFJSMode
 
-          if (needShowPDF && !needShowSignPDF) getPDFSFPLists()
+          if (isPDFJSMode) getPDFSFPLists()
 
           emitSFPInformation(needReset)
         },
@@ -878,6 +882,7 @@ $(function() {
     var canMergeSFP = appInstance.canMergeSFP
     var needShowSFP = appInstance.needShowSFP
     var needShowPDF = appInstance.needShowPDF
+    var isPDFJSMode = appInstance.isPDFJSMode
     var needShowSignPDF = appInstance.needShowSignPDF
     var needShowFingerprint = appInstance.needShowFingerprint
     var canRecord = appInstance.canRecord
@@ -944,6 +949,7 @@ $(function() {
       canMergeSFP: canMergeSFP,
       needShowSFP: needShowSFP,
       needShowPDF: needShowPDF,
+      isPDFJSMode: isPDFJSMode,
       needShowSignPDF: needShowSignPDF,
       needShowFingerprint: needShowFingerprint,
       canRecord: canRecord,
@@ -1141,10 +1147,22 @@ $(function() {
     sfpInformation = sfpPDFInformation.sfpInformation
     pdfInformation = sfpPDFInformation.pdfInformation
 
+    var pdfContent = pdfInformation.pdfContent
+    var videoContent = pdfInformation.videoContent
+
+    var sfpContent = sfpInformation.sfpContent
+    var signatureContent = sfpInformation.signatureContent
+    var fingerprintContent = sfpInformation.fingerprintContent
+
     var result = {
       deviceUsage: deviceUsage,
       sfpInformation: sfpInformation,
-      pdfInformation: pdfInformation
+      pdfInformation: pdfInformation,
+      pdfContent: pdfContent,
+      videoContent: videoContent,
+      sfpContent: sfpContent,
+      signatureContent: signatureContent,
+      fingerprintContent: fingerprintContent
     }
 
     handshakeModelEmit(SFP_CONFIRM_EVENT, result)
@@ -1785,7 +1803,7 @@ $(function() {
       } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
         return deviceInstance[method]()
           .then(function(result) {
-            dealSFPResult(result, action)
+            return dealSFPResult(result, action)
           })
           .finally(function(result) {
             if (appInstance) appInstance.isSFPing = false
@@ -1805,6 +1823,7 @@ $(function() {
 
   // 处理 签字、捺印 结果
   function dealSFPResult(sfpResult, action) {
+    var isPDF = action === PDF_KEY
     var result = sfpResult
 
     console.log('dealSFPResult', sfpResult)
@@ -1820,7 +1839,8 @@ $(function() {
 
     if (appInstance) appInstance.isSFPing = false
 
-    sfpResult = fixSFPInformation(sfpResult)
+    if (isPDF) sfpResult = fixPDFInformation(sfpResult)
+    else sfpResult = fixSFPInformation(sfpResult)
 
     if (lodash.isEmpty(sfpResult)) {
       reject(result)
@@ -1831,7 +1851,9 @@ $(function() {
     sfpResult.deviceUsage = deviceUsage
 
     resolve(sfpResult)
-    handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
+
+    if (isPDF) handshakeModelEmit(SFP_PDF_EVENT, sfpResult)
+    else handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
 
     if (!appInstance) return sfpResult
 
@@ -1841,7 +1863,7 @@ $(function() {
       appInstance.fingerprintContent = sfpResult
     } else if (action === SFP_KEY) {
       appInstance.sfpContent = sfpResult
-    }
+    } else if (isPDF) appInstance.pdfContent = sfpResult
 
     return sfpResult
   }
@@ -1998,25 +2020,61 @@ $(function() {
 
     if (appInstance && !appInstance.isRecording) return Promise.resolve(null)
 
-    var promise = Promise.resolve(true)
-
     if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
       // TODO
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      promise = deviceInstance.stopRecord(true)
+      return deviceInstance.stopRecord(true)
+        .then(function(result) {
+          return dealRecordResult(result)
+        })
+        .finally(function() {
+          if (appInstance) appInstance.isRecording = false
+        })
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
       // TODO
     }
 
-    return promise
-      .then(function(result) {
-        console.log('stopRecord', result)
+    return new Promise(function(resolve, reject) {
+      dealRecordResult.reject = reject
+      dealRecordResult.resolve = resolve
+    })
+  }
 
-        return result
-      })
-      .finally(function() {
-        if (appInstance) appInstance.isRecording = false
-      })
+  // 处理 录制 结果
+  function dealRecordResult(recordResult) {
+    var result = recordResult
+
+    console.log('dealRecordResult', recordResult)
+
+    var reject = dealRecordResult.reject
+    var resolve = dealRecordResult.resolve
+
+    delete dealRecordResult.reject
+    delete dealRecordResult.resolve
+
+    if (!lodash.isFunction(reject)) reject = lodash.noop
+    if (!lodash.isFunction(resolve)) resolve = lodash.noop
+
+    if (appInstance) appInstance.isRecording = false
+
+    recordResult = fixVideoInformation(recordResult)
+
+    if (lodash.isEmpty(recordResult)) {
+      reject(result)
+
+      return recordResult
+    }
+
+    recordResult.deviceUsage = deviceUsage
+
+    resolve(recordResult)
+    handshakeModelEmit(SFP_VIDEO_EVENT, recordResult)
+
+    if (!appInstance) return recordResult
+
+    appInstance.videoContent = recordResult
+
+    return recordResult
   }
 
   // PDF 签字
@@ -2043,7 +2101,10 @@ $(function() {
       // TODO
     }
 
-    return Promise.resolve(true)
+    return new Promise(function(resolve, reject) {
+      dealSFPResult.reject = reject
+      dealSFPResult.resolve = resolve
+    })
   }
 
   // PDF 签字，附带录像
@@ -2070,7 +2131,10 @@ $(function() {
       // TODO
     }
 
-    return Promise.resolve(true)
+    return new Promise(function(resolve, reject) {
+      dealSFPResult.reject = reject
+      dealSFPResult.resolve = resolve
+    })
   }
 
   // 初始化 设备
@@ -2376,21 +2440,17 @@ $(function() {
   // 获取 PDF 签字捺印列表
   function getPDFSFPLists() {
     return new Promise(function(resolve, reject) {
-      var needShowPDF = false
-      var needShowSignPDF = false
+      var isPDFJSMode = false
 
       if (getPDFSFPLists.timerId) {
-        reject(new Error('上次PDF签字捺印功尚未完成，请耐心等待！！！'))
+        reject(new Error('上次PDF签字捺印功尚未完成，请耐心等待或者刷新重试！！！'))
 
         return
       }
 
-      if (appInstance) {
-        needShowPDF = appInstance.needShowPDF
-        needShowSignPDF = appInstance.needShowSignPDF
-      }
+      if (appInstance) isPDFJSMode = appInstance.isPDFJSMode
 
-      if (!needShowPDF || needShowSignPDF) {
+      if (!isPDFJSMode) {
         reject(new Error('该设备自带PDF签字捺印功能，无需额外获取流程！！！'))
 
         return
@@ -2421,7 +2481,7 @@ $(function() {
 
       SignatureFPHelper.getAllSFPImageLists(signPDFIframe)
     }).then(function(result) {
-      handshakeModelEmit(SFP_PDF_EVENT, result)
+      handshakeModelEmit(SFP_PDFJS_EVENT, result)
 
       return result
     })
