@@ -997,6 +997,8 @@ $(function() {
       deviceInstance.disconnect()
     }
 
+    dealTakePhotoResult(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
+
     updateDeviceInstance(null)
   }
 
@@ -1298,13 +1300,13 @@ $(function() {
 
   // 处理 拍照结果，仅返回 null 或者 真实有效的拍照结果
   function dealTakePhotoResult(takePhotoResult) {
-    var imageItem = takePhotoResult
+    var result = takePhotoResult
 
     var reject = dealTakePhotoResult.reject
     var resolve = dealTakePhotoResult.resolve
 
     var timerId = dealTakePhotoResult.timerId
-    var isTimeout = timerId === 0 || imageItem instanceof Error
+    var isTimeout = timerId === 0 || result instanceof Error
     var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
 
     delete dealTakePhotoResult.reject
@@ -1322,9 +1324,9 @@ $(function() {
     takePhotoResult = fixImageItem(takePhotoResult)
 
     if (isTimeout || !takePhotoResult) {
-      if (isTimeout && !(imageItem instanceof Error)) imageItem = new Error('拍照失败！！！')
+      if (isTimeout && !(result instanceof Error)) result = new Error('拍照失败！！！')
 
-      reject(imageItem)
+      reject(result)
 
       return takePhotoResult
     }
@@ -1378,7 +1380,7 @@ $(function() {
 
           if (!deviceInstance) return
 
-          if (messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) {
+          if (messageType === KodaCameraService.MESSAGE_TYPE_CLOSE || messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) {
             closeDevice()
 
             _deviceInstance = null
@@ -1437,7 +1439,7 @@ $(function() {
       qWebChannel.use(function(context, next) {
         var messageType = context.messageType
 
-        if (messageType !== HighSpeedCamera.MESSAGE_TYPE_FAILURE) return
+        if (messageType !== HighSpeedCamera.MESSAGE_TYPE_CLOSE && messageType !== HighSpeedCamera.MESSAGE_TYPE_FAILURE) return
 
         closeDevice()
       })
@@ -1511,7 +1513,7 @@ $(function() {
 
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) {
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_CLOSE || messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) {
           closeDevice()
 
           _deviceInstance = null

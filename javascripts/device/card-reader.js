@@ -1039,11 +1039,16 @@ $(function() {
   function dealReadCardResult(readCardResult, notCareResult) {
     notCareResult = notCareResult === true
 
+    var result = readCardResult
     var needContinueRead = dealReadCardResult.needContinueRead === true
 
     readCardResult = fixCardInformation(readCardResult)
 
-    if (!notCareResult && lodash.isEmpty(readCardResult)) return
+    if (result instanceof Error || (!notCareResult && lodash.isEmpty(readCardResult))) {
+      if (result instanceof Error) stopRead()
+
+      return
+    }
 
     readCardResult.deviceUsage = deviceUsage
 
@@ -1198,7 +1203,7 @@ $(function() {
 
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) {
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_CLOSE || messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) {
           closeDevice()
 
           _deviceInstance = null
@@ -1239,7 +1244,7 @@ $(function() {
 
         if (!deviceInstance) return
 
-        if (messageType === CONSTANT.MESSAGE_TYPE_FAILURE) {
+        if (messageType === CONSTANT.MESSAGE_TYPE_CLOSE || messageType === CONSTANT.MESSAGE_TYPE_FAILURE) {
           closeDevice()
 
           _deviceInstance = null

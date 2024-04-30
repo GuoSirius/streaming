@@ -1681,6 +1681,9 @@ $(function() {
       stopRecord()
     }
 
+    dealSFPResult(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
+    dealRecordResult(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
+
     updateDeviceInstance(null)
   }
 
@@ -1829,7 +1832,7 @@ $(function() {
     var isPDF = action === PDF_KEY
     var result = sfpResult
 
-    console.log('dealSFPResult', sfpResult)
+    console.log('dealSFPResult', result)
 
     var reject = dealSFPResult.reject
     var resolve = dealSFPResult.resolve
@@ -1845,7 +1848,7 @@ $(function() {
     if (isPDF) sfpResult = fixPDFInformation(sfpResult)
     else sfpResult = fixSFPInformation(sfpResult)
 
-    if (lodash.isEmpty(sfpResult)) {
+    if (lodash.isEmpty(sfpResult) || result instanceof Error) {
       reject(result)
 
       return sfpResult
@@ -2049,7 +2052,7 @@ $(function() {
 
     var result = recordResult
 
-    console.log('dealRecordResult', recordResult)
+    console.log('dealRecordResult', result)
 
     var reject = dealRecordResult.reject
     var resolve = dealRecordResult.resolve
@@ -2061,8 +2064,8 @@ $(function() {
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
 
     if (isStart) {
-      if (recordResult) {
-        if (recordResult instanceof Error) reject(recordResult)
+      if (result) {
+        if (result instanceof Error) reject(result)
         else resolve(true)
       } else reject(new Error('启动录制失败！！！'))
 
@@ -2073,7 +2076,7 @@ $(function() {
 
     recordResult = fixVideoInformation(recordResult)
 
-    if (lodash.isEmpty(recordResult)) {
+    if (lodash.isEmpty(recordResult) || result instanceof Error) {
       reject(result)
 
       return recordResult
@@ -2192,13 +2195,14 @@ $(function() {
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
-        console.log('context', data, context)
+        console.log('context', isSuccess, data, context)
 
         if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
         if (!deviceInstance) return
 
         if (
+          messageType === CONSTANT.MESSAGE_TYPE_CLOSE ||
           messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
           (deviceName !== DEVICE_NAME_FOR_GOSUNCN_VIDEO && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
         ) {
@@ -2216,8 +2220,9 @@ $(function() {
             dealSFPResult(result, SIGNATURE_KEY)
           } else if (action === CONSTANT.ESP_FINGERPRINT_KEY) {
             dealSFPResult(result, FINGERPRINT_KEY)
+          } else if (!isSuccess) {
+            dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
-          if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
           if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
