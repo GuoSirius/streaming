@@ -53,9 +53,10 @@ $(function() {
     { label: '超大', value: 48 },
     { label: '特大', value: 40 },
     { label: '大号', value: 32 },
+    { label: '中号', value: 28 },
     { label: '正常', value: DEFAULT_FONT_SIZE },
     { label: '小号', value: 18 },
-    { label: '超小', value: 12 },
+    { label: '超小', value: 12 }
   ]
 
   /**
@@ -296,7 +297,7 @@ $(function() {
 
           formModel: {
             username: '',
-            fontSize: DEFAULT_FONT_SIZE
+            fontSize: getFontSize()
           },
 
           formRules: {
@@ -538,6 +539,15 @@ $(function() {
 
           return WindowQueryString.generatePDFJSURL(signedPDFUrl, deviceInformation, pdfjsUrl)
         },
+        formStyle: function() {
+          var formModel = this.formModel
+
+          var fontSize = formModel && formModel.fontSize
+
+          fontSize = getFontSize(fontSize)
+
+          return { '--signature-font-size': fontSize + 'px' } && {}
+        },
         rowHeight: function() {
           var canShowVideo = this.canShowVideo
 
@@ -638,6 +648,22 @@ $(function() {
             if (val) return
 
             this.enableRecord = false
+          }
+        },
+        'formModel.fontSize': {
+          immediate: true,
+          handler: function(val, oldVal) {
+            var formModel = this.formModel
+
+            if (!isValidFontSize(val)) {
+              val = getFontSize()
+
+              lodash.set(formModel, 'fontSize', val)
+
+              return
+            }
+
+            updateDeviceInformation({ fontSize: val })
           }
         },
         pdfContent: {
@@ -801,9 +827,7 @@ $(function() {
         },
         openDialogHandler: function() {},
         closeDialogHandler: function() {
-          var formModel = this.formModel
-
-          var fontSize = +lodash.get(formModel, 'fontSize', DEFAULT_FONT_SIZE) || DEFAULT_FONT_SIZE
+          var fontSize = getFontSize()
 
           this.formModel = {
             username: '',
@@ -906,6 +930,7 @@ $(function() {
     var isLoading = appInstance.isLoading
     var pdfUrl = appInstance.pdfUrl
     var iframeSrc = appInstance.iframeSrc
+    var formStyle = appInstance.formStyle
     var rowHeight = appInstance.rowHeight
     var rowStyle = appInstance.rowStyle
     var columnCount = appInstance.columnCount
@@ -973,6 +998,7 @@ $(function() {
       isLoading: isLoading,
       pdfUrl: pdfUrl,
       iframeSrc: iframeSrc,
+      formStyle: formStyle,
       rowHeight: rowHeight,
       rowStyle: rowStyle,
       columnCount: columnCount,
@@ -1099,9 +1125,12 @@ $(function() {
     } else promise = stagingCurrentData()
 
     return promise.then(function(result) {
+      var fontSize = getFontSize()
+
       var deviceInformation = getDeviceInformation(useQueryString)
 
       deviceInformation = lodash.merge({}, deviceInformation, {
+        fontSize: fontSize,
         deviceName: deviceName,
         _cache: Date.now()
       })
@@ -1312,6 +1341,7 @@ $(function() {
     var fingerprintContent = sfpInformation.fingerprintContent
 
     var base64 = ''
+    var blob = sfpInformation.blob || null
     var base64Bmp = sfpInformation.base64Bmp || ''
     var base64Image = sfpInformation.image || sfpInformation.base64 || ''
     var fingerprintBase64 = sfpInformation.fingerprintBase64 || ''
@@ -1359,7 +1389,7 @@ $(function() {
           base64Image = 'data:image/png;base64,' + base64
         }
 
-        sfpInformation = { base64: base64, base64Bmp: base64Bmp, base64Image: base64Image }
+        sfpInformation = { blob: blob, base64: base64, base64Bmp: base64Bmp, base64Image: base64Image }
       } else sfpInformation = {}
     }
 
@@ -1562,11 +1592,13 @@ $(function() {
   function saveDeviceInformation(needIncludeCache) {
     needIncludeCache = needIncludeCache === true || !isValidAliasName
 
+    var fontSize = getFontSize(queryString.fontSize)
+
     var _deviceInformation = lodash.cloneDeep(queryString)
 
     if (needIncludeCache) _deviceInformation = getDeviceInformation(true)
 
-    _deviceInformation = lodash.merge({}, _deviceInformation, { deviceName: deviceName })
+    _deviceInformation = lodash.merge({}, _deviceInformation, { fontSize: fontSize, deviceName: deviceName })
 
     local.set(deviceName, _deviceInformation)
 
@@ -1975,14 +2007,56 @@ $(function() {
 
   // 生成 文本签字
   function generateTextSignature(text, options) {
+    if (options == null || lodash.isBoolean(options)) options = { fontSize: getFontSize(options) }
+
     return CanvasFamily.textToCanvas(text, options).then(function(result) {
       delete result.canvas
       delete result.context
+
+      result = fixSFPInformation(result)
 
       dealSFPResult(result, SIGNATURE_KEY)
 
       return result
     })
+  }
+
+  // 获取 字体大小
+  function getFontSize(fontSize, isRecursion) {
+    if (lodash.isBoolean(fontSize)) {
+      isRecursion = fontSize
+      fontSize = void 0
+    }
+
+    fontSize = +fontSize
+    isRecursion = isRecursion === true
+
+    if (isValidFontSize(fontSize)) return fontSize
+
+    if (!isRecursion && appInstance) {
+      fontSize = +lodash.get(appInstance.formModel, 'fontSize')
+
+      return getFontSize(fontSize, true)
+    }
+
+    var deviceInformation = getDeviceInformation()
+
+    fontSize = +deviceInformation.fontSize || DEFAULT_FONT_SIZE
+
+    if (isValidFontSize(fontSize)) return fontSize
+
+    fontSize = DEFAULT_FONT_SIZE
+
+    return fontSize
+  }
+
+  // 是否有效 字体大小
+  function isValidFontSize(fontSize) {
+    var fontSizeItem = FONT_SIZE_LISTS.find(function(item) {
+      return item.value === fontSize
+    })
+
+    return !!fontSizeItem
   }
 
   // 开始 录制

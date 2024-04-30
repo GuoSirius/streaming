@@ -38,3 +38,7 @@
 
   /*   position: relative; */
 }
+
+.device-form-signature .el-input__inner, .device-form-signature .el-textarea__inner {
+  font-size: var(--signature-font-size, inherit);
+}
