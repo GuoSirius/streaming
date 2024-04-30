@@ -260,6 +260,28 @@
           status-icon
           label-width="auto"
         >
+          <el-form-item label="字体大小" prop="fontSize">
+            <el-select
+              v-model="formModel.fontSize"
+              value-key="value"
+              size="mini"
+              filterable
+              :clearable="false"
+              automatic-dropdown
+              default-first-option
+              popper-append-to-body
+              placeholder="请选择字体大小"
+            >
+              <el-option
+                v-for="item in FONT_SIZE_LISTS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+                :disabled="item.disabled"
+              ></el-option>
+            </el-select>
+          </el-form-item>
+
           <!-- <el-form-item label="签名信息" prop="username">
             <el-input v-model.trim="formModel.username" autofocus clearable></el-input>
           </el-form-item> -->

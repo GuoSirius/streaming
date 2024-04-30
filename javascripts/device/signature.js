@@ -47,6 +47,17 @@ $(function() {
   var VIDEO_KEY_REGEXP = /^video\d*(?:Url|Blob|Base64)$/
   var VIDEO_URL_KEY_REGEXP = /^video\d+Url$/
 
+  // 12 14 16 18 20 24 28 30 32 36 40 48
+  var DEFAULT_FONT_SIZE = 24
+  var FONT_SIZE_LISTS = [
+    { label: '超大', value: 48 },
+    { label: '特大', value: 40 },
+    { label: '大号', value: 32 },
+    { label: '正常', value: DEFAULT_FONT_SIZE },
+    { label: '小号', value: 18 },
+    { label: '超小', value: 12 },
+  ]
+
   /**
    * name: sfp
    * only-name: signature
@@ -284,7 +295,8 @@ $(function() {
           signedPDFUrl: signedPDFUrl,
 
           formModel: {
-            username: ''
+            username: '',
+            fontSize: DEFAULT_FONT_SIZE
           },
 
           formRules: {
@@ -725,6 +737,7 @@ $(function() {
       },
       created: function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
+        this.FONT_SIZE_LISTS = FONT_SIZE_LISTS
       },
       mounted: function() {
         initializeViewerJs()
@@ -788,8 +801,13 @@ $(function() {
         },
         openDialogHandler: function() {},
         closeDialogHandler: function() {
+          var formModel = this.formModel
+
+          var fontSize = +lodash.get(formModel, 'fontSize', DEFAULT_FONT_SIZE) || DEFAULT_FONT_SIZE
+
           this.formModel = {
-            username: ''
+            username: '',
+            fontSize: fontSize
           }
         },
         cancelDialogHandler: function() {
@@ -1956,8 +1974,8 @@ $(function() {
   }
 
   // 生成 文本签字
-  function generateTextSignature(text) {
-    return CanvasFamily.textToCanvas(text).then(function(result) {
+  function generateTextSignature(text, options) {
+    return CanvasFamily.textToCanvas(text, options).then(function(result) {
       delete result.canvas
       delete result.context
 
