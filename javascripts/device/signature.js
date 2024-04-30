@@ -156,8 +156,6 @@ $(function() {
   var signedPDFUrl = queryString.signedPDFUrl || pdfUrl
   var forceUsePDFJS = queryString.forceUsePDFJS != null && !FALSITY_REGEXP.test(queryString.forceUsePDFJS)
 
-  queryString.signedPDFUrl = signedPDFUrl
-
   var sfpInformation = queryString.sfpInformation
   var pdfInformation = queryString.pdfInformation
   var enableRecord = queryString.enableRecord != null && !FALSITY_REGEXP.test(queryString.enableRecord)
