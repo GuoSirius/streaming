@@ -2221,7 +2221,8 @@ $(function() {
           } else if (action === CONSTANT.ESP_FINGERPRINT_KEY) {
             dealSFPResult(result, FINGERPRINT_KEY)
           } else if (!isSuccess) {
-            dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+            if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+            if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
           if (!isSuccess) return
