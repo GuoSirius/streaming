@@ -18,3 +18,15 @@
   left: 50%;
   transform: translate(-50%, -50%);
 }
+
+.el-dialog .el-dialog__header {
+  padding: 16px 20px 12px;
+}
+
+.el-dialog .el-dialog__body {
+  padding: 12px 20px;
+}
+
+.el-dialog .el-dialog__footer {
+  padding: 12px 20px 16px;
+}
