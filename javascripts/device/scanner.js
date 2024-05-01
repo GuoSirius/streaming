@@ -1258,10 +1258,7 @@ $(function() {
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
-        return CanvasFamily.getImageCanvas(realtimePreviewImage)
-          .then(function(canvas) {
-            return CanvasFamily.getCanvasBlobImage(canvas)
-          })
+        return CanvasFamily.getImageBlobCanvas(realtimePreviewImage)
           .then(function(result) {
             dealTakePhotoResult(result)
 
