@@ -40,6 +40,24 @@
   transform: translate(-50%, -50%);
 }
 
+.device-content .el-row {
+  height: 100%;
+  position: relative;
+}
+
+.device-content .el-col {
+  height: 100%;
+  position: relative;
+}
+
+.device-content .el-col .device-col-content {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+/*  background-color: pink;*/
+}
+
 .device-content .el-empty {
   padding: 0;
   position: absolute;

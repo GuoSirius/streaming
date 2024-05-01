@@ -63,50 +63,56 @@
               webkitallowfullscreen
             ></iframe>
             <div v-else class="device-content-box">
-              <el-row ref="deviceContentSFPArea" :gutter="24" :style="rowStyle">
-                <el-col :span="columnSpan" class="device-signature-image">
-                  <img
-                    v-if="hasSignatureContent"
-                    :gs-viewers-ignored="!needPreview"
-                    :src="signatureContent.base64Image"
-                    alt="签字图片"
-                    @error="sfpErrorHandler('signatureContent')"
-                  />
-                  <el-empty v-else description="请进行签字操作" class="empty">
-                    <i slot="image" class="fa-solid fa-file-signature"></i>
-                  </el-empty>
+              <el-row ref="deviceContentSFPArea" :gutter="12" :style="rowStyle">
+                <el-col :span="columnSpan">
+                  <div class="device-col-content device-signature-image">
+                    <img
+                      v-if="hasSignatureContent"
+                      :gs-viewers-ignored="!needPreview"
+                      :src="signatureContent.base64Image"
+                      alt="签字图片"
+                      @error="sfpErrorHandler('signatureContent')"
+                    />
+                    <el-empty v-else description="请进行签字操作" class="empty">
+                      <i slot="image" class="fa-solid fa-file-signature"></i>
+                    </el-empty>
+                  </div>
                 </el-col>
 
-                <el-col v-if="needShowFingerprint" :span="columnSpan" class="device-fingerprint-image">
-                  <img
-                    v-if="hasFingerprintContent"
-                    :gs-viewers-ignored="!needPreview"
-                    :src="fingerprintContent.base64Image"
-                    alt="捺印图片"
-                    @error="sfpErrorHandler('fingerprintContent')"
-                  />
-                  <el-empty v-else description="请进行捺印操作" class="empty">
-                    <i slot="image" class="fa-solid fa-fingerprint"></i>
-                  </el-empty>
+                <el-col v-if="needShowFingerprint" :span="columnSpan">
+                  <div class="device-col-content device-fingerprint-image">
+                    <img
+                      v-if="hasFingerprintContent"
+                      :gs-viewers-ignored="!needPreview"
+                      :src="fingerprintContent.base64Image"
+                      alt="捺印图片"
+                      @error="sfpErrorHandler('fingerprintContent')"
+                    />
+                    <el-empty v-else description="请进行捺印操作" class="empty">
+                      <i slot="image" class="fa-solid fa-fingerprint"></i>
+                    </el-empty>
+                  </div>
                 </el-col>
 
-                <el-col v-if="needShowSFP" :span="columnSpan" class="device-sfp-image">
-                  <img
-                    v-if="hasSFPContent"
-                    :gs-viewers-ignored="!needPreview"
-                    :src="sfpContent.base64Image"
-                    alt="签字捺印图片"
-                    @error="sfpErrorHandler('sfpContent')"
-                  />
-                  <el-empty v-else description="请进行签字捺印操作" class="empty">
-                    <i slot="image" class="fa-solid fa-hand-point-up"></i>
-                  </el-empty>
+                <el-col v-if="needShowSFP" :span="columnSpan">
+                  <div class="device-col-content device-sfp-image">
+                    <img
+                      v-if="hasSFPContent"
+                      :gs-viewers-ignored="!needPreview"
+                      :src="sfpContent.base64Image"
+                      alt="签字捺印图片"
+                      @error="sfpErrorHandler('sfpContent')"
+                    />
+                    <el-empty v-else description="请进行签字捺印操作" class="empty">
+                      <i slot="image" class="fa-solid fa-hand-point-up"></i>
+                    </el-empty>
+                  </div>
                 </el-col>
               </el-row>
 
-              <el-row v-if="canShowVideo" :gutter="24" :style="rowStyle">
+              <el-row v-if="canShowVideo" :gutter="12" :style="rowStyle">
                 <el-col v-for="item in videoKeyLists" :key="item" :span="videoSpan">
-                  <div>视频 {{ item }}</div>
+                  <div class="device-col-content">视频 {{ item }}</div>
                 </el-col>
               </el-row>
             </div>
@@ -318,8 +324,8 @@
 
     <script src="../owner/vendors.bundle.js"></script>
 
-    <script src="../vendors/vue/vue.js"></script>
-    <!-- <script src="../vendors/vue/vue.min.js"></script> -->
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
     <script src="../vendors/vue/vuex.min.js"></script>
     <script src="../vendors/element-ui/index.js"></script>
     <script src="../vendors/viewerjs/viewer.min.js"></script>
