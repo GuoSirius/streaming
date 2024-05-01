@@ -26,3 +26,8 @@
 .device-form-signature .el-input__inner, .device-form-signature .el-textarea__inner {
   font-size: var(--signature-font-size, inherit);
 }
+
+.device-signature-font-size .el-select-dropdown__item {
+  height: auto;
+  line-height: 1.5;
+}

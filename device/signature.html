@@ -280,6 +280,7 @@
               default-first-option
               popper-append-to-body
               placeholder="请选择字体大小"
+              popper-class="device-signature-font-size"
             >
               <el-option
                 v-for="item in FONT_SIZE_LISTS"
@@ -287,16 +288,17 @@
                 :label="item.label"
                 :value="item.value"
                 :disabled="item.disabled"
+                :style="{ fontSize: item.value + 'px' }"
               ></el-option>
             </el-select>
           </el-form-item>
 
           <!-- <el-form-item label="签名信息" prop="username" class="device-form-signature">
-            <el-input v-model.trim="formModel.username" autofocus clearable></el-input>
+            <el-input v-model.trim="formModel.username" autofocus clearable placeholder="两个空格一个字符，三个空格一个汉字"></el-input>
           </el-form-item> -->
 
           <el-form-item label="签名信息" prop="username" class="device-form-signature">
-            <el-input type="textarea" v-model="formModel.username" autofocus resize="none" :autosize="{ minRows: 2, maxRows: 5 }"></el-input>
+            <el-input type="textarea" v-model="formModel.username" autofocus resize="none" :autosize="{ minRows: 2, maxRows: 5 }" placeholder="两个空格一个字符，三个空格一个汉字"></el-input>
           </el-form-item>
         </el-form>
 

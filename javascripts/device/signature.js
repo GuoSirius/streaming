@@ -54,7 +54,7 @@ $(function() {
     { label: '特大', value: 40 },
     { label: '大号', value: 32 },
     { label: '中号', value: 28 },
-    { label: '正常', value: DEFAULT_FONT_SIZE },
+    { label: '正常', value: 24 },
     { label: '小号', value: 18 },
     { label: '超小', value: 12 }
   ]
