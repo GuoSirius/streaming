@@ -62,6 +62,8 @@ $(function() {
   /**
    * name: sfp
    * *name-pdf*: with pdf
+   * *name*-video: with video
+   * only-name*: only has a certain function
    * only-name: signature
    * only-name-fp: fingerprint
    * name-video: sfp-video
@@ -1414,6 +1416,8 @@ $(function() {
     var pdfContent = pdfInformation.pdfContent
     var videoContent = pdfInformation.videoContent
 
+    var pdfUrl = pdfInformation.pdfUrl || pdfInformation.previewURL || ''
+
     if (
       isRecursion === null ||
       (isRecursion !== true && (lodash.has(pdfInformation, 'pdfContent') && lodash.has(pdfInformation, 'videoContent')))
@@ -1426,7 +1430,8 @@ $(function() {
       } else pdfInformation = {}
     } else {
       // TODO pdfUrl pdfBlob pdfBase64
-      pdfInformation = {}
+      if (pdfUrl) pdfInformation = { pdfUrl: pdfUrl }
+      else pdfInformation = {}
     }
 
     if (!lodash.isEmpty(pdfInformation)) {
@@ -1919,7 +1924,11 @@ $(function() {
       appInstance.fingerprintContent = sfpResult
     } else if (action === SFP_KEY) {
       appInstance.sfpContent = sfpResult
-    } else if (isPDF) appInstance.pdfContent = sfpResult
+    } else if (isPDF) {
+      appInstance.pdfContent = sfpResult
+
+      appInstance.signedPDFUrl = sfpResult.pdfUrl
+    }
 
     return sfpResult
   }
@@ -2332,13 +2341,58 @@ $(function() {
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
-          if (!isSuccess) return
+          // TODO 待验证
+          if (action === CONSTANT.xxx) {
+            dealSFPResult(result, SFP_KEY)
+          } else if (action === CONSTANT.SIGN_NAME) {
+            dealSFPResult(result, SIGNATURE_KEY)
+          } else if (action === CONSTANT.READ_FINGERPRINT) {
+            dealSFPResult(result, FINGERPRINT_KEY)
+          } else if (action === CONSTANT.START_SIGN) {
+            dealSFPResult(result, PDF_KEY)
+          } else if (action === CONSTANT.xxx) {
+            dealRecordResult(result)
+          } else if (!isSuccess) {
+            if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+            if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+          }
         } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
           // TODO
         } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
-          if (!isSuccess) return
+          // TODO 待验证
+          if (action === CONSTANT.INVOKE_SIGNATURE) {
+            dealSFPResult(result, SIGNATURE_KEY)
+          } else if (action === CONSTANT.COLLECT_FINGERPRINT) {
+            dealSFPResult(result, FINGERPRINT_KEY)
+          } else if (!isSuccess) {
+            if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+            if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+          }
         } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
-          if (!isSuccess) return
+          // TODO 待验证
+          if (action === CONSTANT.SFP_OK_ACTION) {
+            var signatureBase64 = result.signatureBase64
+            var fingerprintBase64 = result.fingerprintBase64
+
+            mergeSFP({ signatureBase64Image: signatureBase64, fingerprintBase64Image: fingerprintBase64 })
+              .then(function(result) {
+                dealSFPResult(result, SFP_KEY)
+              })
+              .catch(function(error) {
+                dealSFPResult(error, SFP_KEY)
+              })
+          } else if (action === CONSTANT.SIGNATURE_OK_ACTION) {
+            dealSFPResult(result, SIGNATURE_KEY)
+          } else if (action === CONSTANT.FINGERPRINT_OK_ACTION) {
+            dealSFPResult(result, FINGERPRINT_KEY)
+          } else if (action === CONSTANT.SFP_PDF_OK_ACTION) {
+            dealSFPResult(result, PDF_KEY)
+          } else if (action === CONSTANT.RECEIVE_RECORD_ACTION) {
+            dealRecordResult(result)
+          } else if (!isSuccess) {
+            if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+            if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
+          }
         }
       })
 
