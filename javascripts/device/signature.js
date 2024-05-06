@@ -2306,6 +2306,7 @@ $(function() {
         var action = context.action
         var errorCode = context.errorCode
         var messageType = context.messageType
+        var operationCode = context.operationCode
 
         var data = result.data
 
@@ -2342,15 +2343,15 @@ $(function() {
           }
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
           // TODO 待验证
-          if (action === CONSTANT.xxx) {
+          if (operationCode === CONSTANT.xxx) {
             dealSFPResult(result, SFP_KEY)
-          } else if (action === CONSTANT.SIGN_NAME) {
+          } else if (operationCode === CONSTANT.SIGN_NAME) {
             dealSFPResult(result, SIGNATURE_KEY)
-          } else if (action === CONSTANT.READ_FINGERPRINT) {
+          } else if (operationCode === CONSTANT.READ_FINGERPRINT) {
             dealSFPResult(result, FINGERPRINT_KEY)
-          } else if (action === CONSTANT.START_SIGN) {
+          } else if (operationCode === CONSTANT.START_SIGN) {
             dealSFPResult(result, PDF_KEY)
-          } else if (action === CONSTANT.xxx) {
+          } else if (operationCode === CONSTANT.xxx) {
             dealRecordResult(result)
           } else if (!isSuccess) {
             if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
@@ -2359,7 +2360,6 @@ $(function() {
         } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
           // TODO
         } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
-          // TODO 待验证
           if (action === CONSTANT.INVOKE_SIGNATURE) {
             dealSFPResult(result, SIGNATURE_KEY)
           } else if (action === CONSTANT.COLLECT_FINGERPRINT) {
