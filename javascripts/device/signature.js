@@ -61,6 +61,7 @@ $(function() {
 
   /**
    * name: sfp
+   * *name-pdf*: with pdf
    * only-name: signature
    * only-name-fp: fingerprint
    * name-video: sfp-video
@@ -69,20 +70,20 @@ $(function() {
   **/
   var DEVICE_NAME_FOR_HANVON = 'hanvon' // 汉王签字板
   var DEVICE_NAME_FOR_ONLY_HANVON = 'only-hanvon' // 汉王签字板，仅签字
-  var DEVICE_NAME_FOR_JIEYU_VIDEO = 'jieyu-video' // 捷宇签字板，带录像，目前仅用于笔录
+  var DEVICE_NAME_FOR_JIEYU_PDF_VIDEO = 'jieyu-pdf-video' // 捷宇PDF签字板，带录像，目前仅用于笔录
   var DEVICE_NAME_FOR_XINTU_VIDEO = 'xintu-video' // 鑫图签字板，带录像，尚未实际应用
   var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签字板，最初用于广州笔录
-  var DEVICE_NAME_FOR_GOSUNCN_VIDEO = 'gosuncn-video' // 高新兴签字板，带录像，最初用于广州笔录
+  var DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO = 'gosuncn-pdf-video' // 高新兴PDF签字板，带录像，最初用于广州笔录
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HANVON
 
   var DEVICE_OPTIONS = [
     { label: '汉王签字板', value: DEVICE_NAME_FOR_HANVON },
     { label: '汉王签字板-仅签字', value: DEVICE_NAME_FOR_ONLY_HANVON },
-    { label: '捷宇签字板-带录像', value: DEVICE_NAME_FOR_JIEYU_VIDEO },
+    { label: '捷宇PDF签字板-带录像', value: DEVICE_NAME_FOR_JIEYU_PDF_VIDEO },
     { label: '鑫图签字板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
     { label: '益光签字板', value: DEVICE_NAME_FOR_YIGUANG },
-    { label: '高新兴签字板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_VIDEO }
+    { label: '高新兴PDF签字板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO }
   ]
 
   var DEVICE_NAME_MAP = {}
@@ -90,50 +91,50 @@ $(function() {
   var DEVICE_NAME_LISTS = [
     DEVICE_NAME_FOR_HANVON,
     DEVICE_NAME_FOR_ONLY_HANVON,
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_INDEPENDENT_SIGNATURE_LISTS = [
     DEVICE_NAME_FOR_HANVON,
     DEVICE_NAME_FOR_ONLY_HANVON,
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_INDEPENDENT_FINGERPRINT_LISTS = [
     DEVICE_NAME_FOR_HANVON,
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_WITH_PDF_LISTS = [
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_WITH_SFP_LISTS = [
     DEVICE_NAME_FOR_HANVON,
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_WITH_VIDEO_LISTS = [
-    DEVICE_NAME_FOR_JIEYU_VIDEO,
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
   var DEVICE_MANUAL_MERGE_SFP_LISTS = [
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
   // 私有常量定义 end
 
@@ -780,11 +781,12 @@ $(function() {
           collectFingerprint(needRecord)
         },
         signPDFHandler: function(needRecord) {
+          var pdfUrl = this.pdfUrl
           var enableRecord = this.enableRecord
 
           needRecord = needRecord == null ? enableRecord : !!needRecord
 
-          signPDF(needRecord)
+          signPDF(pdfUrl, needRecord)
         },
         getPDFSFPListHandler: function() {
           getPDFSFPLists()
@@ -1719,9 +1721,9 @@ $(function() {
     if (
       deviceName === DEVICE_NAME_FOR_HANVON ||
       deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
-      deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO ||
+      deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO ||
       deviceName === DEVICE_NAME_FOR_YIGUANG ||
-      deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO
+      deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
     ) {
       deviceInstance.use()
       deviceInstance.disconnect()
@@ -1741,13 +1743,13 @@ $(function() {
 
     if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
       deviceInstance.initializeDevice()
-    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
       // deviceInstance[method]()
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
       // deviceInstance[method]()
     }
 
@@ -1760,13 +1762,13 @@ $(function() {
 
     if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
       deviceInstance.releaseDevice()
-    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+    } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
       // deviceInstance[method]()
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
       // deviceInstance[method]()
     }
 
@@ -1852,7 +1854,7 @@ $(function() {
         options = { image: { imageWidth: 0, imageHeight: 0 } }
 
         deviceInstance[method](options)
-      } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+      } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
         deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
         return deviceInstance[method](options)
@@ -1864,7 +1866,7 @@ $(function() {
           })
       } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
         deviceInstance[method](options)
-      } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+      } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
         deviceInstance[method](options)
       }
 
@@ -2085,12 +2087,12 @@ $(function() {
 
     var promise = Promise.resolve(true)
 
-    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      // TODO
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
+      deviceInstance.startRecord()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
       promise = deviceInstance.startRecord()
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      deviceInstance.startRecord()
     }
 
     return promise
@@ -2116,8 +2118,8 @@ $(function() {
 
     if (appInstance && !appInstance.isRecording) return Promise.resolve(null)
 
-    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      // TODO
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
+      deviceInstance.stopRecord()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
       return deviceInstance.stopRecord(true)
         .then(function(result) {
@@ -2126,8 +2128,8 @@ $(function() {
         .finally(function() {
           if (appInstance) appInstance.isRecording = false
         })
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      deviceInstance.stopRecord()
     }
 
     return new Promise(function(resolve, reject) {
@@ -2185,7 +2187,12 @@ $(function() {
   }
 
   // PDF 签字
-  function signPDF(needRecord) {
+  function signPDF(pdfUrl, needRecord) {
+    if (lodash.isBoolean(pdfUrl)) {
+      needRecord = pdfUrl
+      pdfUrl = void 0
+    }
+
     needRecord = needRecord === true
 
     if (!DEVICE_WITH_PDF_LISTS.includes(deviceName)) {
@@ -2194,18 +2201,24 @@ $(function() {
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
-    if (needRecord && (!appInstance || !appInstance.isRecording)) return signPDFWithRecord()
+    if (needRecord && (!appInstance || !appInstance.isRecording)) return signPDFWithRecord(pdfUrl)
 
-    if (appInstance && !appInstance.canSignPDF) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+    if (appInstance) {
+      if (!appInstance.canSignPDF) {
+        return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
+      }
+
+      pdfUrl = pdfUrl || appInstance.pdfUrl
     }
+
+    if (!pdfUrl) return Promise.reject(new Error('请传入有效待签名 PDF 地址！！！'))
 
     if (appInstance) appInstance.isSFPing = true
 
-    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      // TODO
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      // TODO
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
+      deviceInstance.signPDF(pdfUrl)
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      deviceInstance.signPDF(pdfUrl)
     }
 
     return new Promise(function(resolve, reject) {
@@ -2215,7 +2228,7 @@ $(function() {
   }
 
   // PDF 签字，附带录像
-  function signPDFWithRecord() {
+  function signPDFWithRecord(pdfUrl) {
     if (!DEVICE_WITH_PDF_LISTS.includes(deviceName)) {
       return Promise.reject(new Error('该设备不支持PDF签字捺印功能！！！'))
     }
@@ -2223,19 +2236,23 @@ $(function() {
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
     if (appInstance) {
-      if (!appInstance.isWithVideo || appInstance.isRecording) return signPDF()
+      if (!appInstance.isWithVideo || appInstance.isRecording) return signPDF(pdfUrl)
 
       if (!appInstance.canSignPDF) {
         return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持PDF签字功能！！！'))
       }
+
+      pdfUrl = pdfUrl || appInstance.pdfUrl
     }
+
+    if (!pdfUrl) return Promise.reject(new Error('请传入有效待签名 PDF 地址！！！'))
 
     if (appInstance) appInstance.isSFPing = true
 
-    if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
-      // TODO
-    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
-      // TODO
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
+      deviceInstance.signPDFWithRecord(pdfUrl)
+    } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      deviceInstance.signPDFWithRecord(pdfUrl)
     }
 
     return new Promise(function(resolve, reject) {
@@ -2257,19 +2274,19 @@ $(function() {
     if (
       deviceName === DEVICE_NAME_FOR_HANVON ||
       deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
-      deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO ||
+      deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO ||
       deviceName === DEVICE_NAME_FOR_XINTU_VIDEO ||
       deviceName === DEVICE_NAME_FOR_YIGUANG ||
-      deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO
+      deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
     ) {
       DEVICE_NAME_MAP = SignatureFP.DEVICE_NAME_ENUM
 
       _deviceName = DEVICE_NAME_MAP.HANVON
 
-      if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) _deviceName = DEVICE_NAME_MAP.JIEYU
+      if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) _deviceName = DEVICE_NAME_MAP.JIEYU
       else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) _deviceName = DEVICE_NAME_MAP.XINTU
       else if (deviceName === DEVICE_NAME_FOR_YIGUANG) _deviceName = DEVICE_NAME_MAP.YIGUANG
-      else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
+      else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
 
       _deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
@@ -2294,7 +2311,7 @@ $(function() {
         if (
           messageType === CONSTANT.MESSAGE_TYPE_CLOSE ||
           messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
-          (deviceName !== DEVICE_NAME_FOR_GOSUNCN_VIDEO && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
+          (deviceName !== DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
         ) {
           closeDevice()
 
@@ -2314,13 +2331,13 @@ $(function() {
             if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
-        } else if (deviceName === DEVICE_NAME_FOR_JIEYU_VIDEO) {
+        } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
           if (!isSuccess) return
         } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
           // TODO
         } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
           if (!isSuccess) return
-        } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_VIDEO) {
+        } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
           if (!isSuccess) return
         }
       })

@@ -1260,6 +1260,9 @@ $(function() {
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
         return CanvasFamily.getImageBlobCanvas(realtimePreviewImage)
           .then(function(result) {
+            delete result.canvas
+            delete result.context
+
             dealTakePhotoResult(result)
 
             return result
