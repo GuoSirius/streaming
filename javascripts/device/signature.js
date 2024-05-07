@@ -70,22 +70,22 @@ $(function() {
    * only-name-video: signature-video
    * only-name-fp-video: fingerprint-video
   **/
-  var DEVICE_NAME_FOR_HANVON = 'hanvon' // 汉王签字板
+  var DEVICE_NAME_FOR_HANVON = 'hanvon' // 汉王签捺板
   var DEVICE_NAME_FOR_ONLY_HANVON = 'only-hanvon' // 汉王签字板，仅签字
-  var DEVICE_NAME_FOR_JIEYU_PDF_VIDEO = 'jieyu-pdf-video' // 捷宇PDF签字板，带录像，目前仅用于笔录
-  var DEVICE_NAME_FOR_XINTU_VIDEO = 'xintu-video' // 鑫图签字板，带录像，尚未实际应用
-  var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签字板，最初用于广州笔录
-  var DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO = 'gosuncn-pdf-video' // 高新兴PDF签字板，带录像，最初用于广州笔录
+  var DEVICE_NAME_FOR_JIEYU_PDF_VIDEO = 'jieyu-pdf-video' // 捷宇PDF签捺板，带录像，目前仅用于笔录
+  var DEVICE_NAME_FOR_XINTU_VIDEO = 'xintu-video' // 鑫图签捺板，带录像，尚未实际应用
+  var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签捺板，最初用于广州笔录
+  var DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO = 'gosuncn-pdf-video' // 高新兴PDF签捺板，带录像，最初用于广州笔录
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HANVON
 
   var DEVICE_OPTIONS = [
-    { label: '汉王签字板', value: DEVICE_NAME_FOR_HANVON },
+    { label: '汉王签捺板', value: DEVICE_NAME_FOR_HANVON },
     { label: '汉王签字板-仅签字', value: DEVICE_NAME_FOR_ONLY_HANVON },
-    { label: '捷宇PDF签字板-带录像', value: DEVICE_NAME_FOR_JIEYU_PDF_VIDEO },
-    { label: '鑫图签字板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
-    { label: '益光签字板', value: DEVICE_NAME_FOR_YIGUANG },
-    { label: '高新兴PDF签字板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO }
+    { label: '捷宇PDF签捺板-带录像', value: DEVICE_NAME_FOR_JIEYU_PDF_VIDEO },
+    { label: '鑫图签捺板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
+    { label: '益光签捺板', value: DEVICE_NAME_FOR_YIGUANG },
+    { label: '高新兴PDF签捺板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO }
   ]
 
   var DEVICE_NAME_MAP = {}

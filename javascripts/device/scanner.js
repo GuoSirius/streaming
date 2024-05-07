@@ -20,62 +20,40 @@ $(function() {
   var DEFAULT_VIEWERJS_OPTIONS = DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS
 
   // 私有常量定义 start
-  var DEVICE_NAMESPACE = 'camera'
+  var DEVICE_NAMESPACE = 'scanner'
   var DEVICE_NAME_KEY = 'device-name'
   var DEVICE_INFORMATION_KEY = 'device-information'
   var DEVICE_STAGING_DATA_KEY = 'device-staging-data'
   var DEVICE_STAGING_DATA_DURATION = 60
 
-  var TAKE_PHOTO_EVENT = 'take-photo'
-  var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
-  var TAKE_PHOTO_CANCEL_EVENT = 'take-photo-cancel'
+  var SCAN_RESULT_EVENT = 'scan-result'
+  var SCAN_CANCEL_EVENT = 'scan-cancel'
+  var SCAN_CONFIRM_EVENT = 'scan-confirm'
+  var SCAN_UPLOADED_EVENT = 'scan-uploaded'
+  var SCAN_FINISHED_EVENT = 'scan-finished'
+  var SCAN_UPLOAD_FINISHED_EVENT = 'scan-upload-finished'
 
-  var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
-  var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
-  var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
-  var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
-  var DEVICE_NAME_FOR_USB_DSW = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
+  var DEVICE_NAME_FOR_ZITU = 'zitu' // 紫图扫描仪
+  var DEVICE_NAME_FOR_YINGYUAN = 'yingyuan' // 影源扫描仪
+  var DEVICE_NAME_FOR_FUJITSU_DSW = 'fujitsu-dsw' // 基于 DSW 硬件集成服务的 富士通扫描仪
+  var DEVICE_NAME_FOR_FUJITSU_7140 = 'fujitsu-7140' // 外包封装的 富士通扫描仪
 
-  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
+  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ZITU
 
   var DEVICE_OPTIONS = [
-    { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
-    { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
-    { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
-    { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
-    // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
-    { label: 'USB 摄像头-DSW 硬件服务', value: DEVICE_NAME_FOR_USB_DSW }
+    { label: '紫图扫描仪', value: DEVICE_NAME_FOR_ZITU },
+    { label: '影源扫描仪', value: DEVICE_NAME_FOR_YINGYUAN },
+    { label: '富士通扫描仪-DSW 硬件服务', value: DEVICE_NAME_FOR_FUJITSU_DSW },
+    { label: '富士通扫描仪-fstscan.dsw', value: DEVICE_NAME_FOR_FUJITSU_7140 }
   ]
 
-  var DEVICE_NAME_MAP = {
-    'zlmwvp.html': DEVICE_NAME_FOR_ZLM_WVP,
-    'zlm-wvp': DEVICE_NAME_FOR_ZLM_WVP,
-    zlmwvp: DEVICE_NAME_FOR_ZLM_WVP,
-    h5stream: DEVICE_NAME_FOR_H5STREAM,
-    usb: DEVICE_NAME_FOR_USB
-  }
+  var DEVICE_NAME_MAP = {}
 
   var DEVICE_NAME_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM,
-    // DEVICE_NAME_FOR_USB,
-    DEVICE_NAME_FOR_USB_DSW
-  ]
-
-  var DEVICE_IMAGE_LISTS = [
-    DEVICE_NAME_FOR_KODA,
-    DEVICE_NAME_FOR_ELOAM,
-    DEVICE_NAME_FOR_USB_DSW
-  ]
-
-  var DEVICE_STREAM_LISTS = [DEVICE_NAME_FOR_USB]
-
-  var DEVICE_IFRAME_LISTS = [
-    DEVICE_NAME_FOR_ZLM_WVP,
-    DEVICE_NAME_FOR_H5STREAM
+    DEVICE_NAME_FOR_ZITU,
+    DEVICE_NAME_FOR_YINGYUAN,
+    DEVICE_NAME_FOR_FUJITSU_DSW,
+    DEVICE_NAME_FOR_FUJITSU_7140
   ]
   // 私有常量定义 end
 
@@ -105,17 +83,9 @@ $(function() {
 
   devicePort = CustomValidator.checkPort(devicePort, false) ? +devicePort : void 0
 
-  var cameraIndex = queryString.cameraIndex || ''
+  var licence = queryString.licence || 'gE/rN4vZATMg49y/OCFlZA=='
 
-  var imageLists = queryString.imageLists
-  var imageSrcKey = queryString.imageSrcKey || 'path'
-  var maxImageCount = queryString.maxImageCount
-  var needFixImageItem = queryString.needFixImageItem != null && !FALSITY_REGEXP.test(queryString.needFixImageItem)
-
-  imageLists = fixImageLists(imageLists)
-  maxImageCount = Math.max(0, Number.parseInt(maxImageCount, 10) || 0)
-
-  var uploadUrl = queryString.uploadUrl || '/device-camera-api/uploadBase64'
+  var uploadUrl = queryString.uploadUrl || '/device-scanner-api/uploadBase64'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'base64'
 
@@ -144,8 +114,8 @@ $(function() {
   var isFinished = false
   var hasDirtyData = false
 
-  var stagingData = { imageLists: [] }
-  var deviceInformation = { cameraIndex: '' }
+  var stagingData = {}
+  var deviceInformation = {}
 
   var $document = $(document)
   var $app = $('#app')
