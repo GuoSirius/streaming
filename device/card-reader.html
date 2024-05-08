@@ -137,7 +137,7 @@
               v-if="canOperate"
               id="deviceControlReadCard"
               class="device-control-button"
-              title="读卡"
+              :title="cardOperationText"
               @click.exact.stop="readCardHandler(true)"
               @click.alt.exact.stop="readCardHandler(false)"
               @click.ctrl.exact.stop="readCardHandler()"
