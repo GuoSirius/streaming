@@ -84,6 +84,9 @@ $(function() {
   devicePort = CustomValidator.checkPort(devicePort, false) ? +devicePort : void 0
 
   var licence = queryString.licence || 'gE/rN4vZATMg49y/OCFlZA=='
+  var scanInformation = queryString.scanInformation
+
+  scanInformation = fixScanInformation(scanInformation)
 
   var uploadUrl = queryString.uploadUrl || '/device-scanner-api/uploadBase64'
   var uploadData = queryString.uploadData
@@ -114,7 +117,7 @@ $(function() {
   var isFinished = false
   var hasDirtyData = false
 
-  var stagingData = { scanResult: {} }
+  var stagingData = { scanInformation: scanInformation }
   var deviceInformation = {}
 
   var $document = $(document)
@@ -233,7 +236,7 @@ $(function() {
 
           return scanText
         },
-        scanResult: function() {
+        scanInformation: function() {
           var scannedCount = this.scannedCount
           var scanningTotal = this.scanningTotal
           var uploadedCount = this.uploadedCount
@@ -260,14 +263,14 @@ $(function() {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
         },
-        scanResult: {
+        scanInformation: {
           deep: true,
           immediate: true,
           handler: function(val, oldVal) {
             isFinished = false
             hasDirtyData = true
 
-            stagingCurrentData({ scanResult: val })
+            stagingCurrentData({ scanInformation: val })
           }
         }
       },
@@ -283,7 +286,7 @@ $(function() {
           startScan()
         },
         confirmHandler: function(needReset) {
-          emitScanResult(needReset)
+          emitScanInformation(needReset)
         },
         cancelHandler: function() {
           handshakeModelEmit(SCAN_CANCEL_EVENT)
@@ -507,24 +510,24 @@ $(function() {
     else screenfull.request(_appDom)
   }
 
-  // 获取 扫描结果
-  function getScanResult(needReset, needDeleteStagingData) {
+  // 获取 扫描信息
+  function getScanInformation(needReset, needDeleteStagingData) {
     needReset = needReset === true
     needDeleteStagingData = needDeleteStagingData !== false
 
-    var _scanResult = {}
+    var scanInformation = {}
 
     if (appInstance) {
-      _scanResult = appInstance.scanResult
+      scanInformation = appInstance.scanInformation
 
       if (needReset) resetScanStatus(null)
     }
 
-    _scanResult = fixScanResult(_scanResult)
+    scanInformation = fixScanInformation(scanInformation)
 
     var result = {
       deviceUsage: deviceUsage,
-      scanResult: _scanResult
+      scanInformation: scanInformation
     }
 
     handshakeModelEmit(SCAN_CONFIRM_EVENT, result)
@@ -539,23 +542,23 @@ $(function() {
     return result
   }
 
-  function emitScanResult(needReset, needDeleteStagingData) {
-    return getScanResult(needReset, needDeleteStagingData)
+  function emitScanInformation(needReset, needDeleteStagingData) {
+    return getScanInformation(needReset, needDeleteStagingData)
   }
 
-  // 设置 扫描结果
-  function setScanResult(scanResult) {
-    scanResult = fixScanResult(scanResult)
+  // 设置 扫描信息
+  function setScanInformation(scanInformation) {
+    scanInformation = fixScanInformation(scanInformation)
 
-    stagingCurrentData({ scanResult: scanResult })
+    stagingCurrentData({ scanInformation: scanInformation })
 
     if (!appInstance) return
 
-    appInstance.scannedCount = scanResult.scannedCount
-    appInstance.uploadedCount = scanResult.uploadedCount
-    appInstance.scanningTotal = scanResult.scanningTotal
-    appInstance.latestThumbPath = scanResult.latestThumbPath
-    appInstance.latestScannedLists = scanResult.latestScannedLists
+    appInstance.scannedCount = scanInformation.scannedCount
+    appInstance.uploadedCount = scanInformation.uploadedCount
+    appInstance.scanningTotal = scanInformation.scanningTotal
+    appInstance.latestThumbPath = scanInformation.latestThumbPath
+    appInstance.latestScannedLists = scanInformation.latestScannedLists
   }
 
   // 开始扫描 状态
@@ -619,49 +622,105 @@ $(function() {
   }
 
   // 更新 上传数量
-  function updateUploadedCount() {
+  function updateUploadedCount(deltaCount) {
     if (!appInstance) return
+
+    if (deltaCount == null) deltaCount = 1
+
+    deltaCount = Number.parseInt(deltaCount, 10) || 0
 
     var uploadedCount = appInstance.uploadedCount
 
     uploadedCount = Number.parseInt(uploadedCount, 10) || 0
     uploadedCount = Math.max(uploadedCount, 0)
-    uploadedCount += 1
+
+    uploadedCount += deltaCount
+    uploadedCount = Math.max(uploadedCount, 0)
 
     appInstance.uploadedCount = uploadedCount
   }
 
-  // 修正 扫描项
-  function fixScanItem(scanItem, needNull, isRecursion) {
-    needNull = needNull !== false
-    isRecursion = isRecursion === true
+  // 修正 扫描结果
+  function fixScanResult(scanResult, needScanResult) {
+    needScanResult = needScanResult !== false
 
-    return needNull ? null : scanItem
+    if (!lodash.isPlainObject(scanResult)) scanResult = {}
+
+    // TODO 正式修正
+
+    if (!lodash.isEmpty(scanResult)) {
+      scanResult.deviceUsage = deviceUsage
+
+      return scanResult
+    }
+
+    return needScanResult ? scanResult : null
   }
 
-  // 修正 扫描结果
-  function fixScanResult() {}
+  // 修正 扫描信息
+  function fixScanInformation(scanInformation, needScanInformation) {
+    needScanInformation = needScanInformation !== false
+
+    if (!lodash.isPlainObject(scanInformation)) scanInformation = {}
+
+    var scannedCount = scanInformation.scannedCount
+    var uploadedCount = scanInformation.uploadedCount
+    var scanningTotal = scanInformation.scanningTotal
+    var latestThumbPath = scanInformation.latestThumbPath
+    var latestScannedLists = scanInformation.latestScannedLists
+
+    scannedCount = Number.parseInt(scannedCount, 10) || 0
+    scannedCount = Math.max(scannedCount, 0)
+
+    uploadedCount = Number.parseInt(uploadedCount, 10) || 0
+    uploadedCount = Math.max(uploadedCount, 0)
+
+    scanningTotal = Number.parseInt(scanningTotal, 10) || 0
+    scanningTotal = Math.max(scanningTotal, 0)
+
+    if (!lodash.isString(latestThumbPath)) latestThumbPath = ''
+
+    if (!lodash.isArray(latestScannedLists)) latestScannedLists = []
+
+    scanInformation.scannedCount = scannedCount
+    scanInformation.uploadedCount = uploadedCount
+    scanInformation.scanningTotal = scanningTotal
+    scanInformation.latestThumbPath = latestThumbPath
+    scanInformation.latestScannedLists = latestScannedLists
+
+    if (!lodash.isEmpty(scanInformation)) {
+      scanInformation.deviceUsage = deviceUsage
+
+      return scanInformation
+    }
+
+    return needScanInformation ? scanInformation : null
+  }
 
   // 暂存 当前数据
   function stagingCurrentData(currentData, needIncludeInput) {
     return getStagingData(needIncludeInput).then(function(result) {
       var _stagingData = result
 
-      if (lodash.isArray(currentData)) currentData = { imageLists: currentData }
-      else if (!lodash.isPlainObject(currentData)) currentData = {}
+      if (!lodash.isPlainObject(currentData)) currentData = {}
 
-      var _imageLists = currentData.imageLists
+      var _scanInformation = currentData.scanInformation
+
+      _scanInformation = fixScanInformation(_scanInformation)
 
       if (appInstance) {
-        if (!lodash.isArray(_imageLists)) _imageLists = appInstance.photoLists
+        if (lodash.isEmpty(_scanInformation)) _scanInformation = appInstance.scanInformation
       }
 
-      if (lodash.isArray(_imageLists)) _stagingData.imageLists = _imageLists
+      _scanInformation = fixScanInformation(_scanInformation)
 
-      _imageLists = _stagingData.imageLists
-      _imageLists = fixImageLists(_imageLists)
+      if (!lodash.isEmpty(_scanInformation)) _stagingData.scanInformation = _scanInformation
 
-      _stagingData.imageLists = _imageLists
+      _scanInformation = _stagingData.scanInformation
+
+      _scanInformation = fixScanInformation(_scanInformation)
+
+      _stagingData.scanInformation = _scanInformation
 
       return db.setItem(DEVICE_STAGING_DATA_KEY, _stagingData).then(function(result) {
         stagingData = _stagingData
@@ -689,18 +748,17 @@ $(function() {
 
         _stagingData = result
 
-        if (lodash.isArray(_stagingData)) _stagingData = { imageLists: _stagingData }
-        else if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
+        if (!lodash.isPlainObject(_stagingData)) _stagingData = {}
 
-        var _imageLists = _stagingData.imageLists
+        var _scanInformation = _stagingData.scanInformation
 
-        _imageLists = fixImageLists(_imageLists)
+        _scanInformation = fixScanInformation(_scanInformation)
 
         if (!hasStagingData && needIncludeInput) {
-          if (lodash.isEmpty(_imageLists)) _imageLists = imageLists
+          if (lodash.isEmpty(_scanInformation)) _scanInformation = scanInformation
         }
 
-        _stagingData.imageLists = _imageLists
+        _stagingData.scanInformation = _scanInformation
 
         stagingData = _stagingData
 
@@ -716,7 +774,13 @@ $(function() {
 
       if (!appInstance) return result
 
-      appInstance.photoLists = result.imageLists
+      var scanInformation = result.scanInformation
+
+      appInstance.scannedCount = scanInformation.scannedCount
+      appInstance.uploadedCount = scanInformation.uploadedCount
+      appInstance.scanningTotal = scanInformation.scanningTotal
+      appInstance.latestThumbPath = scanInformation.latestThumbPath
+      appInstance.latestScannedLists = scanInformation.latestScannedLists
 
       return result
     })
@@ -729,7 +793,7 @@ $(function() {
 
       local.remove(DEVICE_STAGING_DATA_KEY)
 
-      stagingData = { imageLists: [] }
+      stagingData = { scanInformation: scanInformation }
 
       return result
     })
@@ -790,7 +854,7 @@ $(function() {
     }
 
     _deviceInformation = lodash.mergeWith(
-      { cameraIndex: cameraIndex },
+      {},
       destination,
       source,
       { deviceName: deviceName },
@@ -800,11 +864,6 @@ $(function() {
         return lodash.isFunction(srcValue) ? srcValue : lodash.cloneDeep(srcValue)
       }
     )
-
-    var _cameraIndex = _deviceInformation.cameraIndex
-    _cameraIndex = _cameraIndex == null ? '' : String(_cameraIndex)
-
-    _deviceInformation.cameraIndex = _cameraIndex
 
     deviceInformation = _deviceInformation
 
@@ -817,7 +876,7 @@ $(function() {
 
     if (!appInstance) return _deviceInformation
 
-    appInstance.cameraIndex = _deviceInformation.cameraIndex
+    // TODO 恢复逻辑
 
     return _deviceInformation
   }
@@ -855,6 +914,8 @@ $(function() {
 
   // 关闭 设备
   function closeDevice() {
+    startScanStatus(false)
+
     if (!deviceInstance) return
 
     if (
@@ -866,8 +927,6 @@ $(function() {
       deviceInstance.use()
       deviceInstance.disconnect()
     }
-
-    dealScanItem(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
 
     updateDeviceInstance(null)
   }
@@ -901,19 +960,23 @@ $(function() {
     return true
   }
 
-  // 处理 扫描项
-  function dealScanItem(scanItem, notCareResult) {
+  // 处理 扫描结果
+  function dealScanResult(scanResult, notCareResult) {
     notCareResult = notCareResult === true
 
-    var result = scanItem
+    var result = scanResult
 
-    scanItem = fixScanItem(scanItem)
+    scanResult = fixScanResult(scanResult)
 
-    if (result instanceof Error || (!notCareResult && lodash.isEmpty(scanItem))) return
+    if (result instanceof Error || (!notCareResult && lodash.isEmpty(scanResult))) {
+      if (result instanceof Error) scanFailureStatus()
 
-    scanItem.deviceUsage = deviceUsage
+      return
+    }
 
-    handshakeModelEmit(SCAN_RESULT_EVENT, scanItem)
+    scanResult.deviceUsage = deviceUsage
+
+    handshakeModelEmit(SCAN_RESULT_EVENT, scanResult)
   }
 
   // 初始化 设备
@@ -978,6 +1041,24 @@ $(function() {
           // TODO
         }
       })
+
+      if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
+        _deviceInstance.initializeScanner()
+          .catch(function(error) {
+            var code = error && error.code
+
+            if (code !== 'ERR_NETWORK') return null
+
+            closeDevice()
+
+            _deviceInstance = null
+
+            return Promise.reject(error)
+          })
+          .then(function(result) {
+            updateDeviceInstance(_deviceInstance)
+          })
+      }
     } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_DSW) {
       _deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
@@ -991,6 +1072,8 @@ $(function() {
         var method = result.method
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
+
+        console.log('context', isSuccess, data, context)
 
         if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
@@ -1007,11 +1090,11 @@ $(function() {
         if (type !== HardwareIntegration.HIGH_SCAN_TYPE) return
 
         if (method === HardwareIntegration.HIGH_SCAN_START) {
-          // dealReadCardResult(data)
+          startScanStatus()
         } else if (method === HardwareIntegration.HIGH_SCAN_SCANNING) {
-          // dealReadCardResult(data)
+          dealScanResult(data)
         } else if (method === HardwareIntegration.HIGH_SCAN_SCANNED) {
-          // dealReadCardResult(data)
+          scanFailureStatus()
         }
       })
     } else _deviceInstance = null
@@ -1069,8 +1152,8 @@ $(function() {
   DSW_HANDSHAKE_MODEL.refresh = refresh
   DSW_HANDSHAKE_MODEL.startScan = startScan
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
-  DSW_HANDSHAKE_MODEL.getScanResult = getScanResult
-  DSW_HANDSHAKE_MODEL.setScanResult = setScanResult
+  DSW_HANDSHAKE_MODEL.getScanInformation = getScanInformation
+  DSW_HANDSHAKE_MODEL.setScanInformation = setScanInformation
   DSW_HANDSHAKE_MODEL.setUploadedCount = setUploadedCount
   DSW_HANDSHAKE_MODEL.updateUploadedCount = updateUploadedCount
   DSW_HANDSHAKE_MODEL.getApplicationStatus = getApplicationStatus

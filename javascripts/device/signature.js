@@ -1679,7 +1679,7 @@ $(function() {
 
     if (!appInstance) return _deviceInformation
 
-    // TODO 恢复逻辑
+    appInstance.enableRecord = _deviceInformation.enableRecord
 
     return _deviceInformation
   }
