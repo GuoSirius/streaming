@@ -29,6 +29,8 @@ $(function() {
   var SCAN_RESULT_EVENT = 'scan-result'
   var SCAN_CANCEL_EVENT = 'scan-cancel'
   var SCAN_CONFIRM_EVENT = 'scan-confirm'
+  var SCAN_STARTED_EVENT = 'scan-started'
+  var SCAN_FAILURE_EVENT = 'scan-failure'
   var SCAN_UPLOADED_EVENT = 'scan-uploaded'
   var SCAN_FINISHED_EVENT = 'scan-finished'
   var SCAN_UPLOAD_FINISHED_EVENT = 'scan-upload-finished'
@@ -231,10 +233,20 @@ $(function() {
 
           var scanText = '开始扫描'
 
-          if (isScanFailure) scanText = '重新扫描'
+          if (isScanning) scanText = '扫描中……'
+          else if (isScanFailure) scanText = '重新扫描'
           else if (isScanFinished) scanText = '继续扫描'
 
           return scanText
+        },
+        scanType: function() {
+          var isScanFailure = this.isScanFailure
+
+          var scanType = 'primary'
+
+          if (isScanFailure) scanType = 'danger'
+
+          return scanType
         },
         scanInformation: function() {
           var scannedCount = this.scannedCount
@@ -262,6 +274,33 @@ $(function() {
       watch: {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
+        },
+        isScanning: function(val, oldVal) {
+          if (!lodash.isBoolean(val)) {
+            this.isScanning = !!val
+
+            return
+          }
+
+          if (val) handshakeModelEmit(SCAN_STARTED_EVENT)
+        },
+        isScanFailure: function(val, oldVal) {
+          if (!lodash.isBoolean(val)) {
+            this.isScanFailure = !!val
+
+            return
+          }
+
+          if (val) handshakeModelEmit(SCAN_FAILURE_EVENT)
+        },
+        isScanFinished: function(val, oldVal) {
+          if (!lodash.isBoolean(val)) {
+            this.isScanFinished = !!val
+
+            return
+          }
+
+          if (val) handshakeModelEmit(SCAN_FINISHED_EVENT)
         },
         scanInformation: {
           deep: true,
@@ -334,6 +373,7 @@ $(function() {
     var canConfirm = appInstance.canConfirm
     var canScan = appInstance.canScan
     var scanText = appInstance.scanText
+    var scanType = appInstance.scanType
     var scanResult = appInstance.scanResult
     var fullscreenText = appInstance.fullscreenText
 
@@ -360,6 +400,7 @@ $(function() {
       canConfirm: canConfirm,
       canScan: canScan,
       scanText: scanText,
+      scanType: scanType,
       scanResult: scanResult,
       fullscreenText: fullscreenText
     }
@@ -607,6 +648,37 @@ $(function() {
     appInstance.scanningTotal = 0
     appInstance.latestThumbPath = ''
     appInstance.latestScannedLists = []
+  }
+
+  // 设置 扫描数量
+  function setScannedCount(scannedCount) {
+    if (!appInstance) return
+
+    if (scannedCount == null) scannedCount = appInstance.scannedCount
+
+    scannedCount = Number.parseInt(scannedCount, 10) || 0
+    scannedCount = Math.max(scannedCount, 0)
+
+    appInstance.scannedCount = scannedCount
+  }
+
+  // 更新 扫描数量
+  function updateScannedCount(deltaCount) {
+    if (!appInstance) return
+
+    if (deltaCount == null) deltaCount = 1
+
+    deltaCount = Number.parseInt(deltaCount, 10) || 0
+
+    var scannedCount = appInstance.scannedCount
+
+    scannedCount = Number.parseInt(scannedCount, 10) || 0
+    scannedCount = Math.max(scannedCount, 0)
+
+    scannedCount += deltaCount
+    scannedCount = Math.max(scannedCount, 0)
+
+    appInstance.scannedCount = scannedCount
   }
 
   // 设置 上传数量
@@ -948,13 +1020,13 @@ $(function() {
     startScanStatus()
 
     if (deviceName === DEVICE_NAME_FOR_ZITU) {
-      // TODO
+      deviceInstance.startScan()
     } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
-      // TODO
+      deviceInstance.startScan()
     } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_DSW) {
-      // TODO
+      deviceInstance.startScan()
     } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) {
-      // TODO
+      deviceInstance.startScan()
     }
 
     return true
@@ -1010,6 +1082,7 @@ $(function() {
         var action = context.action
         var errorCode = context.errorCode
         var messageType = context.messageType
+        var functionName = context.functionName
 
         var data = result.data
 
@@ -1024,7 +1097,7 @@ $(function() {
         if (
           messageType === CONSTANT.MESSAGE_TYPE_CLOSE ||
           messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
-          (deviceName !== 123456 && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
+          messageType === CONSTANT.MESSAGE_TYPE_ERROR
         ) {
           closeDevice()
 
@@ -1034,7 +1107,16 @@ $(function() {
         }
 
         if (deviceName === DEVICE_NAME_FOR_ZITU) {
-          // TODO
+          isSuccess = errorCode === CONSTANT.SUCCESS_OK
+
+          if (functionName === CONSTANT.START_SCAN) {
+            if (!isSuccess) scanFailureStatus()
+            // else startScanStatus()
+          } else if (functionName === CONSTANT.IMAGE_SAVE_DONE) {
+            dealScanResult(data)
+          } else if (functionName === CONSTANT.SCAN_COMPLETE) {
+            scanSuccessStatus()
+          }
         } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
           // TODO
         } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) {
@@ -1094,7 +1176,7 @@ $(function() {
         } else if (method === HardwareIntegration.HIGH_SCAN_SCANNING) {
           dealScanResult(data)
         } else if (method === HardwareIntegration.HIGH_SCAN_SCANNED) {
-          scanFailureStatus()
+          scanSuccessStatus()
         }
       })
     } else _deviceInstance = null

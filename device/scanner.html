@@ -119,7 +119,7 @@
             @click.ctrl.exact="confirmHandler(true)"
           >确认</el-button>
 
-          <el-button type="primary" size="small" :disabled="!canScan" @click="startScanHandler()">{{ scanText }}</el-button>
+          <el-button :type="scanType" size="small" :disabled="!canScan" @click="startScanHandler()">{{ scanText }}</el-button>
         </el-footer>
       </el-container>
     </div>
