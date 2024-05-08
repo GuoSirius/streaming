@@ -515,17 +515,19 @@ $(function() {
     var _scanResult = {}
 
     if (appInstance) {
-      _scanResult = appInstance._scanResult
+      _scanResult = appInstance.scanResult
 
-      if (needReset) appInstance.photoLists = []
+      if (needReset) resetScanStatus(null)
     }
+
+    _scanResult = fixScanResult(_scanResult)
 
     var result = {
       deviceUsage: deviceUsage,
       scanResult: _scanResult
     }
 
-    handshakeModelEmit(SCAN_RESULT_EVENT, result)
+    handshakeModelEmit(SCAN_CONFIRM_EVENT, result)
 
     if (needDeleteStagingData) {
       isFinished = true
@@ -542,100 +544,103 @@ $(function() {
   }
 
   // 设置 扫描结果
-  function setScanResult(imageLists) {
-    imageLists = fixImageLists(imageLists)
+  function setScanResult(scanResult) {
+    scanResult = fixScanResult(scanResult)
 
-    stagingCurrentData(imageLists)
+    stagingCurrentData({ scanResult: scanResult })
 
     if (!appInstance) return
 
-    appInstance.photoLists = imageLists
+    appInstance.scannedCount = scanResult.scannedCount
+    appInstance.uploadedCount = scanResult.uploadedCount
+    appInstance.scanningTotal = scanResult.scanningTotal
+    appInstance.latestThumbPath = scanResult.latestThumbPath
+    appInstance.latestScannedLists = scanResult.latestScannedLists
+  }
+
+  // 开始扫描 状态
+  function startScanStatus(isScanning) {
+    if (!appInstance) return
+
+    isScanning = isScanning !== false
+
+    appInstance.isScanning = isScanning
+    appInstance.isScanFailure = false
+    appInstance.isScanFinished = false
+  }
+
+  // 扫描成功 状态
+  function scanSuccessStatus() {
+    if (!appInstance) return
+
+    appInstance.isScanning = false
+    appInstance.isScanFailure = false
+    appInstance.isScanFinished = true
+  }
+
+  // 扫描失败 状态
+  function scanFailureStatus() {
+    if (!appInstance) return
+
+    appInstance.isScanning = false
+    appInstance.isScanFailure = true
+    appInstance.isScanFinished = false
+  }
+
+  // 重置 扫描状态
+  function resetScanStatus(isScanning) {
+    if (!appInstance) return
+
+    if (isScanning !== null) {
+      isScanning = isScanning === true
+
+      appInstance.isScanning = isScanning
+      appInstance.isScanFailure = false
+      appInstance.isScanFinished = false
+    }
+
+    appInstance.scannedCount = 0
+    appInstance.uploadedCount = 0
+    appInstance.scanningTotal = 0
+    appInstance.latestThumbPath = ''
+    appInstance.latestScannedLists = []
   }
 
   // 设置 上传数量
-  function setUploadedCount() {
-    setImageLists([])
+  function setUploadedCount(uploadedCount) {
+    if (!appInstance) return
+
+    if (uploadedCount == null) uploadedCount = appInstance.uploadedCount
+
+    uploadedCount = Number.parseInt(uploadedCount, 10) || 0
+    uploadedCount = Math.max(uploadedCount, 0)
+
+    appInstance.uploadedCount = uploadedCount
   }
 
   // 更新 上传数量
-  function updateUploadedCount(index, needLists) {
-    if (!appInstance) return null
+  function updateUploadedCount() {
+    if (!appInstance) return
 
-    var photoLists = appInstance.photoLists
+    var uploadedCount = appInstance.uploadedCount
 
-    photoLists = fixImageLists(photoLists)
+    uploadedCount = Number.parseInt(uploadedCount, 10) || 0
+    uploadedCount = Math.max(uploadedCount, 0)
+    uploadedCount += 1
 
-    var deletedImageLists = photoLists.splice(index, 1)
-
-    appInstance.photoLists = photoLists
-
-    if (needLists !== true) deletedImageLists = deletedImageLists[0]
-
-    return deletedImageLists
+    appInstance.uploadedCount = uploadedCount
   }
 
   // 修正 扫描项
   function fixScanItem(scanItem, needNull, isRecursion) {
     needNull = needNull !== false
     isRecursion = isRecursion === true
-    needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
 
-    if (isValidImageItem(imageItem, isRecursion)) {
-      imageItem.deviceUsage = deviceUsage
-
-      if (!needFixImage || isRecursion) return imageItem
-
-      var imageSrc = imageItem[imageSrcKey]
-      var base64Image = imageItem.base64Image
-
-      if (CustomValidator.LINK_URL_REGEXP.test(base64Image)) {
-        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) delete imageItem.base64Image
-        else if (CustomValidator.BASE64_URL_REGEXP.test(imageSrc)) {
-          imageItem[imageSrcKey] = base64Image
-          imageItem.base64Image = imageSrc
-        } else {
-          imageItem[imageSrcKey] = base64Image
-          delete imageItem.base64Image
-        }
-      } else if (CustomValidator.BASE64_URL_REGEXP.test(base64Image)) {
-        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) {
-          // TODO 什么都不做？？？
-        } else delete imageItem[imageSrcKey]
-      } else {
-        delete imageItem.base64Image
-
-        if (CustomValidator.LINK_URL_REGEXP.test(imageSrc)) {
-          // TODO 什么都不做？？？
-        } else if (CustomValidator.BASE64_URL_REGEXP.test(imageSrc)) {
-          imageItem.base64Image = imageSrc
-          delete imageItem[imageSrcKey]
-        } else delete imageItem[imageSrcKey]
-      }
-
-      if (imageItem.base64Image && !imageItem.base64) {
-        imageItem.base64 = String(imageItem.base64Image || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
-      }
-
-      return fixImageItem(imageItem, needFixImage, needNull, true)
-    }
-
-    var _imageItem = { deviceUsage: deviceUsage }
-
-    if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) {
-      _imageItem[imageSrcKey] = imageItem
-
-      return _imageItem
-    }
-
-    if (CustomValidator.BASE64_URL_REGEXP.test(imageItem)) {
-      _imageItem.base64Image = imageItem
-      _imageItem.base64 = imageItem.replace(CustomValidator.BASE64_URL_REGEXP, '')
-
-      return _imageItem
-    }
-
-    return needNull ? null : imageItem
+    return needNull ? null : scanItem
   }
+
+  // 修正 扫描结果
+  function fixScanResult() {}
 
   // 暂存 当前数据
   function stagingCurrentData(currentData, needIncludeInput) {
@@ -850,308 +855,114 @@ $(function() {
 
   // 关闭 设备
   function closeDevice() {
-    closeCamera()
-    updateRealtimePreviewUrl()
-
     if (!deviceInstance) return
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
-      if (!lodash.isFunction(deviceInstance.getPreviewURL)) {
-        deviceInstance.use()
-        deviceInstance.disconnect()
-      }
-    } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
-      var qWebChannel = HighSpeedCamera.qWebChannel
-
-      qWebChannel.use()
-      qWebChannel.disconnect()
-    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
+    if (
+      deviceName === DEVICE_NAME_FOR_ZITU ||
+      deviceName === DEVICE_NAME_FOR_YINGYUAN ||
+      deviceName === DEVICE_NAME_FOR_FUJITSU_DSW ||
+      deviceName === DEVICE_NAME_FOR_FUJITSU_7140
+    ) {
       deviceInstance.use()
       deviceInstance.disconnect()
     }
 
-    dealTakePhotoResult(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
+    dealScanItem(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
 
     updateDeviceInstance(null)
   }
 
   // 开始 扫描
-  function startScan(needAppendToPhotoLists) {
-    needAppendToPhotoLists = needAppendToPhotoLists === true
+  function startScan(needToggle) {
+    needToggle = needToggle === true
 
-    if (appInstance && !appInstance.canTakePhoto) {
-      return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者拍摄数量已达上线！！！'))
+    if (!deviceInstance) return false
+
+    if (appInstance && !appInstance.canScan) {
+      if (!needToggle) return null
+
+      // TODO 停止扫描
+
+      return
     }
 
-    dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
+    startScanStatus()
 
-    if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
-      if (appInstance) appInstance.isTakingPhoto = true
-
-      return handshakeCallGet('snapshot')
-        .then(function(result) {
-          dealTakePhotoResult(result)
-
-          return result
-        })
-        .finally(function() {
-          if (appInstance) appInstance.isTakingPhoto = false
-
-          delete dealTakePhotoResult.needAppendToPhotoLists
-        })
+    if (deviceName === DEVICE_NAME_FOR_ZITU) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_DSW) {
+      // TODO
+    } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) {
+      // TODO
     }
 
-    if (!deviceInstance) {
-      delete dealTakePhotoResult.needAppendToPhotoLists
-
-      return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
-    }
-
-    var cameraIndex = void 0
-    var realtimePreviewImage = void 0
-
-    if (appInstance) {
-      cameraIndex = appInstance.cameraIndex
-      realtimePreviewImage = appInstance.realtimePreviewImage
-    }
-
-    var camera = getCamera()
-
-    if (!camera) {
-      delete dealTakePhotoResult.needAppendToPhotoLists
-
-      return Promise.reject(new Error('拍摄画面不存在，请切换后重试！！！'))
-    }
-
-    if (appInstance) appInstance.isTakingPhoto = true
-
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
-      cameraIndex = +cameraIndex
-      cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
-
-      if (lodash.isFunction(deviceInstance.getPreviewURL)) {
-        return CanvasFamily.getImageBlobCanvas(realtimePreviewImage)
-          .then(function(result) {
-            delete result.canvas
-            delete result.context
-
-            dealTakePhotoResult(result)
-
-            return result
-          })
-          .finally(function() {
-            if (appInstance) appInstance.isTakingPhoto = false
-
-            delete dealTakePhotoResult.needAppendToPhotoLists
-          })
-      } else deviceInstance.takePhoto(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
-      deviceInstance.takePhoto(cameraIndex)
-    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
-      var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
-
-      if (takePhotoResult instanceof Error) return Promise.reject(takePhotoResult)
-      else if (takePhotoResult) return Promise.resolve(takePhotoResult)
-
-      return Promise.reject(new Error('获取拍照图片失败！！！'))
-    }
-
-    return new Promise(function(resolve, reject) {
-      dealTakePhotoResult.reject = reject
-      dealTakePhotoResult.resolve = resolve
-
-      dealTakePhotoResult.timerId = setTimeout(function(e) {
-        if (!dealTakePhotoResult.timerId) return
-
-        dealTakePhotoResult.timerId = 0
-
-        dealTakePhotoResult(new Error('拍照超时！！！'))
-      }, 3000)
-    })
+    return true
   }
 
-  // 处理 拍照结果，仅返回 null 或者 真实有效的拍照结果
-  function dealTakePhotoResult(takePhotoResult) {
-    var result = takePhotoResult
+  // 处理 扫描项
+  function dealScanItem(scanItem, notCareResult) {
+    notCareResult = notCareResult === true
 
-    var reject = dealTakePhotoResult.reject
-    var resolve = dealTakePhotoResult.resolve
+    var result = scanItem
 
-    var timerId = dealTakePhotoResult.timerId
-    var isTimeout = timerId === 0 || result instanceof Error
-    var needAppendToPhotoLists = dealTakePhotoResult.needAppendToPhotoLists === true
+    scanItem = fixScanItem(scanItem)
 
-    delete dealTakePhotoResult.reject
-    delete dealTakePhotoResult.resolve
-    delete dealTakePhotoResult.timerId
-    delete dealTakePhotoResult.needAppendToPhotoLists
+    if (result instanceof Error || (!notCareResult && lodash.isEmpty(scanItem))) return
 
-    clearTimeout(timerId)
+    scanItem.deviceUsage = deviceUsage
 
-    if (!lodash.isFunction(reject)) reject = lodash.noop
-    if (!lodash.isFunction(resolve)) resolve = lodash.noop
-
-    if (appInstance) appInstance.isTakingPhoto = false
-
-    takePhotoResult = fixImageItem(takePhotoResult)
-
-    if (isTimeout || !takePhotoResult) {
-      if (isTimeout && !(result instanceof Error)) result = new Error('拍照失败！！！')
-
-      reject(result)
-
-      return takePhotoResult
-    }
-
-    takePhotoResult.deviceUsage = deviceUsage
-
-    resolve(takePhotoResult)
-    handshakeModelEmit(TAKE_PHOTO_EVENT, takePhotoResult)
-
-    if (!appInstance || !needAppendToPhotoLists) return takePhotoResult
-
-    var photoLists = appInstance.photoLists
-
-    if (needPreview) {
-      photoLists = fixImageLists(photoLists)
-
-      photoLists.unshift(takePhotoResult)
-    } else photoLists = [takePhotoResult]
-
-    appInstance.photoLists = photoLists
-
-    return takePhotoResult
+    handshakeModelEmit(SCAN_RESULT_EVENT, scanItem)
   }
 
   // 初始化 设备
   function initializeDevice() {
     updateDeviceName()
 
+    var _deviceName = void 0
     var _deviceInstance = null
 
-    var deviceNameLists = []
+    var CONSTANT = {}
+    var DEVICE_NAME_MAP = {}
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
-      _deviceInstance = new KodaCameraService.Koda(devicePort, deviceIp)
+    if (
+      deviceName === DEVICE_NAME_FOR_ZITU ||
+      deviceName === DEVICE_NAME_FOR_YINGYUAN ||
+      deviceName === DEVICE_NAME_FOR_FUJITSU_7140
+    ) {
+      DEVICE_NAME_MAP = HighScan.DEVICE_NAME_MAP
 
-      var cameraServiceInstance = new KodaCameraService.CameraService(devicePort, deviceIp)
+      _deviceName = DEVICE_NAME_MAP.ZITU
 
-      if (_deviceInstance) {
-        _deviceInstance.use(function(context, next) {
-          var data = context.data || {}
-          var action = context.action
-          var errorCode = context.errorCode
-          var messageType = context.messageType
+      if (deviceName === DEVICE_NAME_FOR_YINGYUAN) _deviceName = DEVICE_NAME_MAP.YINGYUAN
+      else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) _deviceName = DEVICE_NAME_MAP.FUJITSU7140
 
-          var url = data.url
-          var base64 = data.base64
+      _deviceInstance = HighScan.getHighScanInstanceByDeviceName(_deviceName, devicePort, deviceIp)
 
-          var isSuccess = errorCode === KodaCameraService.SUCCESS_CODE
+      CONSTANT = _deviceInstance.CONSTANT
 
-          if (messageType === KodaCameraService.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
-
-          if (!deviceInstance) return
-
-          if (messageType === KodaCameraService.MESSAGE_TYPE_CLOSE || messageType === KodaCameraService.MESSAGE_TYPE_FAILURE) {
-            closeDevice()
-
-            _deviceInstance = null
-
-            return
-          }
-
-          if (!isSuccess) return
-
-          if (action === KodaCameraService.HSC_PREVIEW) {
-            updateRealtimePreviewUrl(url)
-          } else if (action === KodaCameraService.HSC_TAKE_PHOTO) {
-            var base64Image = base64
-
-            base64 = String(base64 || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
-
-            var result = { base64: base64, base64Image: base64Image }
-
-            dealTakePhotoResult(result)
-          }
-        })
-      } else _deviceInstance = cameraServiceInstance
-
-      cameraServiceInstance.getDeviceStatus(true)
-        .catch(function(error) {
-          var code = error && error.code
-
-          if (code !== 'ERR_NETWORK') return null
-
-          closeDevice()
-
-          _deviceInstance = null
-
-          return Promise.reject(error)
-        })
-        .then(function(deviceNameLists) {
-          updateDeviceInstance(_deviceInstance)
-
-          if (deviceNameLists === null) return
-
-          updateCameraLists(deviceNameLists, true)
-
-          openCamera()
-        })
-    } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
-      var qWebChannel = HighSpeedCamera.qWebChannel
-
-      var DEVICE_TYPE_SUB = HighSpeedCamera.DEVICE_TYPE_ENUM.SUB
-      var DEVICE_TYPE_MAIN = HighSpeedCamera.DEVICE_TYPE_ENUM.MAIN
-
-      _deviceInstance = HighSpeedCamera.highSpeedCameraFactory({
-        connectPC: [[true, false], connectPC],
-        connectServerInfo: connectServerInfo
-      })
-
-      qWebChannel.use(function(context, next) {
+      _deviceInstance.use(function(context, next) {
+        var result = context.data || {}
+        var action = context.action
+        var errorCode = context.errorCode
         var messageType = context.messageType
 
-        if (messageType !== HighSpeedCamera.MESSAGE_TYPE_CLOSE && messageType !== HighSpeedCamera.MESSAGE_TYPE_FAILURE) return
+        var data = result.data
 
-        closeDevice()
-      })
+        var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
-      function connectPC(base64, type, deviceType) {
-        if (type === HighSpeedCamera.CAMERA_KEY) {
-          updateRealtimePreviewUrl(base64)
+        console.log('context', isSuccess, data, context)
 
-          // if (deviceType === DEVICE_TYPE_MAIN) updateRealtimePreviewUrl(base64)
-          // else if (deviceType === DEVICE_TYPE_SUB) updateRealtimePreviewUrl(base64)
-        } else if (type === HighSpeedCamera.PHOTO_KEY) {
-          dealTakePhotoResult(base64)
+        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
-          // if (deviceType === DEVICE_TYPE_MAIN) dealTakePhotoResult(base64)
-          // else if (deviceType === DEVICE_TYPE_SUB) dealTakePhotoResult(base64)
-        }
-      }
+        if (!deviceInstance) return
 
-      function connectServerInfo(message, type, prefix) {
-        var label = ''
-
-        if (type === HighSpeedCamera.FILE_BASE64_KEY) {
-          // TODO `${prefix}${message}`
-        } else if (type === HighSpeedCamera.MAIN_DEVICE_NAME_KEY) {
-          label = message + '::' + DEVICE_TYPE_MAIN
-
-          deviceNameLists.push({ label: '文档 ' + label, value: label })
-
-          debouncedUpdateCameraLists(deviceNameLists, true)
-        } else if (type === HighSpeedCamera.SUB_DEVICE_NAME_KEY) {
-          label = message + '::' + DEVICE_TYPE_SUB
-
-          deviceNameLists.push({ label: '人像 ' + label, value: label })
-
-          debouncedUpdateCameraLists(deviceNameLists, true)
-        }
-      }
-
-      qWebChannel.checkReady().then(function(isConnected) {
-        if (!isConnected) {
+        if (
+          messageType === CONSTANT.MESSAGE_TYPE_CLOSE ||
+          messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
+          (deviceName !== 123456 && messageType === CONSTANT.MESSAGE_TYPE_ERROR)
+        ) {
           closeDevice()
 
           _deviceInstance = null
@@ -1159,11 +970,15 @@ $(function() {
           return
         }
 
-        updateDeviceInstance(_deviceInstance)
-
-        openCamera()
+        if (deviceName === DEVICE_NAME_FOR_ZITU) {
+          // TODO
+        } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
+          // TODO
+        } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) {
+          // TODO
+        }
       })
-    } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
+    } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_DSW) {
       _deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
       _deviceInstance.use(function(context, next) {
@@ -1177,15 +992,11 @@ $(function() {
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) {
-          updateDeviceInstance(_deviceInstance)
-
-          openCamera()
-        }
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
         if (!deviceInstance) return
 
-        if (messageType === HardwareIntegration.MESSAGE_TYPE_CLOSE || messageType === HardwareIntegration.MESSAGE_TYPE_FAILURE) {
+        if (messageType === HardwareIntegration.MESSAGE_TYPE_CLOSE || messageType === HardwareIntegration.MESSAGE_TYPE_ERROR) {
           closeDevice()
 
           _deviceInstance = null
@@ -1193,22 +1004,14 @@ $(function() {
           return
         }
 
-        if (type !== HardwareIntegration.CAMERA_TYPE) return
+        if (type !== HardwareIntegration.HIGH_SCAN_TYPE) return
 
-        if (method === HardwareIntegration.CAMERA_CAMERAING) {
-          var base64 = deviceInstance.cameraBase64
-
-          updateRealtimePreviewUrl(base64)
-        } else if (method === HardwareIntegration.CAMERA_GET_LISTS) {
-          deviceNameLists = isSuccess && data && lodash.isArray(data.lists) ? data.lists : []
-
-          deviceNameLists = deviceNameLists.map(function(item) {
-            var label = item.name
-
-            return lodash.merge({}, item, { label: label, value: label })
-          })
-
-          updateCameraLists(deviceNameLists, true)
+        if (method === HardwareIntegration.HIGH_SCAN_START) {
+          // dealReadCardResult(data)
+        } else if (method === HardwareIntegration.HIGH_SCAN_SCANNING) {
+          // dealReadCardResult(data)
+        } else if (method === HardwareIntegration.HIGH_SCAN_SCANNED) {
+          // dealReadCardResult(data)
         }
       })
     } else _deviceInstance = null

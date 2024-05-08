@@ -833,10 +833,11 @@ $(function() {
 
     if (!deviceInstance) return
 
-    if (deviceName === DEVICE_NAME_FOR_HUASHI_DSW || deviceName === DEVICE_NAME_FOR_MHCX_DSW) {
-      deviceInstance.use()
-      deviceInstance.disconnect()
-    } else if (deviceName === DEVICE_NAME_FOR_SKOW) {
+    if (
+      deviceName === DEVICE_NAME_FOR_HUASHI_DSW ||
+      deviceName === DEVICE_NAME_FOR_MHCX_DSW ||
+      deviceName === DEVICE_NAME_FOR_SKOW
+    ) {
       deviceInstance.use()
       deviceInstance.disconnect()
     }
