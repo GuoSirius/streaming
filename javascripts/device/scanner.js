@@ -282,7 +282,7 @@ $(function() {
             return
           }
 
-          if (val) handshakeModelEmit(SCAN_STARTED_EVENT)
+          fixScanStatus()
         },
         isScanFailure: function(val, oldVal) {
           if (!lodash.isBoolean(val)) {
@@ -291,7 +291,7 @@ $(function() {
             return
           }
 
-          if (val) handshakeModelEmit(SCAN_FAILURE_EVENT)
+          fixScanStatus()
         },
         isScanFinished: function(val, oldVal) {
           if (!lodash.isBoolean(val)) {
@@ -300,7 +300,7 @@ $(function() {
             return
           }
 
-          if (val) handshakeModelEmit(SCAN_FINISHED_EVENT)
+          fixScanStatus()
         },
         scanInformation: {
           deep: true,
@@ -652,64 +652,95 @@ $(function() {
 
   // 设置 扫描数量
   function setScannedCount(scannedCount) {
-    if (!appInstance) return
-
-    if (scannedCount == null) scannedCount = appInstance.scannedCount
-
-    scannedCount = Number.parseInt(scannedCount, 10) || 0
-    scannedCount = Math.max(scannedCount, 0)
-
-    appInstance.scannedCount = scannedCount
+    return updateCount(scannedCount, false, 'scannedCount')
   }
 
   // 更新 扫描数量
   function updateScannedCount(deltaCount) {
-    if (!appInstance) return
+    return updateCount(deltaCount, 'scannedCount')
+  }
 
-    if (deltaCount == null) deltaCount = 1
+  // 设置 扫描总数
+  function setScanningTotal(scanningTotal) {
+    return updateCount(scanningTotal, false, 'scanningTotal')
+  }
 
-    deltaCount = Number.parseInt(deltaCount, 10) || 0
-
-    var scannedCount = appInstance.scannedCount
-
-    scannedCount = Number.parseInt(scannedCount, 10) || 0
-    scannedCount = Math.max(scannedCount, 0)
-
-    scannedCount += deltaCount
-    scannedCount = Math.max(scannedCount, 0)
-
-    appInstance.scannedCount = scannedCount
+  // 更新 扫描总数
+  function updateScanningTotal(deltaCount) {
+    return updateCount(deltaCount, 'scanningTotal')
   }
 
   // 设置 上传数量
   function setUploadedCount(uploadedCount) {
-    if (!appInstance) return
-
-    if (uploadedCount == null) uploadedCount = appInstance.uploadedCount
-
-    uploadedCount = Number.parseInt(uploadedCount, 10) || 0
-    uploadedCount = Math.max(uploadedCount, 0)
-
-    appInstance.uploadedCount = uploadedCount
+    return updateCount(uploadedCount, false, 'uploadedCount')
   }
 
   // 更新 上传数量
   function updateUploadedCount(deltaCount) {
+    return updateCount(deltaCount, 'uploadedCount')
+  }
+
+  // 更新 数量
+  function updateCount(deltaCount, isUpdate, field) {
+    if (lodash.isString(isUpdate)) {
+      field = isUpdate
+      isUpdate = void 0
+    }
+
+    isUpdate = isUpdate !== false
+
+    var count = 0
+
+    if (isUpdate) {
+      if (deltaCount == null) deltaCount = 1
+
+      deltaCount = Number.parseInt(deltaCount, 10) || 0
+
+      count = lodash.get(appInstance, field, 0)
+    } else {
+      if (deltaCount == null) deltaCount = lodash.get(appInstance, field, 0)
+
+      count = deltaCount
+
+      deltaCount = 0
+    }
+
+    count = Number.parseInt(count, 10) || 0
+    count = Math.max(count, 0)
+
+    count += deltaCount
+    count = Math.max(count, 0)
+
+    if (lodash.has(appInstance, field)) appInstance[field] = count
+
+    return count
+  }
+
+  // 修正 扫描状态
+  function fixScanStatus() {
     if (!appInstance) return
 
-    if (deltaCount == null) deltaCount = 1
+    var isScanning = appInstance.isScanning
+    var isScanFailure = appInstance.isScanFailure
+    var isScanFinished = appInstance.isScanFinished
 
-    deltaCount = Number.parseInt(deltaCount, 10) || 0
+    var statusLists = [isScanning, isScanFailure, isScanFinished]
 
-    var uploadedCount = appInstance.uploadedCount
+    statusLists = statusLists.filter(function(item) {
+      return !!item
+    })
 
-    uploadedCount = Number.parseInt(uploadedCount, 10) || 0
-    uploadedCount = Math.max(uploadedCount, 0)
+    if (statusLists.length < 2) {
+      if (isScanFailure) debounceHandshakeModelEmit(SCAN_FAILURE_EVENT)
+      else if (isScanning) debounceHandshakeModelEmit(SCAN_STARTED_EVENT)
+      else if (isScanFinished) debounceHandshakeModelEmit(SCAN_FINISHED_EVENT)
 
-    uploadedCount += deltaCount
-    uploadedCount = Math.max(uploadedCount, 0)
+      return
+    }
 
-    appInstance.uploadedCount = uploadedCount
+    if (isScanFailure) scanFailureStatus()
+    else if (isScanning) startScanStatus()
+    else if (isScanFinished) scanSuccessStatus()
   }
 
   // 修正 扫描结果

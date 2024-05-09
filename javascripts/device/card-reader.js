@@ -27,6 +27,8 @@ $(function() {
   var DEVICE_STAGING_DATA_DURATION = 60
 
   var READ_CARD_EVENT = 'read-card'
+  var READ_CARD_STARTED_EVENT = 'read-started-card'
+  var READ_CARD_STOPPED_EVENT = 'read-stopped-card'
   var READ_CARD_CANCEL_EVENT = 'read-card-cancel'
   var READ_CARD_CONFIRM_EVENT = 'read-card-confirm'
 
@@ -260,6 +262,16 @@ $(function() {
       watch: {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
+        },
+        isReading: function(val, oldVal) {
+          if (!lodash.isBoolean(val)) {
+            this.isReading = !!val
+
+            return
+          }
+
+          if (val) handshakeModelEmit(READ_CARD_STARTED_EVENT)
+          else handshakeModelEmit(READ_CARD_STOPPED_EVENT)
         },
         cardType: function(val, oldVal) {
           // if (oldVal != null) stopRead(oldVal)

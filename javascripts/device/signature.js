@@ -35,6 +35,8 @@ $(function() {
   var SFP_RESULT_EVENT = 'sfp-result'
   var SFP_CANCEL_EVENT = 'sfp-cancel'
   var SFP_CONFIRM_EVENT = 'sfp-confirm'
+  var SFP_STARTED_EVENT = 'sfp-started-confirm'
+  var SFP_ENDED_EVENT = 'sfp-ended-confirm'
 
   var PDF_KEY = 'pdf'
   var SFP_KEY = 'sfp'
@@ -634,6 +636,16 @@ $(function() {
           this.$nextTick(function() {
             updateViewerJs()
           })
+        },
+        isSFPing: function(val, oldVal) {
+          if (!lodash.isBoolean(val)) {
+            this.isSFPing = !!val
+
+            return
+          }
+
+          if (val) handshakeModelEmit(SFP_STARTED_EVENT)
+          else handshakeModelEmit(SFP_ENDED_EVENT)
         },
         enableRecord: {
           immediate: true,

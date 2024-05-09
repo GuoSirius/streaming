@@ -165,9 +165,14 @@ $(function() {
     return true
   }
 
+  var debounceHandshakeModelEmit = lodash.debounce(handshakeModelEmit, 300, { leading: true, trailing: false })
+  var debouncePostHandshakeModelEmit = lodash.debounce(handshakeModelEmit, 300, { leading: false, trailing: true })
+
   window.handshakeOn = handshakeOn
   window.handshakeCallGet = handshakeCallGet
   window.handshakeModelEmit = handshakeModelEmit
+  window.debounceHandshakeModelEmit = debounceHandshakeModelEmit
+  window.debouncePostHandshakeModelEmit = debouncePostHandshakeModelEmit
 
   window.initializePostmate = initializePostmate
   window.initializePostmateModel = initializePostmateModel
