@@ -31,8 +31,9 @@ $(function() {
   var SCAN_CONFIRM_EVENT = 'scan-confirm'
   var SCAN_STARTED_EVENT = 'scan-started'
   var SCAN_FAILURE_EVENT = 'scan-failure'
-  var SCAN_UPLOADED_EVENT = 'scan-uploaded'
   var SCAN_FINISHED_EVENT = 'scan-finished'
+  var SCAN_UPLOADED_EVENT = 'scan-uploaded'
+  var SCAN_UPLOAD_FAILURE_EVENT = 'scan-upload-failure'
   var SCAN_UPLOAD_FINISHED_EVENT = 'scan-upload-finished'
 
   var DEVICE_NAME_FOR_ZITU = 'zitu' // 紫图扫描仪
@@ -90,6 +91,13 @@ $(function() {
 
   scanInformation = fixScanInformation(scanInformation)
 
+  var usePLimit = queryString.usePLimit != null && !FALSITY_REGEXP.test(queryString.usePLimit)
+  var maxConcurrencyCount = +queryString.maxConcurrencyCount || 5
+
+  maxConcurrencyCount = Number.parseInt(maxConcurrencyCount, 10) || 5
+  maxConcurrencyCount = Math.max(maxConcurrencyCount, 1)
+  maxConcurrencyCount = Math.min(maxConcurrencyCount, 8)
+
   var uploadUrl = queryString.uploadUrl || '/device-scanner-api/uploadBase64'
   var uploadData = queryString.uploadData
   var fileField = queryString.fileField || 'base64'
@@ -110,6 +118,15 @@ $(function() {
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var pLimit = PLimit.pLimitFactory(maxConcurrencyCount)
+  var pQueue = PLimit.pQueueFactory(maxConcurrencyCount)
+
+  pQueue.on('idle', function() {
+    console.log('The queue is idle.  Size: ' + pQueue.size + '  Pending: ' + pQueue.pending)
+
+    handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT)
+  })
 
   var handshake = null
   var appInstance = null
@@ -747,9 +764,25 @@ $(function() {
   function fixScanResult(scanResult, needScanResult) {
     needScanResult = needScanResult !== false
 
-    if (!lodash.isPlainObject(scanResult)) scanResult = {}
+    if (lodash.isString(scanResult)) scanResult = { base64Image: scanResult }
+    else if (!lodash.isPlainObject(scanResult)) scanResult = {}
 
-    // TODO 正式修正
+    var base64 = scanResult.base64
+    var filename = scanResult.filename || scanResult.imageName
+    var base64Image = scanResult.base64Image || scanResult.image || scanResult.base64
+
+    base64 = String(base64Image || '').replace(CustomValidator.BASE64_URL_REGEXP, '')
+
+    if (base64) {
+      if (!CustomValidator.BASE64_URL_REGEXP.test(base64Image)) {
+        base64Image = 'data:image/jpg;base64,' + base64
+      }
+
+      if (!filename) filename = nanoid() + '.jpg'
+      else if (!/\.[a-z]{3,5}$/i.test(filename)) filename += '.jpg'
+
+      scanResult = { base64: base64, filename: filename, base64Image: base64Image }
+    } else scanResult = {}
 
     if (!lodash.isEmpty(scanResult)) {
       scanResult.deviceUsage = deviceUsage
@@ -1023,12 +1056,17 @@ $(function() {
 
     if (
       deviceName === DEVICE_NAME_FOR_ZITU ||
-      deviceName === DEVICE_NAME_FOR_YINGYUAN ||
       deviceName === DEVICE_NAME_FOR_FUJITSU_DSW ||
       deviceName === DEVICE_NAME_FOR_FUJITSU_7140
     ) {
       deviceInstance.use()
       deviceInstance.disconnect()
+    } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
+      deviceInstance.use()
+
+      if (deviceInstance.socketIO && lodash.isFunction(deviceInstance.socketIO.disconnect)) {
+        deviceInstance.socketIO.disconnect()
+      }
     }
 
     updateDeviceInstance(null)
@@ -1071,6 +1109,8 @@ $(function() {
 
     scanResult = fixScanResult(scanResult)
 
+    console.log('scanResult', result, scanResult)
+
     if (result instanceof Error || (!notCareResult && lodash.isEmpty(scanResult))) {
       if (result instanceof Error) scanFailureStatus()
 
@@ -1079,8 +1119,58 @@ $(function() {
 
     scanResult.deviceUsage = deviceUsage
 
+    updateScannedCount()
+    updateScanningTotal()
+
+    uploadScanResult(scanResult)
     handshakeModelEmit(SCAN_RESULT_EVENT, scanResult)
   }
+
+  // 上传 扫描结果
+  function uploadScanResult(scanResult) {
+    if (!needUpload) return null
+
+    if (scanResult instanceof Error) return false
+
+    scanResult = fixScanResult(scanResult)
+
+    if (lodash.isEmpty(scanResult)) return false
+
+    var canEmit = false
+
+    var base64 = scanResult.base64
+    var filename = scanResult.filename
+
+    function task() {
+      return uploadApi(base64, filename)
+        .finally(function() {
+          dealUploadIndex()
+        })
+        .then(function(result) {
+          updateUploadedCount()
+
+          handshakeModelEmit(SCAN_UPLOADED_EVENT, { result: result, scanResult: scanResult })
+        })
+        .catch(function(error) {
+          handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, { error: error, scanResult: scanResult })
+        })
+        .finally(function() {
+          if (!usePLimit || pLimit.activeCount || pLimit.pendingCount) return
+
+          scanResult.scanResult = lodash.cloneDeep(scanResult)
+
+          handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
+        })
+    }
+
+    if (usePLimit) pLimit(task)
+    else pQueue.add(task)
+
+    return true
+  }
+
+  // 处理 上传索引
+  function dealUploadIndex() {}
 
   // 初始化 设备
   function initializeDevice() {
@@ -1116,19 +1206,32 @@ $(function() {
         var functionName = context.functionName
 
         var data = result.data
+        var code = result.code
+        var filename = result.filename
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
         console.log('context', isSuccess, data, context)
 
-        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
+        if (
+          messageType === CONSTANT.MESSAGE_TYPE_OPEN ||
+          (deviceName === DEVICE_NAME_FOR_YINGYUAN && messageType === CONSTANT.CONNECT_SUCCESS)
+        ) {
+          updateDeviceInstance(_deviceInstance)
+        }
 
         if (!deviceInstance) return
 
         if (
           messageType === CONSTANT.MESSAGE_TYPE_CLOSE ||
           messageType === CONSTANT.MESSAGE_TYPE_FAILURE ||
-          messageType === CONSTANT.MESSAGE_TYPE_ERROR
+          messageType === CONSTANT.MESSAGE_TYPE_ERROR ||
+          (
+            deviceName === DEVICE_NAME_FOR_YINGYUAN && (
+            messageType === CONSTANT.CONNECT_FAILURE ||
+            messageType === CONSTANT.CONNECT_TIMEOUT ||
+            messageType === CONSTANT.CONNECT_INTERRUPTED
+          ))
         ) {
           closeDevice()
 
@@ -1144,14 +1247,41 @@ $(function() {
             if (!isSuccess) scanFailureStatus()
             // else startScanStatus()
           } else if (functionName === CONSTANT.IMAGE_SAVE_DONE) {
-            dealScanResult(data)
+            dealScanResult(result)
           } else if (functionName === CONSTANT.SCAN_COMPLETE) {
             scanSuccessStatus()
           }
         } else if (deviceName === DEVICE_NAME_FOR_YINGYUAN) {
-          // TODO
+          // TODO 待验证，可能需要配合 action 一起控制
+          isSuccess = errorCode === CONSTANT.SUCCESS_OK
+
+          if (!isSuccess) scanFailureStatus()
+          else if (code === CONSTANT.REALTIME_IMAGE_CODE) {
+            dealScanResult(result)
+          } else if (code === CONSTANT.SCAN_OVER_CODE) {
+            scanSuccessStatus()
+          }
         } else if (deviceName === DEVICE_NAME_FOR_FUJITSU_7140) {
-          // TODO
+          isSuccess = errorCode === CONSTANT.SUCCESS_OK
+
+          if (!isSuccess) scanFailureStatus()
+          else if (action === CONSTANT.SCANNING_NOTIFY) {
+            deviceInstance
+              .convertToBase64(filename)
+              .then(function(result) {
+                var data = result.data || {}
+
+                dealScanResult(data)
+              })
+              .catch(function(error) {
+                // TODO 有必要 catch 吗？有待验证
+                dealScanResult(error)
+
+                return Promise.reject(error)
+              })
+          } else if (action === CONSTANT.SCAN_FINISHED_NOTIFY) {
+            scanSuccessStatus()
+          }
         }
       })
 
@@ -1185,8 +1315,6 @@ $(function() {
         var method = result.method
 
         var isSuccess = errorCode === HardwareIntegration.SUCCESS_CODE
-
-        console.log('context', isSuccess, data, context)
 
         if (messageType === HardwareIntegration.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
 
