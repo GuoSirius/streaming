@@ -92,7 +92,11 @@ $(function() {
   scanInformation = fixScanInformation(scanInformation)
 
   var usePLimit = queryString.usePLimit != null && !FALSITY_REGEXP.test(queryString.usePLimit)
+  var maxRetryCount = +queryString.maxRetryCount
   var maxConcurrencyCount = +queryString.maxConcurrencyCount || 5
+
+  if (maxRetryCount !== 0) maxRetryCount = Number.parseInt(maxRetryCount, 10) || 3
+  maxRetryCount = Math.max(maxRetryCount, 0)
 
   maxConcurrencyCount = Number.parseInt(maxConcurrencyCount, 10) || 5
   maxConcurrencyCount = Math.max(maxConcurrencyCount, 1)
@@ -125,8 +129,13 @@ $(function() {
   pQueue.on('idle', function() {
     console.log('The queue is idle.  Size: ' + pQueue.size + '  Pending: ' + pQueue.pending)
 
-    handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT)
+    // handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT)
   })
+
+  var concurrencyCache = {}
+  var concurrencyCount = 0
+  var latestConcurrencyIndex = 0
+  var finishedConcurrencyIndex = 0
 
   var handshake = null
   var appInstance = null
@@ -188,7 +197,11 @@ $(function() {
 
     WindowQueryString.registerBeforeUnload(function(e) {
       if (hasDirtyData) stagingCurrentData()
-    }, false)
+
+      if (!deviceInstance || (!lodash.get(appInstance, 'isScanning') && !lodash.get(appInstance, 'isUploading'))) {
+        return false
+      }
+    })
   }
 
   // 初始化 应用
@@ -206,6 +219,7 @@ $(function() {
           isScanning: false,
           isScanFailure: false,
           isScanFinished: false,
+          isUploading: false,
           scannedCount: 0,
           scanningTotal: 0,
           uploadedCount: 0,
@@ -257,11 +271,13 @@ $(function() {
           return scanText
         },
         scanType: function() {
+          var isScanning = this.isScanning
           var isScanFailure = this.isScanFailure
 
           var scanType = 'primary'
 
-          if (isScanFailure) scanType = 'danger'
+          if (isScanning) scanType = 'success'
+          else if (isScanFailure) scanType = 'danger'
 
           return scanType
         },
@@ -319,6 +335,9 @@ $(function() {
 
           fixScanStatus()
         },
+        isUploading: function(val, oldVal) {
+          this.isUploading = needUpload && !!val
+        },
         scanInformation: {
           deep: true,
           immediate: true,
@@ -372,6 +391,7 @@ $(function() {
     var isScanning = appInstance.isScanning
     var isScanFailure = appInstance.isScanFailure
     var isScanFinished = appInstance.isScanFinished
+    var isUploading = appInstance.isUploading
     var scannedCount = appInstance.scannedCount
     var scanningTotal = appInstance.scanningTotal
     var uploadedCount = appInstance.uploadedCount
@@ -402,6 +422,7 @@ $(function() {
       isScanning: isScanning,
       isScanFailure: isScanFailure,
       isScanFinished: isScanFinished,
+      isUploading: isUploading,
       scannedCount: scannedCount,
       scanningTotal: scanningTotal,
       uploadedCount: uploadedCount,
@@ -1109,8 +1130,6 @@ $(function() {
 
     scanResult = fixScanResult(scanResult)
 
-    console.log('scanResult', result, scanResult)
-
     if (result instanceof Error || (!notCareResult && lodash.isEmpty(scanResult))) {
       if (result instanceof Error) scanFailureStatus()
 
@@ -1136,28 +1155,59 @@ $(function() {
 
     if (lodash.isEmpty(scanResult)) return false
 
+    if (appInstance) appInstance.isUploading = true
+
+    // var index = ++concurrencyCount
+    var index = concurrencyCount++
     var canEmit = false
 
     var base64 = scanResult.base64
     var filename = scanResult.filename
 
+    scanResult.index = index
+
     function task() {
       return uploadApi(base64, filename)
-        .finally(function() {
-          dealUploadIndex()
-        })
         .then(function(result) {
+          var data = { index: index, result: result, scanResult: scanResult }
+
           updateUploadedCount()
 
-          handshakeModelEmit(SCAN_UPLOADED_EVENT, { result: result, scanResult: scanResult })
+          canEmit = dealUploadIndex(index)
+
+          if (!canEmit) concurrencyCache[index] = data
+          else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
         })
         .catch(function(error) {
-          handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, { error: error, scanResult: scanResult })
+          var data = { index: index, error: error, scanResult: scanResult }
+
+          if (!scanResult.retryCount) scanResult.retryCount = 1
+
+          if (scanResult.retryCount++ <= maxRetryCount) return task()
+
+          canEmit = dealUploadIndex(index)
+
+          if (!canEmit) concurrencyCache[index] = data
+          else handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
         })
         .finally(function() {
-          if (!usePLimit || pLimit.activeCount || pLimit.pendingCount) return
+          if (usePLimit) {
+            if (pLimit.pendingCount || pLimit.activeCount) return
+          } else if (pQueue.size || pQueue.pending) return
 
           scanResult.scanResult = lodash.cloneDeep(scanResult)
+
+          if (!canEmit) {
+            scanResult.hasScanUploadFinished = true
+
+            return
+          }
+
+          if (appInstance) {
+            if (appInstance.isScanning) return
+
+            appInstance.isUploading = false
+          }
 
           handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
         })
@@ -1170,7 +1220,60 @@ $(function() {
   }
 
   // 处理 上传索引
-  function dealUploadIndex() {}
+  function dealUploadIndex(index) {
+    index = Number.parseInt(index, 10) || 0
+    index = Math.max(index, 0)
+
+    if (index === finishedConcurrencyIndex + 1 || (index === 0 && index === finishedConcurrencyIndex)) {
+      finishedConcurrencyIndex = index
+
+      dealConcurrencyCache()
+
+      return true
+    }
+
+    return false
+  }
+
+  // 处理 并发缓存
+  function dealConcurrencyCache() {
+    var indexLists = lodash.keys(concurrencyCache)
+      .map(function(item) {
+        return +item
+      })
+      .sort(function(a, b) {
+        return a - b
+      })
+
+    lodash.forEach(function(item, index) {
+      // 理论上 不可能存在 小于等于 finishedConcurrencyIndex 的项目， 除非 concurrencyCount 计数产生循环 Number.MAX_SAFE_INTEGER
+      if (item <= finishedConcurrencyIndex) {
+        delete concurrencyCache[item]
+
+        return
+      }
+
+      if (finishedConcurrencyIndex + 1 !== item) return false
+
+      var data = concurrencyCache[item]
+
+      var error = data.error
+      var scanResult = data.scanResult
+
+      delete concurrencyCache[item]
+
+      if (error) handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
+      else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
+
+      if (scanResult.hasScanUploadFinished) {
+        if (appInstance) appInstance.isUploading = false
+
+        handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
+      }
+
+      finishedConcurrencyIndex = item
+    })
+  }
 
   // 初始化 设备
   function initializeDevice() {

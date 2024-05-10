@@ -1,1 +1,51 @@
+.device-content .device-content-box {
+  width: 745px;
+  height: 360px;
+  overflow: hidden;
+}
 
+.device-high-scan-scanner {
+  width: 360px;
+  height: 100%;
+  margin-right: 48px;
+  float: left;
+  font-size: 0;
+  position: relative;
+}
+
+.device-high-scan-scanner .device-high-scan-scanner-image {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+  vertical-align: middle;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.device-high-scan-main {
+  width: 336px;
+  height: 100%;
+  padding: 56px 0 12px;
+  overflow: hidden;
+}
+
+.device-high-scan-main .device-high-scan-title, .device-high-scan-main .device-high-scan-statistics {
+  margin-bottom: 36px;
+  color: #2F2F2F;
+  font-size: 24px;
+}
+
+.device-high-scan-main .device-high-scan-title {
+  line-height: 36px;
+}
+
+.device-high-scan-main .device-high-scan-statistics {
+}
+
+.device-high-scan-main  .device-high-scan-statistics .device-high-scan-scanned, .device-high-scan-main  .device-high-scan-statistics .device-high-scan-uploaded {
+  margin: 0 18px;
+  color: #428BF4;
+  font-size: 32px;
+}

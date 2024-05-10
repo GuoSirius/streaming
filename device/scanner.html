@@ -41,7 +41,27 @@
       <el-container class="device-container">
         <el-main class="device-main">
           <div class="device-content">
-            <div v-if="canOperate" ref="deviceContentBox" class="device-content-box"></div>
+            <div v-if="canOperate" ref="deviceContentBox" class="device-content-box">
+              <div class="device-high-scan-scanner">
+                <img class="device-high-scan-scanner-image" src="../images/device/scanner/scanner.png" alt="扫描仪" />
+              </div>
+
+              <div class="device-high-scan-main">
+                <p class="device-high-scan-title">请按图示将纸张倒置且正面朝下放置，点击下方按钮开始扫描</p>
+
+                <p class="device-high-scan-statistics">
+                  已扫描
+                  <span class="device-high-scan-scanned">{{ scannedCount }}</span>
+                  页
+                </p>
+
+                <p class="device-high-scan-statistics">
+                  已上传
+                  <span class="device-high-scan-uploaded">{{ uploadedCount }}</span>
+                  页
+                </p>
+              </div>
+            </div>
             <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
           </div>
 
@@ -53,7 +73,7 @@
               size="mini"
               filterable
               :clearable="false"
-              :disabled="!allowSwitchDevice"
+              :disabled="!allowSwitchDevice || isScanning || isUploading"
               automatic-dropdown
               default-first-option
               :popper-append-to-body="false"
