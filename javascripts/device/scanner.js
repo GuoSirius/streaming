@@ -1274,6 +1274,8 @@ $(function() {
 
       if (finishedConcurrencyIndex + 1 !== item) return false
 
+      finishedConcurrencyIndex = item
+
       var error = data.error
       var scanResult = data.scanResult
 
@@ -1282,13 +1284,11 @@ $(function() {
       if (error) handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
       else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
 
-      if (scanResult.hasScanUploadFinished) {
-        if (appInstance) appInstance.isUploading = false
+      if (!scanResult.hasScanUploadFinished) return
 
-        handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
-      }
+      if (appInstance) appInstance.isUploading = false
 
-      finishedConcurrencyIndex = item
+      handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
     })
   }
 
