@@ -661,6 +661,7 @@ $(function() {
   function getStagingData(needIncludeInput) {
     needIncludeInput = needIncludeInput !== false
 
+    var _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
     var hasStagingData = local.has(DEVICE_STAGING_DATA_KEY)
 
     var deleteStagingDataPromise = Promise.resolve()
@@ -669,7 +670,7 @@ $(function() {
 
     return deleteStagingDataPromise.then(function(result) {
       return db.getItem(DEVICE_STAGING_DATA_KEY).then(function(result) {
-        var _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
+        _stagingData = local.get(DEVICE_STAGING_DATA_KEY, {}) || {}
 
         _stagingData = result
 
