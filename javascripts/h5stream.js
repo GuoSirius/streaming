@@ -381,8 +381,11 @@ $(function() {
       if (pbConfig.__The_non_first_play_need_delete_the_moveto_property__) {
         delete pbConfig.moveto
         delete pbConfig.__The_non_first_play_need_delete_the_moveto_property__
-      } else if (pbConfig.moveto) pbConfig.__The_non_first_play_need_delete_the_moveto_property__ = true
-      else delete pbConfig.moveto
+      } else if (pbConfig.moveto) {
+        dealProgress(pbConfig.moveto)
+
+        pbConfig.__The_non_first_play_need_delete_the_moveto_property__ = true
+      } else delete pbConfig.moveto
 
       config.pbconf = pbConfig
     } else delete config.pbconf
