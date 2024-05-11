@@ -79,6 +79,7 @@ $(function() {
   var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
 
   var startDatetime = queryString.startDatetime || ''
+  var playDatetime = queryString.playDatetime || ''
   var endDatetime = queryString.endDatetime || ''
   var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
 
@@ -94,8 +95,10 @@ $(function() {
 
   // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
   startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  playDatetime = playDatetime.replace(TRIM_DATETIME_REGEXP, '')
   endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
   startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  playDatetime = dayjs(playDatetime) // 2022-08-25T16:42:00
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
@@ -104,6 +107,14 @@ $(function() {
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
   var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+  var moveto = void 0
+
+  if (isValidDatetime && playDatetime.isValid()) {
+    if (playDatetime.isBefore(startDatetime)) playDatetime = startDatetime.clone()
+    else if (playDatetime.isAfter(endDatetime)) playDatetime = endDatetime.clone()
+
+    moveto = playDatetime.format()
+  } else moveto = void 0
 
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)

@@ -90,6 +90,7 @@ $(function() {
   var serverpb = TRUTH_REGEXP.test(queryString.serverpb) || !!filename // false=NVR true=h5s
   var showposter = !FALSITY_REGEXP.test(queryString.showposter)
   var startDatetime = filename ? '' : queryString.startDatetime || ''
+  var playDatetime = filename ? '' : queryString.playDatetime || ''
   var endDatetime = filename ? '' : queryString.endDatetime || ''
 
   var useWSTwo = queryString.useWSTwo != null && !FALSITY_REGEXP.test(queryString.useWSTwo) && typeof h5jssdk !== 'undefined' && !!h5jssdk && lodash.isFunction(h5jssdk.H5sPlayerWS2)
@@ -103,8 +104,10 @@ $(function() {
 
   // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
   startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  playDatetime = playDatetime.replace(TRIM_DATETIME_REGEXP, '')
   endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
   startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  playDatetime = dayjs(playDatetime) // 2022-08-25T16:42:00
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
@@ -113,6 +116,14 @@ $(function() {
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
   var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+  var moveto = void 0
+
+  if (isValidDatetime && !filename && playDatetime.isValid()) {
+    if (playDatetime.isBefore(startDatetime)) playDatetime = startDatetime.clone()
+    else if (playDatetime.isAfter(endDatetime)) playDatetime = endDatetime.clone()
+
+    moveto = playDatetime.format(ISO8601_DATETIME_FORMAT)
+  } else moveto = void 0
 
   var isPlayback = isValidDatetime || serverpb
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
@@ -182,7 +193,7 @@ $(function() {
   var pbConfig = {
     begintime: begintime,
     endtime: endtime,
-    // moveto: '2024-05-12T080000+08',
+    moveto: moveto, // '2024-05-12T080000+08'
     autoplay: String(autoplay),
     serverpb: String(serverpb),
     showposter: String(showposter),
@@ -366,8 +377,15 @@ $(function() {
   }
 
   function createH5streamPlayer(needStop) {
-    if (isPlayback) config.pbconf = pbConfig
-    else delete config.pbconf
+    if (isPlayback) {
+      if (pbConfig.__The_non_first_play_need_delete_the_moveto_property__) {
+        delete pbConfig.moveto
+        delete pbConfig.__The_non_first_play_need_delete_the_moveto_property__
+      } else if (pbConfig.moveto) pbConfig.__The_non_first_play_need_delete_the_moveto_property__ = true
+      else delete pbConfig.moveto
+
+      config.pbconf = pbConfig
+    } else delete config.pbconf
 
     if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
     else if (useWSTwo) h5streamPlayer = new h5jssdk.H5sPlayerWS2(config)
@@ -561,6 +579,7 @@ $(function() {
         if (!h5streamPlayer) return
 
         h5streamPlayer.seek(deltaTime)
+        // h5streamPlayer.moveto('2024-05-12T080000+08')
       }, 1000)
     }
 
