@@ -754,8 +754,8 @@ $(function() {
       rotate: 0,
       isFlv: false,
       hotKey: true,
-      useWCS: false,
-      useMSE: true,
+      useWCS: false, // isHttps
+      useMSE: true, // 优先级高于 useWCS: true
       autoWasm: true,
       isResize: true,
       isFullResize: false,
@@ -907,6 +907,7 @@ $(function() {
       needPausePlay = false
     })
 
+    // TODO 也可监听 webFullscreen 事件
     player.on('fullscreen', function(isFullscreen) {
       // console.log('fullscreen', isFullscreen)
     })
