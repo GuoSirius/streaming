@@ -83,8 +83,6 @@ $(function() {
           // TODO JSON 解析异常
         }
 
-        !code || +code === 0 || /^2\d{2}$/.test(code)
-
         try {
           var code = data.code
           var message = data.msg || data.message

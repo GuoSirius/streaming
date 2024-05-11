@@ -822,6 +822,10 @@ $(function() {
 
     if (!lodash.isPlainObject(scanInformation)) scanInformation = {}
 
+    if (!needScanInformation && (!lodash.has(scanInformation, 'scannedCount') || !lodash.has(scanInformation, 'uploadedCount'))) {
+      return {}
+    }
+
     var scannedCount = scanInformation.scannedCount
     var uploadedCount = scanInformation.uploadedCount
     var scanningTotal = scanInformation.scanningTotal
@@ -865,13 +869,13 @@ $(function() {
 
       var _scanInformation = currentData.scanInformation
 
-      _scanInformation = fixScanInformation(_scanInformation)
+      _scanInformation = fixScanInformation(_scanInformation, false)
 
       if (appInstance) {
         if (lodash.isEmpty(_scanInformation)) _scanInformation = appInstance.scanInformation
       }
 
-      _scanInformation = fixScanInformation(_scanInformation)
+      _scanInformation = fixScanInformation(_scanInformation, false)
 
       if (!lodash.isEmpty(_scanInformation)) _stagingData.scanInformation = _scanInformation
 
@@ -911,7 +915,7 @@ $(function() {
 
         var _scanInformation = _stagingData.scanInformation
 
-        _scanInformation = fixScanInformation(_scanInformation)
+        _scanInformation = fixScanInformation(_scanInformation, false)
 
         if (!hasStagingData && needIncludeInput) {
           if (lodash.isEmpty(_scanInformation)) _scanInformation = scanInformation
