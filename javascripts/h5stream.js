@@ -42,11 +42,21 @@ $(function() {
 
   var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
   var streamcheck = queryString.streamcheck || DSW_CONSTANT.h5streamCheck
+  var buffersize = queryString.buffersize || DSW_CONSTANT.h5streamBuffersize
+  var h264cpumode = queryString.h264cpumode
   var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
   var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
   var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
 
   streamcheck = String(!FALSITY_REGEXP.test(streamcheck))
+
+  buffersize = Number.parseInt(buffersize, 10) || 0
+  buffersize = Math.max(buffersize, 0)
+  buffersize = String(buffersize)
+
+  h264cpumode = h264cpumode == null ? DSW_CONSTANT.h5streamH264cpumode : h264cpumode
+  h264cpumode = h264cpumode === '' || TRUTH_REGEXP.test(h264cpumode) // !FALSITY_REGEXP.test(h264cpumode)
+  h264cpumode = String(h264cpumode)
 
   if (streamprofile !== 'main' && streamprofile !== 'sub') {
     streamprofile = !FALSITY_REGEXP.test(streamprofile)
@@ -82,6 +92,7 @@ $(function() {
   var startDatetime = filename ? '' : queryString.startDatetime || ''
   var endDatetime = filename ? '' : queryString.endDatetime || ''
 
+  var useWSTwo = queryString.useWSTwo != null && !FALSITY_REGEXP.test(queryString.useWSTwo) && typeof h5jssdk !== 'undefined' && !!h5jssdk && lodash.isFunction(h5jssdk.H5sPlayerWS2)
   var useWebRTC = needWebRTC || (queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
@@ -171,6 +182,7 @@ $(function() {
   var pbConfig = {
     begintime: begintime,
     endtime: endtime,
+    // moveto: '2024-05-12T080000+08',
     autoplay: String(autoplay),
     serverpb: String(serverpb),
     showposter: String(showposter),
@@ -192,6 +204,8 @@ $(function() {
     hlsver: hlsver,
     rtcengine: rtcengine,
     streamcheck: streamcheck,
+    buffersize: buffersize,
+    h264cpumode: h264cpumode,
     streamprofile: streamprofile
   }
 
@@ -356,6 +370,7 @@ $(function() {
     else delete config.pbconf
 
     if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
+    else if (useWSTwo) h5streamPlayer = new h5jssdk.H5sPlayerWS2(config)
     else h5streamPlayer = new H5sPlayerWS(config)
 
     if (isPlayback) {

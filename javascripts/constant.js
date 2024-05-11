@@ -18,6 +18,8 @@ $(function() {
     h5streamHlsver: 'v1', // v1 is for ts, v2 is for fmp4
     h5streamCheck: 'true', // enable/disable check stream and reconnect, default is true, only valid for WS
     h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
+    h5streamBuffersize: '300', // jitter buffer, unit is ms, only for WS2, default is 300.
+    h5streamH264cpumode: 'false', // if h264cpumode is true, h264 will force use CPU. only for WS2, default is false
     ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
     NONE_REGEXP: /^\s*(?:null|undefined)\s*$/i,
     TRUTH_REGEXP: /^\s*(?:on|yes|true|1)\s*$/i,

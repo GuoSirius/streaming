@@ -51,6 +51,8 @@ function H5sAndroidPlatform(){
     return false;
 }
 
+var H5sAndriodPlatform = H5sAndroidPlatform
+
 /**
  *=================H5Player Create
  *

@@ -31,6 +31,6 @@ function H5SClusterGetConf(conf)
         // console.log("Cluster get play host", conf.host);
     }
 
-    // 20230424 添加返回
+    // 20240512 添加返回
     return conf
 }
