@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>Canvas DPR</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/font-awesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-shims.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v5-font-face.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/element-ui/index.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/viewerjs/viewer.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/buttons.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/element-ui.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/demo/demo.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/demo/canvas-device-pixel-ratio.css" />
+  </head>
+
+  <body>
+    <div v-cloak ref="app" id="app">
+      <el-container class="demo-container">
+        <el-main class="demo-main">
+          <div class="demo-content">
+            <el-row :gutter="12">
+              <el-col :span="8">
+                <h2>我是普通 文字</h2>
+                <p ref="text">我是清晰文字</p>
+              </el-col>
+
+              <el-col :span="8">
+                <h2>我是普通 Canvas</h2>
+                <canvas ref="canvas"></canvas>
+              </el-col>
+
+              <el-col :span="8">
+                <h2>我是普通 DPR&FontSize</h2>
+                <canvas ref="canvasDprFontSize"></canvas>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="12">
+              <el-col :span="8">
+                <h2>我是普通 DPR</h2>
+                <canvas ref="canvasDpr"></canvas>
+              </el-col>
+
+              <el-col :span="8">
+                <h2>我是普通 DPR&Scale</h2>
+                <canvas ref="canvasDprScale"></canvas>
+              </el-col>
+
+              <el-col :span="8">
+                <h2>我是普通 DPR&Scale&FontSize</h2>
+                <canvas ref="canvasDprScaleFontSize"></canvas>
+              </el-col>
+            </el-row>
+          </div>
+        </el-main>
+      </el-container>
+    </div>
+
+    <script src="../vendors/jquery.min.js"></script>
+    <script src="../vendors/store2/store2.min.js"></script>
+    <script src="../vendors/store2/extensions/store.on.js"></script>
+    <script src="../vendors/store2/extensions/store.dom.js"></script>
+    <script src="../vendors/store2/extensions/store.deep.js"></script>
+    <script src="../vendors/store2/extensions/store.array.js"></script>
+    <script src="../vendors/store2/extensions/store.cache.js"></script>
+    <script src="../vendors/store2/extensions/store.cookie.js"></script>
+    <script src="../vendors/store2/extensions/store.overflow.js"></script>
+    <script src="../vendors/file-saver/FileSaver.min.js"></script>
+    <script src="../vendors/localforage/localforage.min.js"></script>
+    <script src="../vendors/draggabilly/draggabilly.pkgd.min.js"></script>
+
+    <script src="../owner/vendors.bundle.js"></script>
+
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
+    <script src="../vendors/vue/vuex.min.js"></script>
+    <script src="../vendors/element-ui/index.js"></script>
+    <script src="../vendors/viewerjs/viewer.min.js"></script>
+
+    <script src="../owner/p-limit.bundle.js"></script>
+    <script src="../owner/canvas-family.bundle.js"></script>
+    <script src="../owner/storage-factory.bundle.js"></script>
+    <script src="../owner/postmate-iframe.bundle.js"></script>
+    <script src="../owner/custom-validator.bundle.js"></script>
+    <script src="../owner/broadcast-channel.bundle.js"></script>
+    <script src="../owner/get-available-media.bundle.js"></script>
+    <script src="../owner/window-query-string.bundle.js"></script>
+    <script src="../owner/element-resize-observer.bundle.js"></script>
+
+    <script src="../javascripts/constant.js"></script>
+    <script src="../javascripts/storage.js"></script>
+    <script src="../javascripts/request.js"></script>
+    <script src="../javascripts/postmate-iframe.js"></script>
+
+    <script src="../javascripts/element-ui.js"></script>
+
+    <script src="../javascripts/demo/canvas-device-pixel-ratio.js"></script>
+  </body>
+</html>
