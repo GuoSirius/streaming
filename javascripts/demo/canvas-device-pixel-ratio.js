@@ -163,11 +163,11 @@ $(function() {
     drawCanvas(canvasDprScaleFontSize, true, true, true)
 
     CanvasFamily.textToCanvas('我是清晰文字\n123', {
-      useScale: false,
+      // useScale: false,
       fontSize: 24,
       textColor: 'red',
       // textAlign: 'right',
-      // textAlign: 'center',
+      textAlign: 'center',
       fontFamily: 'sans-serif'
     }).then(function(result) {
       var canvas = result.canvas
