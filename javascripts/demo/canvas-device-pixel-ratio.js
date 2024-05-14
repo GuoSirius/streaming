@@ -36,6 +36,8 @@ $(function() {
   var deviceInstance = null
   var viewerJsInstance = null
 
+  var lineText = '我是清晰文本'
+
   var $document = $(document)
   var $app = $('#app')
 
@@ -162,18 +164,26 @@ $(function() {
     drawCanvas(canvasDprFontSize, true, false, true)
     drawCanvas(canvasDprScaleFontSize, true, true, true)
 
-    CanvasFamily.textToCanvas('我是清晰文字\n123', {
+    CanvasFamily.textToCanvas(lineText + '\n123', {
+      // needBlobCanvas: true,
       // useScale: false,
       fontSize: 24,
       textColor: 'red',
       // textAlign: 'right',
       textAlign: 'center',
       fontFamily: 'sans-serif'
-    }).then(function(result) {
-      var canvas = result.canvas
+    }, dpr || 10).then(function(result) {
+      console.log(result)
 
+      var canvas = result.canvas
+      var base64Image = result.base64Image
+
+      var image = document.createElement('img')
+
+      image.src = base64Image
       canvas.className = 'ignored'
 
+      text.after(image)
       text.after(canvas)
     })
   }
@@ -207,11 +217,11 @@ $(function() {
     context.fillStyle = 'red'
     context.textBaseline  = 'top'
 
-    console.log(context.measureText('我是清晰文字').width)
+    console.log(context.measureText(lineText).width)
 
-    context.fillText('我是清晰文字', width - 72, height - 24)
-    context.fillText('我是清晰文字', 0, 0)
-    // context.strokeText('我是清晰文字', 0, 0)
+    context.fillText(lineText, width - 72, height - 24)
+    context.fillText(lineText, 0, 0)
+    // context.strokeText(lineText, 0, 0)
 
     context.restore()
   }
