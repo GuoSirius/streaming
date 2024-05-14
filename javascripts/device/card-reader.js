@@ -306,7 +306,7 @@ $(function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
       },
       mounted: function() {
-        initializeViewerJs()
+        initializeViewerJs(void 0, this)
       },
       methods: {
         commandHandler: function() {},
@@ -809,7 +809,8 @@ $(function() {
     return _deviceInformation
   }
 
-  function initializeViewerJs(isForce) {
+  function initializeViewerJs(isForce, app) {
+    app = appInstance || app
     isForce = isForce === true
 
     if (viewerJsInstance instanceof Viewer && !isForce) return viewerJsInstance
@@ -818,9 +819,13 @@ $(function() {
 
     viewerJsInstance = null
 
-    if (!appInstance) return viewerJsInstance
+    if (!app) return viewerJsInstance
 
-    var element = appInstance.$refs.deviceContentBlock
+    var $refs = app.$refs
+
+    if (!$refs) return viewerJsInstance
+
+    var element = $refs.deviceContentBlock
 
     if (!element) return viewerJsInstance
 

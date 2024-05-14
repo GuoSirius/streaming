@@ -90,7 +90,7 @@ $(function() {
       mounted: function() {
         drawText(this)
 
-        initializeViewerJs()
+        initializeViewerJs(void 0, this)
       },
       methods: {
         fullscreenHandler: function() {
@@ -116,7 +116,8 @@ $(function() {
     else screenfull.request(_appDom)
   }
 
-  function initializeViewerJs(isForce) {
+  function initializeViewerJs(isForce, app) {
+    app = appInstance || app
     isForce = isForce === true
 
     if (viewerJsInstance instanceof Viewer && !isForce) return viewerJsInstance
@@ -125,9 +126,13 @@ $(function() {
 
     viewerJsInstance = null
 
-    if (!appInstance) return viewerJsInstance
+    if (!app) return viewerJsInstance
 
-    var element = appInstance.$refs.devicePreviewLists
+    var $refs = app.$refs
+
+    if (!$refs) return viewerJsInstance
+
+    var element = $refs.devicePreviewLists
 
     if (!element) return viewerJsInstance
 
@@ -171,6 +176,7 @@ $(function() {
       textColor: 'red',
       // textAlign: 'right',
       textAlign: 'center',
+      // fontWeight: 'bold',
       fontFamily: 'sans-serif'
     }, dpr || 10).then(function(result) {
       console.log(result)
@@ -213,7 +219,7 @@ $(function() {
 
     if (needScale) context.scale(dpr, dpr)
 
-    context.font = 'normal normal normal ' + fontSize + 'px serif,sans-serif'
+    context.font = 'normal normal normal normal ' + fontSize + 'px serif,sans-serif'
     context.fillStyle = 'red'
     context.textBaseline  = 'top'
 
