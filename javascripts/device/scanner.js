@@ -317,7 +317,7 @@ $(function() {
 
           fixScanStatus()
 
-          if (!val) dealConcurrencyCache
+          if (!val) dealConcurrencyCache()
         },
         isScanFailure: function(val, oldVal) {
           if (!lodash.isBoolean(val)) {
@@ -1185,10 +1185,9 @@ $(function() {
 
           updateUploadedCount()
 
-          canEmit = dealUploadIndex(index)
+          concurrencyCache[index] = data
 
-          if (!canEmit) concurrencyCache[index] = data
-          else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
+          canEmit = dealUploadIndex(index)
         })
         .catch(function(error) {
           var data = { index: index, error: error, scanResult: scanResult }
@@ -1197,10 +1196,9 @@ $(function() {
 
           if (scanResult.retryCount++ <= maxRetryCount) return task()
 
-          canEmit = dealUploadIndex(index)
+          concurrencyCache[index] = data
 
-          if (!canEmit) concurrencyCache[index] = data
-          else handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
+          canEmit = dealUploadIndex(index)
         })
         .finally(function() {
           setTimeout(function() {
@@ -1217,6 +1215,7 @@ $(function() {
             }
 
             if (appInstance) {
+              // 队列已空闲，尚未发送扫描结束通知，可能在等待继续放纸操作
               if (appInstance.isScanning) {
                 scanResult.hasScanUploadFinished = true
 
@@ -1245,8 +1244,6 @@ $(function() {
     index = Math.max(index, 0)
 
     if (index === finishedConcurrencyIndex + 1 || (index === 0 && index === finishedConcurrencyIndex)) {
-      finishedConcurrencyIndex = index
-
       dealConcurrencyCache()
 
       return true
@@ -1265,40 +1262,38 @@ $(function() {
         return a - b
       })
 
-    lodash.forEach(function(item, index) {
-      var data = concurrencyCache[item]
+    var indexListLength = indexLists.length
 
-      // 理论上 不可能存在 小于等于 finishedConcurrencyIndex 的项目， 除非 concurrencyCount 计数产生循环 Number.MAX_SAFE_INTEGER
-      if (item <= finishedConcurrencyIndex) {
+    lodash.forEach(indexLists, function(item, index) {
+      // 理论上 不可能存在 小于 finishedConcurrencyIndex 的项目，除非 concurrencyCount 计数产生循环 Number.MAX_SAFE_INTEGER
+      if (item < finishedConcurrencyIndex) {
         delete concurrencyCache[item]
-
-        // 队列已空闲，尚未发送扫描结束通知，可能在等待继续放纸操作
-        if (item === finishedConcurrencyIndex && data.hasScanUploadFinished) {
-          if (appInstance) appInstance.isUploading = false
-
-          handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
-        }
 
         return
       }
 
-      if (finishedConcurrencyIndex + 1 !== item) return false
+      if (finishedConcurrencyIndex !== item && finishedConcurrencyIndex + 1 !== item) return false
 
-      finishedConcurrencyIndex = item
+      var data = concurrencyCache[item]
 
       var error = data.error
       var scanResult = data.scanResult
+      var hasScanUploadFinished = data.hasScanUploadFinished
 
       delete concurrencyCache[item]
 
-      if (error) handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
-      else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
+      finishedConcurrencyIndex = item
 
-      if (!scanResult.hasScanUploadFinished) return
+      if (!hasScanUploadFinished) {
+        if (error) handshakeModelEmit(SCAN_UPLOAD_FAILURE_EVENT, data)
+        else handshakeModelEmit(SCAN_UPLOADED_EVENT, data)
+
+        return
+      } else if (indexListLength > 1) return
 
       if (appInstance) appInstance.isUploading = false
 
-      handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, scanResult)
+      handshakeModelEmit(SCAN_UPLOAD_FINISHED_EVENT, data)
     })
   }
 
