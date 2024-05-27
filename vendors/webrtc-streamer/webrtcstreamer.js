@@ -32,10 +32,11 @@ WebRtcStreamer.prototype._handleHttpErrors = function (response) {
  * Connect a WebRTC Stream to videoElement 
  * @param {string} videourl - id of WebRTC video stream
  * @param {string} audiourl - id of WebRTC audio stream
- * @param {string} options -  options of WebRTC call
- * @param {string} stream  -  local stream to send
+ * @param {string} options  -  options of WebRTC call
+ * @param {string} stream   -  local stream to send
+ * @param {string} prefmime -  prefered mime
 */
-WebRtcStreamer.prototype.connect = function(videourl, audiourl, options, localstream) {
+WebRtcStreamer.prototype.connect = function(videourl, audiourl, options, localstream, prefmime) {
 	this.disconnect();
 	
 	// getIceServers is not already received
@@ -45,11 +46,11 @@ WebRtcStreamer.prototype.connect = function(videourl, audiourl, options, localst
 		fetch(this.srvurl + "/api/getIceServers")
 			.then(this._handleHttpErrors)
 			.then( (response) => (response.json()) )
-			.then( (response) =>  this.onReceiveGetIceServers(response, videourl, audiourl, options, localstream))
+			.then( (response) =>  this.onReceiveGetIceServers(response, videourl, audiourl, options, localstream, prefmime))
 			.catch( (error) => this.onError("getIceServers " + error ))
 				
 	} else {
-		this.onReceiveGetIceServers(this.iceServers, videourl, audiourl, options, localstream);
+		this.onReceiveGetIceServers(this.iceServers, videourl, audiourl, options, localstream, prefmime);
 	}
 }
 
@@ -82,7 +83,7 @@ WebRtcStreamer.prototype.disconnect = function() {
 /*
 * GetIceServers callback
 */
-WebRtcStreamer.prototype.onReceiveGetIceServers = function(iceServers, videourl, audiourl, options, stream) {
+WebRtcStreamer.prototype.onReceiveGetIceServers = function(iceServers, videourl, audiourl, options, stream, prefmime) {
 	this.iceServers       = iceServers;
 	this.pcConfig         = iceServers || {"iceServers": [] };
 	try {            
@@ -106,6 +107,24 @@ WebRtcStreamer.prototype.onReceiveGetIceServers = function(iceServers, videourl,
 		// create Offer
 		this.pc.createOffer(this.mediaConstraints).then((sessionDescription) => {
 			console.log("Create offer:" + JSON.stringify(sessionDescription));
+
+			console.log(`video codecs:${Array.from(new Set(RTCRtpReceiver.getCapabilities("video")?.codecs?.map(codec => codec.mimeType)))}`)
+			console.log(`audio codecs:${Array.from(new Set(RTCRtpReceiver.getCapabilities("audio")?.codecs?.map(codec => codec.mimeType)))}`)
+
+			if (prefmime != undefined) {
+				//set prefered codec
+				const [prefkind] = prefmime.split('/');
+				const codecs = RTCRtpReceiver.getCapabilities(prefkind).codecs;
+				const preferedCodecs = codecs.filter(codec => codec.mimeType === prefmime);
+
+				console.log(`preferedCodecs:${JSON.stringify(preferedCodecs)}`);
+				this.pc.getTransceivers().filter(transceiver => transceiver.receiver.track.kind === prefkind).forEach(tcvr => {
+					if(tcvr.setCodecPreferences != undefined) {
+						tcvr.setCodecPreferences(preferedCodecs);
+					}
+				});
+			}
+		
 			
 			this.pc.setLocalDescription(sessionDescription)
 				.then(() => {
@@ -146,7 +165,7 @@ WebRtcStreamer.prototype.createPeerConnection = function() {
 	console.log("createPeerConnection  config: " + JSON.stringify(this.pcConfig));
 	this.pc = new RTCPeerConnection(this.pcConfig);
 	var pc = this.pc;
-	pc.peerid = Math.random();		
+	pc.peerid = Math.random();			
 	
 	pc.onicecandidate = (evt) => this.onIceCandidate(evt);
 	pc.onaddstream    = (evt) => this.onAddStream(evt);
@@ -176,17 +195,6 @@ WebRtcStreamer.prototype.createPeerConnection = function() {
 		evt.channel.onmessage = function (event) {
 			console.log("remote datachannel recv:"+JSON.stringify(event.data));
 		}
-	}
-	pc.onicegatheringstatechange = function() {
-		if (pc.iceGatheringState === "complete") {
-			const recvs = pc.getReceivers();
-		
-			recvs.forEach((recv) => {
-			  if (recv.track && recv.track.kind === "video") {
-				console.log("codecs:" + JSON.stringify(recv.getParameters().codecs))
-			  }
-			});
-		  }
 	}
 
 	try {
