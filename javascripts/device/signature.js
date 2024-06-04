@@ -841,7 +841,17 @@ $(function() {
         closeDeviceHandler: function() {
           closeDevice()
         },
-        openDialogHandler: function() {},
+        openDialogHandler: function() {
+          var $refs = this.$refs
+
+          var usernameRef = $refs.usernameRef
+
+          if (!usernameRef) return
+
+          usernameRef.focus()
+
+          if (lodash.isFunction(usernameRef.select)) usernameRef.select()
+        },
         closeDialogHandler: function() {
           var fontSize = getFontSize()
 
