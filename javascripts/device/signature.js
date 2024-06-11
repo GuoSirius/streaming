@@ -90,7 +90,9 @@ $(function() {
     { label: '高新兴PDF签捺板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO }
   ]
 
-  var DEVICE_NAME_MAP = {}
+  var DEVICE_NAME_MAP = {
+    'only-hanvon-signature': DEVICE_NAME_FOR_ONLY_HANVON
+  }
 
   var DEVICE_NAME_LISTS = [
     DEVICE_NAME_FOR_HANVON,
