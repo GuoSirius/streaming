@@ -784,7 +784,7 @@ $(function() {
         handle: $gsH5streamPtzControlTitle.get(0),
         containment: appDom
       })
-      .on('dragStart', function(e, pointer) {
+      .one('dragStart', function(e, pointer) {
         $gsH5streamPtzControl.css({ right: 'auto' })
       })
 
