@@ -769,6 +769,8 @@ $(function() {
   function initializePTZControl() {
     if (isPlayback) return
 
+    var that = null
+
     var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
     var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
 
@@ -790,25 +792,31 @@ $(function() {
       $gsH5streamPtzControl.hide()
     })
 
-    $gsH5streamPtzControlSet
-      .on('mousedown', '[data-action]', function(e) {
-        var $this = $(this)
+    $gsH5streamPtzControlSet.on('mousedown', '[data-action]', function(e) {
+      var $this = $(this)
 
-        var action = $this.data('action')
+      var action = $this.data('action')
 
-        if (!action) return
+      if (!action) return
 
-        ptzControlApi(action)
+      that = $this
 
-        $this.addClass('running')
-      })
-      .on('mouseup', '[data-action]', function(e) {
-        var $this = $(this)
+      ptzControlApi(action)
 
-        ptzControlApi()
+      $this.addClass('running')
+    })
 
-        $this.removeClass('running')
-      })
+    $document.on('mouseup', function(e) {
+      if (!that) return
+
+      var $this = that
+
+      that = null
+
+      ptzControlApi()
+
+      $this.removeClass('running')
+    })
   }
 
   // 接口定义 start
