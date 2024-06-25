@@ -610,6 +610,8 @@ $(function() {
         debug: consolelog,
         element: h5streamVideoDom,
         zlmsdpUrl: url,
+        audioId: '',
+        videoId: '',
         recvOnly: true,
         simulcast: false,
         useCamera: false,

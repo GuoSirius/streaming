@@ -623,6 +623,8 @@ $(function() {
         debug: consolelog,
         element: h5streamVideoDom,
         zlmsdpUrl: url,
+        audioId: '',
+        videoId: '',
         recvOnly: true,
         simulcast: false,
         useCamera: false,
@@ -1440,6 +1442,8 @@ $(function() {
   }
 
   function updateSpeedOptions(needDelete) {
+    needDelete = needDelete === true
+
     var $toDeleteOptions = $gsH5streamSelectSpeed
       .children('option')
       .show()
@@ -1447,7 +1451,7 @@ $(function() {
         var $item = $(item)
         var value = +$item.val()
 
-        if (lodash.isNaN(value)) return false
+        if (lodash.isNaN(value)) return true
 
         return appStream ? value < 1 : value > 4
       })
