@@ -110,6 +110,13 @@ $(function() {
     zIndexInline: 20240408
   }
 
+
+  var ONLINE_STATUS_LISTS = [
+    { label: '全部', value: '' },
+    { label: '在线', value: 'true' },
+    { label: '离线', value: 'false' }
+  ]
+
   function filter(image) {
     var gsViewersIgnored = image.getAttribute('gs-viewers-ignored')
 
@@ -119,9 +126,10 @@ $(function() {
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
-    console.log('Built on 2024-05-12 18:00:00')
+    console.log('Built on 2024-07-01 18:00:00')
   })
 
+  DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
   DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
 
   window.DSW_CONSTANT = DSW_CONSTANT

@@ -115,7 +115,7 @@
         </button>
 
         <button id="gsH5streamControlVideoSwitch" class="gs-h5stream-control-button" title="视频切换">
-          <i id="gsH5streamControlVideoSwitchIcon" class="fa-solid fa-list-check"></i>
+          <i class="fa-solid fa-list-check"></i>
         </button>
 
         <button id="gsH5streamControlFullscreen" class="gs-h5stream-control-button" title="开启全屏">
@@ -197,37 +197,106 @@
       </div>
       <!-- 云台控制 end -->
 
-      <!-- 视频列表 start -->
-      <div id="gsH5streamVideoPanel" class="gs-h5stream-video-panel">
-        <div id="gsH5streamVideoPanelTitle" class="gs-h5stream-video-panel-title">
-          <h2 class="gs-h5stream-video-panel-title-text">视频列表面板</h2>
-          <i id="gsH5streamVideoPanelTitleClose" class="fa-solid fa-xmark gs-h5stream-video-panel-title-close"></i>
+      <!-- 视频面板 start -->
+      <div id="gsH5streamVideoPanel" class="gs-h5stream-video-panel gs-h5stream-ptz-control">
+        <div id="gsH5streamVideoPanelTitle" class="gs-h5stream-video-panel-title gs-h5stream-ptz-control-title">
+          <h2 class="gs-h5stream-video-panel-title-text gs-h5stream-ptz-control-title-text">视频列表面板</h2>
+          <i id="gsH5streamVideoPanelTitleClose" class="fa-solid fa-xmark gs-h5stream-video-panel-title-close gs-h5stream-ptz-control-title-close"></i>
         </div>
 
         <div id="gsH5streamVideoPanelContent" class="gs-h5stream-video-panel-content">
-          <el-select
-            v-model="deviceName"
-            value-key="value"
-            size="mini"
-            filterable
-            :clearable="false"
-            :disabled="!allowSwitchDevice || isScanning || isUploading"
-            automatic-dropdown
-            default-first-option
-            :popper-append-to-body="false"
-            placeholder="请选择设备"
+          <el-form
+            ref="form"
+            :model="formModel"
+            :rules="formRules"
+            size="small"
+            status-icon
+            label-width="auto"
+            class="gs-h5stream-form"
           >
-            <el-option
-              v-for="item in DEVICE_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-              :disabled="item.disabled"
-            ></el-option>
-          </el-select>
+            <el-form-item label="搜索方式" prop="useRemote">
+              <el-switch
+                v-model="formModel.useRemote"
+                active-color="#ff4949"
+                inactive-color="#13ce66"
+                active-text="远程搜索"
+                inactive-text="本地搜索"
+              ></el-switch>
+            </el-form-item>
+
+            <!-- <el-form-item label="关键字" prop="keywords">
+              <el-input v-model.trim="formModel.keywords" clearable placeholder="请输入名称或编号"></el-input>
+            </el-form-item> -->
+
+            <el-form-item label="在线状态" prop="onlineStatus">
+              <el-select
+                v-model="formModel.onlineStatus"
+                value-key="value"
+                size="mini"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                popper-append-to-body
+                placeholder="请选择在线状态"
+              >
+                <el-option
+                  v-for="item in ONLINE_STATUS_LISTS"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                ></el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="needDevice" label="设备" prop="device">
+              <el-select
+                v-model="formModel.device"
+                value-key="deviceId"
+                size="mini"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                popper-append-to-body
+                placeholder="请选择设备"
+              >
+                <el-option
+                  v-for="item in deviceLists"
+                  :key="item.deviceId"
+                  :label="(item.name == null ? '' : item.name) + '@' + item.deviceId"
+                  :value="item"
+                  :disabled="item.disabled"
+                >{{ item.name }}@{{ item.deviceId }}</el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="通道" prop="channel">
+              <el-select
+                v-model="formModel.channel"
+                value-key="channelId"
+                size="mini"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                popper-append-to-body
+                placeholder="请选择通道"
+              >
+                <el-option
+                  v-for="item in channelLists"
+                  :key="item.value"
+                  :label="(item.name == null ? '' : item.name) + '@' + item.channelId"
+                  :value="item"
+                  :disabled="item.disabled"
+                >{{ item.name }}@{{ item.channelId }}</el-option>
+              </el-select>
+            </el-form-item>
+          </el-form>
         </div>
       </div>
-      <!-- 视频列表 end -->
+      <!-- 视频面板 end -->
     </div>
 
     <script src="vendors/jquery.min.js"></script>
@@ -244,8 +313,8 @@
 
     <script src="owner/vendors.bundle.js"></script>
 
-    <!-- <script src="vendors/vue/vue.js"></script> -->
-    <script src="vendors/vue/vue.min.js"></script>
+    <script src="vendors/vue/vue.js"></script>
+    <!-- <script src="vendors/vue/vue.min.js"></script> -->
     <script src="vendors/vue/vuex.min.js"></script>
     <script src="vendors/element-ui/index.js"></script>
     <script src="vendors/viewerjs/viewer.min.js"></script>

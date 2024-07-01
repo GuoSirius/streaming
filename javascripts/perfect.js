@@ -15,6 +15,8 @@ $(function() {
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var ONLINE_STATUS_LISTS = DSW_CONSTANT.ONLINE_STATUS_LISTS
+
   var getFilePath = DSW_CONSTANT.getFilePath
   var getWindowSize = DSW_CONSTANT.getWindowSize
   var formatDuration = DSW_CONSTANT.formatDuration
@@ -88,6 +90,7 @@ $(function() {
   var useWebRTC = (!FALSITY_REGEXP.test(queryString.useWebRTC) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
@@ -150,6 +153,8 @@ $(function() {
   var isAbruptChange = false
   var previousDeltaTime = -1
 
+  var appInstance = null
+
   var $document = $(document)
   var $app = $('#app')
   var $h5streamVideo = $('#h5streamVideo')
@@ -190,7 +195,7 @@ $(function() {
   var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
 
   var $gsH5streamControlVideoSwitch = $('#gsH5streamControlVideoSwitch')
-  var $gsH5streamControlVideoSwitchIcon = $('#gsH5streamControlVideoSwitchIcon')
+  var $gsH5streamVideoPanel = $('#gsH5streamVideoPanel')
 
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
@@ -261,6 +266,7 @@ $(function() {
       dealPauseIcon(true)
       initializeControlAction()
       initializePTZControl()
+      initializeVideoPanel()
 
       if (isPlayback) {
         controls = false
@@ -1464,7 +1470,7 @@ $(function() {
   }
 
   function initializeControlAction() {
-    // 静音、截图、拍照、录像、云台、全屏、关闭
+    // 静音、截图、拍照、录像、云台、切换、全屏、刷新、关闭
     $gsH5streamControlAction.on('click', function(e) {
       e.stopPropagation()
     })
@@ -1524,6 +1530,10 @@ $(function() {
 
     $gsH5streamControlCamera.on('click', function(e) {
       // TODO
+    })
+
+    $gsH5streamControlVideoSwitch.on('click', function(e) {
+      $gsH5streamVideoPanel.toggle()
     })
 
     if (isPlayback) {
@@ -1604,6 +1614,162 @@ $(function() {
 
       $this.removeClass('running')
     })
+  }
+
+  function initializeVideoPanel() {
+    var $gsH5streamVideoPanelTitle = $('#gsH5streamVideoPanelTitle')
+    var $gsH5streamVideoPanelTitleClose = $('#gsH5streamVideoPanelTitleClose')
+
+    $gsH5streamVideoPanel
+      .draggabilly({
+        handle: $gsH5streamVideoPanelTitle.get(0),
+        containment: appDom
+      })
+      .one('dragStart', function(e, pointer) {
+        $gsH5streamVideoPanel.css({ right: 'auto' })
+      })
+
+    $gsH5streamVideoPanelTitleClose.on('click', function(e) {
+      $gsH5streamVideoPanel.hide()
+    })
+
+    initializeApplication()
+  }
+
+  // 初始化 应用
+  function initializeApplication() {
+    appInstance = new Vue({
+      el: '#gsH5streamVideoPanelContent',
+      data: function() {
+        return {
+          deviceLists: [],
+          channelLists: [],
+
+          formModel: {
+            useRemote: false,
+            keywords: '',
+            deviceKeywords: '',
+            channelKeywords: '',
+            onlineStatus: '',
+            device: null,
+            channel: null
+          },
+
+          formRules: {}
+        }
+      },
+      computed: {
+        deviceNo: function() {
+          var formModel = this.formModel
+
+          var device = formModel.device
+
+          var deviceNo = lodash.get(device, 'deviceId')
+
+          return deviceNo
+        },
+        channelNo: function() {
+          var formModel = this.formModel
+
+          var channel = formModel.channel
+
+          var channelNo = lodash.get(channel, 'channelId')
+
+          return channelNo
+        }
+      },
+      watch: {
+        'formModel.device': function(val, oldVal) {
+          console.log('formModel.device', val, oldVal)
+          this.getChannelLists()
+        },
+        'formModel.channel': function(val, oldVal) {
+          console.log('formModel.channel', val, oldVal)
+        }
+      },
+      created: function() {
+        this.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
+
+        this.needDevice = !appStream || true
+
+        this.getDeviceLists()
+      },
+      methods: {
+        getDeviceLists: function() {
+          var needDevice = this.needDevice
+
+          if (needDevice) this.getNationalStandardEquipmentListApi()
+          else this.getChannelLists()
+        },
+        getChannelLists: function() {
+          var needDevice = this.needDevice
+
+          if (needDevice) this.getNationalStandardEquipmentChannelListApi()
+          else this.getPullStreamProxyListApi()
+        },
+        getPullStreamProxyListApi: function() {
+          var self = this
+
+          getPullStreamProxyListApi()
+        },
+        getNationalStandardEquipmentListApi: function() {
+          var self = this
+
+          getNationalStandardEquipmentListApi()
+            .then(function(result) {
+              var data = lodash.get(result, 'data')
+              var lists = lodash.get(data, 'list')
+
+              if (!lodash.isArray(lists)) lists = []
+
+              var firstItem = lists[0] || null
+
+              self.deviceLists = lists
+
+              self.formModel.device = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.deviceLists = []
+
+              self.formModel.device = null
+            })
+        },
+        getNationalStandardEquipmentChannelListApi: function() {
+          var self = this
+
+          var deviceNo = this.deviceNo
+
+          getNationalStandardEquipmentChannelListApi(deviceNo)
+            .then(function(result) {
+              var data = lodash.get(result, 'data')
+              var lists = lodash.get(data, 'list')
+
+              if (!lodash.isArray(lists)) lists = []
+
+              var firstItem = lists[0] || null
+
+              self.channelLists = lists
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+      }
+    })
+
+    if (isDebugging) window.appInstance = appInstance
   }
 
   // 开始 监听、获取 进度

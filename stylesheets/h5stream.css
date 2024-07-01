@@ -387,3 +387,39 @@
 }
 
 /* 云台控制 end */
+
+/* 视频面板 start */
+.gs-h5stream-video-panel {
+  display: block;
+  min-width: 248px;
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-title {
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-title-text {
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-title-close {
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-content {
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-form-item__label {
+  color: #fff;
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-switch__label {
+  color: #d9d9d9;
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-switch__label--left.is-active {
+  color: #13ce66;
+}
+
+.gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-switch__label--right.is-active {
+  color: #ff4949;
+}
+
+/* 视频面板 start */

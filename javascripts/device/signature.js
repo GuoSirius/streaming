@@ -2728,6 +2728,7 @@ $(function() {
         Token: token,
         Authorization: bearerToken
       },
+      isUniqueRequest: false,
       data: data
     })
   }

@@ -12,6 +12,8 @@ $(function() {
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
+  var ONLINE_STATUS_LISTS = DSW_CONSTANT.ONLINE_STATUS_LISTS
+
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
@@ -97,6 +99,7 @@ $(function() {
   var useWebRTC = needWebRTC || (queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC))
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
 
   var muted = !FALSITY_REGEXP.test(queryString.muted)
   var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
@@ -139,6 +142,8 @@ $(function() {
   var isAbruptChange = false
   var previousDeltaTime = -1
 
+  var appInstance = null
+
   var $document = $(document)
   var $app = $('#app')
   var $h5streamVideo = $('#h5streamVideo')
@@ -176,6 +181,9 @@ $(function() {
 
   var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
   var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
+
+  var $gsH5streamControlVideoSwitch = $('#gsH5streamControlVideoSwitch')
+  var $gsH5streamVideoPanel = $('#gsH5streamVideoPanel')
 
   var $gsH5streamControlProfile = $('#gsH5streamControlProfile')
   var $gsH5streamControlProfileIcon = $('#gsH5streamControlProfileIcon')
@@ -236,6 +244,7 @@ $(function() {
     createH5streamPlayer(true)
     initializeControlAction()
     initializePTZControl()
+    initializeVideoPanel()
 
     if (isPlayback) {
       controls = false
@@ -676,7 +685,7 @@ $(function() {
   }
 
   function initializeControlAction() {
-    // 静音、截图、拍照、录像、云台、码流、全屏、关闭
+    // 静音、截图、拍照、录像、云台、切换、码流、全屏、刷新、关闭
     $gsH5streamControlAction.on('click', function(e) {
       e.stopPropagation()
     })
@@ -711,6 +720,10 @@ $(function() {
 
     $gsH5streamControlCamera.on('click', function(e) {
       // TODO
+    })
+
+    $gsH5streamControlVideoSwitch.on('click', function(e) {
+      $gsH5streamVideoPanel.toggle()
     })
 
     if (isPlayback) {
@@ -816,6 +829,24 @@ $(function() {
       ptzControlApi()
 
       $this.removeClass('running')
+    })
+  }
+
+  function initializeVideoPanel() {
+    var $gsH5streamVideoPanelTitle = $('#gsH5streamVideoPanelTitle')
+    var $gsH5streamVideoPanelTitleClose = $('#gsH5streamVideoPanelTitleClose')
+
+    $gsH5streamVideoPanel
+      .draggabilly({
+        handle: $gsH5streamVideoPanelTitle.get(0),
+        containment: appDom
+      })
+      .one('dragStart', function(e, pointer) {
+        $gsH5streamVideoPanel.css({ right: 'auto' })
+      })
+
+    $gsH5streamVideoPanelTitleClose.on('click', function(e) {
+      $gsH5streamVideoPanel.hide()
     })
   }
 
