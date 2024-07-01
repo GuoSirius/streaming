@@ -838,6 +838,43 @@ $(function() {
       }
     })
   }
+
+  window.getDeviceListApi = getDeviceListApi
+  window.getDeviceSourceListApi = getDeviceSourceListApi
+
+  // 获取 设备 列表
+  function getDeviceListApi(getonline) {
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetDevice',
+      params: { getonline: getonline }
+    })
+  }
+
+  // 获取 设备源 列表
+  function getDeviceSourceListApi(token, getonline) {
+    if (lodash.isBoolean(token)) {
+      getonline = token
+      token = void 0
+    }
+
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetDeviceSrc',
+      params: {
+        token: token,
+        getonline: getonline
+      }
+    })
+  }
   // 接口定义 end
 
   // postmate-iframe start

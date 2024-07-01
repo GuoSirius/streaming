@@ -2187,7 +2187,7 @@ $(function() {
 
     delete params.deviceId
 
-    // deviceId = deviceId === '' ? void 0 : deviceId
+    deviceId = deviceId === '' ? void 0 : deviceId
 
     // 是否在线
     if (TRUTH_REGEXP.test(params.online)) params.online = true

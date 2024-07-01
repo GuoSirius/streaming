@@ -15,7 +15,7 @@ $(function() {
   var CANCEL_TOKEN_MAP = {}
   var CANCELABLE_REQUEST_MAP = {}
 
-  var USE_INTERCEPTOR = false
+  var USE_INTERCEPTOR = true
   var USE_ABORT_CONTROLLER = null
 
   var requestInstance = null
@@ -55,15 +55,21 @@ $(function() {
 
       config = lodash.merge({}, options, config)
 
+      if (USE_INTERCEPTOR === true) return _request(config)
+
       var uniqueIdentifier = getUniqueIdentifier(config)
 
-      if (lodash.isFunction(abort)) abort(uniqueIdentifier)
+      if (lodash.isFunction(abort)) {
+        abort(uniqueIdentifier)
 
-      var _useAbortController = lodash.get(config, 'useAbortController', useAbortController)
-
-      if (!lodash.isBoolean(_useAbortController) && _useAbortController !== void 0) _useAbortController = null
+        abort = null
+      }
 
       if (!hasCancelToken(config)) {
+        var _useAbortController = lodash.get(config, 'useAbortController', useAbortController)
+
+        if (!lodash.isBoolean(_useAbortController) && _useAbortController !== void 0) _useAbortController = null
+
         var cancelTokenSource = getCancelTokenSource(_useAbortController)
 
         var cancelTokenKey = cancelTokenSource.cancelTokenKey
@@ -151,15 +157,19 @@ $(function() {
 
     requestInstance.interceptors.request.use(
       function(config) {
-        console.log('config', config)
+        // console.log('config', config)
 
         if (USE_INTERCEPTOR === true) {
           var uniqueIdentifier = getUniqueIdentifier(config)
 
-          if (uniqueIdentifier) {
+          if (uniqueIdentifier !== null) {
             var abort = CANCEL_TOKEN_MAP[uniqueIdentifier]
 
-            if (lodash.isFunction(abort)) abort(uniqueIdentifier)
+            if (lodash.isFunction(abort)) {
+              delete CANCEL_TOKEN_MAP[uniqueIdentifier]
+
+              abort(uniqueIdentifier)
+            }
 
             if (!hasCancelToken(config)) {
               var useAbortController = lodash.get(config, 'useAbortController')
@@ -173,7 +183,8 @@ $(function() {
               abort = cancelTokenSource.abort
 
               config[cancelTokenKey] = cancelTokenSource.signal
-              CANCEL_TOKEN_MAP[uniqueIdentifier]
+
+              CANCEL_TOKEN_MAP[uniqueIdentifier] = abort
             }
           }
         }
@@ -181,7 +192,7 @@ $(function() {
         return config
       },
       function(error) {
-        console.log('request error', error)
+        console.log('request error=========', error)
 
         return Promise.reject(error)
       }
@@ -189,9 +200,17 @@ $(function() {
 
     requestInstance.interceptors.response.use(
       function(response) {
-        console.log('response', response)
+        // 2xx 范围内的状态码都会触发该函数
+        // console.log('response', response)
 
         var data = response.data || response.request.responseText
+        var config = response.config
+
+        if (USE_INTERCEPTOR === true) {
+          var uniqueIdentifier = getUniqueIdentifier(config)
+
+          delete CANCEL_TOKEN_MAP[uniqueIdentifier]
+        }
 
         try {
           data = JSON.parse(data)
@@ -215,10 +234,19 @@ $(function() {
         return data
       },
       function(error) {
-        console.log('error', error)
+        // 超出 2xx 范围的状态码都会触发该函数
+        // console.log('error', error)
+
+        var config = lodash.get(error, 'config')
 
         if (USE_INTERCEPTOR === true) {
           var isCanceled = checkCanceled(error)
+
+          if (!isCanceled && lodash.isPlainObject(config)) {
+            var uniqueIdentifier = getUniqueIdentifier(config)
+
+            delete CANCEL_TOKEN_MAP[uniqueIdentifier]
+          }
         }
 
         return Promise.reject(error)
@@ -328,6 +356,9 @@ $(function() {
       cancelTokenKey: cancelTokenKey
     }
   }
+
+  // window.CANCEL_TOKEN_MAP = CANCEL_TOKEN_MAP
+  // window.CANCELABLE_REQUEST_MAP = CANCELABLE_REQUEST_MAP
 
   window.request = request
   window.checkCanceled = checkCanceled
