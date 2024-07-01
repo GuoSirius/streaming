@@ -27,6 +27,12 @@
     <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v4-font-face.min.css" />
     <link rel="stylesheet" type="text/css" href="vendors/font-awesome/css/v5-font-face.min.css" />
 
+    <link rel="stylesheet" type="text/css" href="vendors/element-ui/index.css" />
+    <link rel="stylesheet" type="text/css" href="vendors/viewerjs/viewer.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="stylesheets/buttons.css" />
+    <link rel="stylesheet" type="text/css" href="stylesheets/element-ui.css" />
+
     <link rel="stylesheet" type="text/css" href="stylesheets/index.css" />
     <link rel="stylesheet" type="text/css" href="stylesheets/h5stream.css" />
     <link rel="stylesheet" type="text/css" href="stylesheets/zlm-wvp.css" />
@@ -108,6 +114,10 @@
           <img src="h5splayer/images/ptz-icon.svg" alt="云台控制" />
         </button>
 
+        <button id="gsH5streamControlVideoSwitch" class="gs-h5stream-control-button" title="视频切换">
+          <i id="gsH5streamControlVideoSwitchIcon" class="fa-solid fa-list-check"></i>
+        </button>
+
         <button id="gsH5streamControlFullscreen" class="gs-h5stream-control-button" title="开启全屏">
           <i id="gsH5streamControlFullscreenIcon" class="fa fa-arrows-alt"></i>
         </button>
@@ -186,6 +196,38 @@
         </div>
       </div>
       <!-- 云台控制 end -->
+
+      <!-- 视频列表 start -->
+      <div id="gsH5streamVideoPanel" class="gs-h5stream-video-panel">
+        <div id="gsH5streamVideoPanelTitle" class="gs-h5stream-video-panel-title">
+          <h2 class="gs-h5stream-video-panel-title-text">视频列表面板</h2>
+          <i id="gsH5streamVideoPanelTitleClose" class="fa-solid fa-xmark gs-h5stream-video-panel-title-close"></i>
+        </div>
+
+        <div id="gsH5streamVideoPanelContent" class="gs-h5stream-video-panel-content">
+          <el-select
+            v-model="deviceName"
+            value-key="value"
+            size="mini"
+            filterable
+            :clearable="false"
+            :disabled="!allowSwitchDevice || isScanning || isUploading"
+            automatic-dropdown
+            default-first-option
+            :popper-append-to-body="false"
+            placeholder="请选择设备"
+          >
+            <el-option
+              v-for="item in DEVICE_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+              :disabled="item.disabled"
+            ></el-option>
+          </el-select>
+        </div>
+      </div>
+      <!-- 视频列表 end -->
     </div>
 
     <script src="vendors/jquery.min.js"></script>
@@ -201,6 +243,13 @@
     <script src="vendors/draggabilly/draggabilly.pkgd.min.js"></script>
 
     <script src="owner/vendors.bundle.js"></script>
+
+    <!-- <script src="vendors/vue/vue.js"></script> -->
+    <script src="vendors/vue/vue.min.js"></script>
+    <script src="vendors/vue/vuex.min.js"></script>
+    <script src="vendors/element-ui/index.js"></script>
+    <script src="vendors/viewerjs/viewer.min.js"></script>
+
     <script src="owner/ibp-pts.bundle.js"></script>
     <script src="owner/p-limit.bundle.js"></script>
     <script src="owner/canvas-family.bundle.js"></script>
@@ -236,6 +285,8 @@
 
     <script src="javascripts/ibp-pts.js"></script>
     <script src="javascripts/face-tracking.js"></script>
+
+    <script src="javascripts/element-ui.js"></script>
 
     <script src="javascripts/perfect.js"></script>
   </body>

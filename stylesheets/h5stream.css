@@ -57,10 +57,11 @@
 }
 
 .gs-h5stream-control-button:not(:last-child) {
-  margin-right: 12px;
+  margin-right: 8px;
 }
 
 .gs-h5stream-control-button i, .gs-h5stream-control-button img {
+  vertical-align: middle;
   cursor: pointer;
 }
 
@@ -233,6 +234,7 @@
 }
 
 .gs-h5stream-control-action .gs-h5stream-control-button i {
+  font-size: 16px;
 }
 
 .gs-h5stream-control-action .gs-h5stream-control-button img {

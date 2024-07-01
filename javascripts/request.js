@@ -2,17 +2,93 @@ $(function() {
   var qs = Vendors.qs
   var lodash = Vendors.lodash
 
+  var isCancel = axios.isCancel
+  var CancelToken = axios.CancelToken // 此 API 从 v0.22.0 开始已被弃用，不应在新项目中使用
+
   var HOST = '10.74.1.18:8081'
   var BASE_URL = '//' + HOST // + '/prod-api'
   var SRS_BASE_URL = '//10.74.1.18:1985/api/v1'
 
+  var SIGNAL_KEY = 'signal'
+  var CANCEL_TOKEN_KEY = 'cancelToken'
+
+  var CANCEL_TOKEN_MAP = {}
+  var CANCELABLE_REQUEST_MAP = {}
+
+  var USE_INTERCEPTOR = false
+  var USE_ABORT_CONTROLLER = null
+
   var requestInstance = null
 
   // 请求
-  function request(config) {
+  function request(config, useAbortController) {
     var _request = initializeRequest()
 
-    return _request(config)
+    if (USE_INTERCEPTOR === true) return _request(config)
+
+    var uniqueIdentifier = getUniqueIdentifier(config)
+
+    if (uniqueIdentifier === null) return _request(config)
+
+    var cancelableRequest = lodash.get(CANCELABLE_REQUEST_MAP, uniqueIdentifier)
+
+    if (lodash.isFunction(cancelableRequest)) return cancelableRequest(config)
+
+    cancelableRequest = cancelableRequestFactory(config, useAbortController)
+
+    lodash.set(CANCELABLE_REQUEST_MAP, uniqueIdentifier, cancelableRequest)
+
+    return cancelableRequest(config)
+  }
+
+  // 可取消的 请求工厂
+  function cancelableRequestFactory(options, useAbortController) {
+    var abort = null
+
+    if (options === null || lodash.isBoolean(options)) {
+      useAbortController = options
+      options = void 0
+    }
+
+    function cancelableRequest(config) {
+      var _request = initializeRequest()
+
+      config = lodash.merge({}, options, config)
+
+      var uniqueIdentifier = getUniqueIdentifier(config)
+
+      if (lodash.isFunction(abort)) abort(uniqueIdentifier)
+
+      var _useAbortController = lodash.get(config, 'useAbortController', useAbortController)
+
+      if (!lodash.isBoolean(_useAbortController) && _useAbortController !== void 0) _useAbortController = null
+
+      if (!hasCancelToken(config)) {
+        var cancelTokenSource = getCancelTokenSource(_useAbortController)
+
+        var cancelTokenKey = cancelTokenSource.cancelTokenKey
+
+        abort = cancelTokenSource.abort
+
+        config[cancelTokenKey] = cancelTokenSource.signal
+      }
+
+      return _request(config)
+        .then(function(result) {
+          abort = null
+
+          return result
+        })
+        .catch(function(error) {
+          var isCanceled = checkCanceled(error)
+
+          if (!isCanceled) abort = null
+
+          return Promise.reject(error)
+        })
+    }
+
+    return cancelableRequest
   }
 
   // 初始化 请求
@@ -73,8 +149,48 @@ $(function() {
       ]
     })
 
+    requestInstance.interceptors.request.use(
+      function(config) {
+        console.log('config', config)
+
+        if (USE_INTERCEPTOR === true) {
+          var uniqueIdentifier = getUniqueIdentifier(config)
+
+          if (uniqueIdentifier) {
+            var abort = CANCEL_TOKEN_MAP[uniqueIdentifier]
+
+            if (lodash.isFunction(abort)) abort(uniqueIdentifier)
+
+            if (!hasCancelToken(config)) {
+              var useAbortController = lodash.get(config, 'useAbortController')
+
+              if (!lodash.isBoolean(useAbortController) && useAbortController !== void 0) useAbortController = null
+
+              var cancelTokenSource = getCancelTokenSource(useAbortController)
+
+              var cancelTokenKey = cancelTokenSource.cancelTokenKey
+
+              abort = cancelTokenSource.abort
+
+              config[cancelTokenKey] = cancelTokenSource.signal
+              CANCEL_TOKEN_MAP[uniqueIdentifier]
+            }
+          }
+        }
+
+        return config
+      },
+      function(error) {
+        console.log('request error', error)
+
+        return Promise.reject(error)
+      }
+    )
+
     requestInstance.interceptors.response.use(
       function(response) {
+        console.log('response', response)
+
         var data = response.data || response.request.responseText
 
         try {
@@ -99,6 +215,12 @@ $(function() {
         return data
       },
       function(error) {
+        console.log('error', error)
+
+        if (USE_INTERCEPTOR === true) {
+          var isCanceled = checkCanceled(error)
+        }
+
         return Promise.reject(error)
       }
     )
@@ -106,7 +228,114 @@ $(function() {
     return requestInstance
   }
 
+  // 检测 是否 被取消
+  function checkCanceled(error) {
+    var isCanceled = isCancel(error)
+
+    lodash.set(error, 'isCanceled', isCanceled)
+
+    return isCanceled
+  }
+
+  // 是否 含有 取消令牌
+  function hasCancelToken(config) {
+    var signal = lodash.get(config, SIGNAL_KEY)
+    var cancelToken = lodash.get(config, CANCEL_TOKEN_KEY)
+
+    return checkCancelToken(signal) || checkCancelToken(cancelToken)
+  }
+
+  // 检测 是否 为取消令牌
+  function checkCancelToken(cancelToken) {
+    var isCancelToken = false
+
+    if (lodash.isFunction(CancelToken)) isCancelToken = cancelToken instanceof CancelToken
+
+    if (!isCancelToken && typeof AbortSignal !== 'undefined' && lodash.isFunction(AbortSignal)) {
+      isCancelToken = isCancelToken || cancelToken instanceof AbortSignal
+    }
+
+    return isCancelToken
+  }
+
+  // 获取 唯一标识
+  function getUniqueIdentifier(config) {
+    var isUniqueRequest = lodash.get(config, 'isUniqueRequest')
+    var uniqueIdentifier = lodash.get(config, 'uniqueIdentifier')
+
+    if (isUniqueRequest === false) return null
+
+    var method = lodash.get(config, 'method', '')
+    var url = lodash.get(config, 'url', '')
+
+    method = lodash.toUpper(method)
+
+    // uniqueIdentifier = lodash.trim(uniqueIdentifier)
+    // uniqueIdentifier = uniqueIdentifier || (method + '@' + url)
+    uniqueIdentifier = lodash.trim(uniqueIdentifier) === '' ? (method + '@' + url) : uniqueIdentifier
+
+    return uniqueIdentifier
+  }
+
+  // 获取 取消令牌源
+  function getCancelTokenSource(useAbortController) {
+    useAbortController = useAbortController === void 0 ? USE_ABORT_CONTROLLER : useAbortController
+
+    if (!lodash.isBoolean(useAbortController)) useAbortController = null
+
+    // 非常完美的逻辑！！！
+    if (typeof AbortController === 'undefined' || !lodash.isFunction(AbortController)) {
+      if (lodash.isFunction(CancelToken)) useAbortController = false
+      else useAbortController = void 0
+    } else if (!lodash.isFunction(CancelToken)) useAbortController = true
+    else if (useAbortController === null) useAbortController = true
+
+    if (useAbortController === void 0) throw new Error('您的环境暂不支持 AbortController 和 CancelToken！！！')
+
+    var token = null
+    var cancel = null
+    var controller = null
+    var cancelTokenKey = ''
+
+    // AbortController AbortSignal<=>CancelToken
+    if (useAbortController) {
+      controller = new AbortController()
+
+      cancelTokenKey = SIGNAL_KEY
+
+      token = controller.signal
+      cancel = controller.abort
+      cancel = lodash.bind(cancel, controller)
+    } else {
+      token = new CancelToken(function(abort) {
+        cancel = abort
+      })
+
+      cancelTokenKey = CANCEL_TOKEN_KEY
+
+      controller = { token: token, signal: token, cancel: cancel, abort: cancel }
+    }
+
+    return {
+      token: token,
+      signal: token,
+      cancelToken: token,
+      cancel: cancel,
+      abort: cancel,
+      controller: controller,
+      tokenKey: cancelTokenKey,
+      signalKey: cancelTokenKey,
+      cancelTokenKey: cancelTokenKey
+    }
+  }
+
   window.request = request
+  window.checkCanceled = checkCanceled
+  window.hasCancelToken = hasCancelToken
+  window.checkCancelToken = checkCancelToken
+  window.getUniqueIdentifier = getUniqueIdentifier
+  window.getCancelTokenSource = getCancelTokenSource
+  window.cancelableRequestFactory = cancelableRequestFactory
 
   // 获取 历史视频
   function getHistoryMedia(data) {

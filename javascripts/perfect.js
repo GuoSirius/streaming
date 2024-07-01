@@ -189,6 +189,9 @@ $(function() {
   var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
   var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
 
+  var $gsH5streamControlVideoSwitch = $('#gsH5streamControlVideoSwitch')
+  var $gsH5streamControlVideoSwitchIcon = $('#gsH5streamControlVideoSwitchIcon')
+
   var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
   var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
 
@@ -2125,6 +2128,90 @@ $(function() {
       method: 'POST',
       url: baseUrl + '/ptz/control/' + deviceId + '/' + channelId,
       // data: params,
+      params: params
+    })
+  }
+
+  window.getPullStreamProxyListApi = getPullStreamProxyListApi
+  window.getNationalStandardEquipmentListApi = getNationalStandardEquipmentListApi
+  window.getNationalStandardEquipmentChannelListApi = getNationalStandardEquipmentChannelListApi
+
+  // 获取 拉流代理 列表
+  function getPullStreamProxyListApi(query, online, count, page) {
+    if (TRUTH_REGEXP.test(online)) online = true
+    else if (FALSITY_REGEXP.test(online)) online = false
+    else online = void 0
+
+    page = Math.max(Number.parseInt(page, 10) || 1, 1)
+    count = Math.max(Number.parseInt(count, 10) || 120, 120)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/proxy/list',
+      params: {
+        query: query,
+        online: online,
+        page: page,
+        count: count
+      }
+    })
+  }
+
+  // 获取 国标设备 列表
+  function getNationalStandardEquipmentListApi(count, page) {
+    page = Math.max(Number.parseInt(page, 10) || 1, 1)
+    count = Math.max(Number.parseInt(count, 10) || 120, 120)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/device/query/devices',
+      params: {
+        page: page,
+        count: count
+      }
+    })
+  }
+
+  // 获取 国标设备通道 列表
+  function getNationalStandardEquipmentChannelListApi(deviceId, params) {
+    if (lodash.isString(params)) params = { query: params }
+    else if (lodash.isSafeInteger(params)) params = { count: params }
+    else if (lodash.isBoolean(params)) params = { online: params }
+    else if (!lodash.isPlainObject(params)) params = {}
+
+    if (lodash.isPlainObject(deviceId)) {
+      params = lodash.merge({}, deviceId, params)
+
+      deviceId = params.deviceId
+    }
+
+    delete params.deviceId
+
+    // deviceId = deviceId === '' ? void 0 : deviceId
+
+    // 是否在线
+    if (TRUTH_REGEXP.test(params.online)) params.online = true
+    else if (FALSITY_REGEXP.test(params.online)) params.online = false
+    else params.online = void 0
+
+    // false=设备   true=子目录
+    if (TRUTH_REGEXP.test(params.channelType)) params.channelType = true
+    else if (FALSITY_REGEXP.test(params.channelType)) params.channelType = false
+    else params.channelType = void 0
+
+    // 是否直属与设备的目录
+    if (TRUTH_REGEXP.test(params.catalogUnderDevice)) params.catalogUnderDevice = true
+    else if (FALSITY_REGEXP.test(params.catalogUnderDevice)) params.catalogUnderDevice = false
+    else params.catalogUnderDevice = void 0
+
+    params.page = Math.max(Number.parseInt(params.page, 10) || 1, 1)
+    params.count = Math.max(Number.parseInt(params.count, 10) || 120, 120)
+
+    params = lodash.pick(params, ['query', 'online', 'channelType', 'catalogUnderDevice', 'page', 'count'])
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/device/query/devices/' + deviceId + '/channels',
       params: params
     })
   }
