@@ -198,6 +198,179 @@
         </div>
       </div>
       <!-- 云台控制 end -->
+
+      <!-- 视频面板 start -->
+      <div id="gsH5streamVideoPanel" class="gs-h5stream-video-panel gs-h5stream-ptz-control">
+        <div class="gs-h5stream-video-container">
+          <div id="gsH5streamVideoPanelTitle" class="gs-h5stream-video-panel-title gs-h5stream-ptz-control-title">
+            <h2 class="gs-h5stream-video-panel-title-text gs-h5stream-ptz-control-title-text">视频列表面板</h2>
+            <i id="gsH5streamVideoPanelTitleClose" class="fa-solid fa-xmark gs-h5stream-video-panel-title-close gs-h5stream-ptz-control-title-close"></i>
+          </div>
+
+          <div id="gsH5streamVideoPanelContent" class="gs-h5stream-video-panel-content">
+            <el-form
+              ref="form"
+              :model="formModel"
+              :rules="formRules"
+              size="small"
+              status-icon
+              label-width="auto"
+              class="gs-h5stream-form"
+            >
+              <el-row :gutter="12">
+                <el-col :span="12">
+                  <el-form-item label="播放模式" prop="isVODMode">
+                    <el-switch
+                      v-model="formModel.isVODMode"
+                      active-color="#ff4949"
+                      inactive-color="#13ce66"
+                      active-text="点播(回放)"
+                      inactive-text="实时"
+                    ></el-switch>
+                  </el-form-item>
+                </el-col>
+
+                <el-col :span="12">
+                  <el-form-item label="操作">
+                    <el-button
+                      type="primary"
+                      size="mini"
+                      :disabled="!canPlay"
+                      @click.exact="playHandler()"
+                      @click.ctrl.exact="playHandler(false)"
+                    >立即播放</el-button>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+
+              <el-form-item v-show="isVODMode" label="播放时间" prop="datetimeLists">
+                <el-date-picker
+                  v-model="formModel.datetimeLists"
+                  type="datetimerange"
+                  editable
+                  clearable
+                  :unlink-panels="false"
+                  :picker-options="pickerOptions"
+                  format="yyyy-MM-dd HH:mm:ss"
+                  value-format="yyyy-MM-dd HH:mm:ss"
+                  range-separator="至"
+                  start-placeholder="开始日期时间"
+                  end-placeholder="结束日期时间"
+                ></el-date-picker>
+              </el-form-item>
+
+              <el-row :gutter="12">
+                <el-col :span="12">
+                  <el-form-item label="搜索方式" prop="useRemote">
+                    <el-switch
+                      v-model="formModel.useRemote"
+                      active-color="#ff4949"
+                      inactive-color="#13ce66"
+                      active-text="远程搜索"
+                      inactive-text="本地搜索"
+                    ></el-switch>
+                  </el-form-item>
+                </el-col>
+
+                <el-col :span="12">
+                  <el-form-item label="在线状态" prop="onlineStatus">
+                    <el-select
+                      v-model="formModel.onlineStatus"
+                      value-key="value"
+                      size="mini"
+                      filterable
+                      :clearable="false"
+                      automatic-dropdown
+                      default-first-option
+                      popper-append-to-body
+                      placeholder="请选择在线状态"
+                    >
+                      <el-option
+                        v-for="item in ONLINE_STATUS_LISTS"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                        :disabled="item.disabled"
+                      ></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+
+              <!-- <el-form-item label="关键字" prop="keywords">
+                <el-input v-model.trim="formModel.keywords" clearable placeholder="请输入名称或编号"></el-input>
+              </el-form-item> -->
+
+              <el-row :gutter="12">
+                <el-col :span="12">
+                  <el-form-item label="设备" prop="device">
+                    <el-select
+                      v-model="formModel.device"
+                      value-key="deviceId"
+                      size="mini"
+                      filterable
+                      :remote="useRemote && false"
+                      :remote-method="remoteMethodForDeviceHandler"
+                      :clearable="false"
+                      automatic-dropdown
+                      default-first-option
+                      popper-append-to-body
+                      placeholder="请选择设备"
+                      popper-class="gs-h5stream-video-panel-select"
+                      @focus="focusFoDevicerHandler"
+                      @blur="blurForDeviceHandler"
+                    >
+                      <el-option
+                        v-for="item in deviceLists"
+                        :key="item.deviceId"
+                        :label="(item.name == null ? '' : item.name) + '@' + item.deviceId + '@' + (item.manufacturer == null ? '' : item.manufacturer) + '@' + (item.channelCount == null ? 0 : item.channelCount) + '@' + (item.hostAddress == null ? '' : item.hostAddress)"
+                        :value="item"
+                        :disabled="item.disabled"
+                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.onLine }"
+                      >
+                        {{ item.name }}@{{ item.deviceId }}@{{ item.manufacturer }}@{{ item.channelCount }}@{{ item.hostAddress }}
+                      </el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+
+                <el-col :span="12">
+                  <el-form-item label="通道" prop="channel">
+                    <el-select
+                      v-model="formModel.channel"
+                      value-key="channelId"
+                      size="mini"
+                      filterable
+                      :remote="useRemote"
+                      :remote-method="remoteMethodForChannelHandler"
+                      :clearable="false"
+                      automatic-dropdown
+                      default-first-option
+                      popper-append-to-body
+                      placeholder="请选择通道"
+                      popper-class="gs-h5stream-video-panel-select"
+                      @focus="focusForChannelHandler"
+                      @blur="blurForChannelHandler"
+                    >
+                      <el-option
+                        v-for="item in channelLists"
+                        :key="item.deviceId + '@' + item.channelId"
+                        :label="(item.name == null ? '' : item.name) + '@' + item.channelId + '@' + (item.manufacture == null ? '' : item.manufacture) + '@' + (item.PTZTypeText == null ? '' : item.PTZTypeText) + '@' + (item.hasAudio ? 'Audio' : '') + '@' + (item.streamId ? '使用中' : '')"
+                        :value="item"
+                        :disabled="item.disabled"
+                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.status }"
+                      >
+                        {{ item.name }}@{{ item.channelId }}@{{ item.manufacture }}@{{ item.PTZTypeText }}@{{ item.hasAudio ? 'Audio' : '' }}@{{ item.streamId ? '使用中' : '' }}
+                      </el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+            </el-form>
+          </div>
+        </div>
+      </div>
+      <!-- 视频面板 end -->
     </div>
 
     <script src="vendors/jquery.min.js"></script>

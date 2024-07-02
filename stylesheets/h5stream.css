@@ -393,7 +393,7 @@
 
 /* 视频面板 start */
 .gs-h5stream-video-panel {
-  display: block;
+  display: none;
   min-width: 248px;
   max-width: 100%;
   max-height: 100%;
