@@ -404,6 +404,7 @@
 }
 
 .gs-h5stream-video-panel .gs-h5stream-video-panel-content {
+  white-space: nowrap;
 }
 
 .gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-form-item__label {
@@ -420,6 +421,10 @@
 
 .gs-h5stream-video-panel .gs-h5stream-video-panel-content .el-switch__label--right.is-active {
   color: #ff4949;
+}
+
+.gs-h5stream-video-panel-select .gs-h5stream-video-panel-select-offline {
+  color: red;
 }
 
 /* 视频面板 start */
