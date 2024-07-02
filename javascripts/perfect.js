@@ -69,8 +69,8 @@ $(function() {
   baseUrl = baseUrl + '/' + apiPrefix
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
-  var deviceId = queryString.deviceId || '' || '34020000001110000001'
-  var channelId = queryString.channelId || '' || '34020000001320000002' || '34020000001320000003'
+  var deviceId = queryString.deviceId || '' // || '34020000001110000001'
+  var channelId = queryString.channelId || '' // || '34020000001320000002' || '34020000001320000003'
   var streamId = queryString.streamId
 
   var type = queryString.mimeType || queryString.type
@@ -1673,7 +1673,7 @@ $(function() {
             onlineStatus: '',
             device: null,
             channel: null,
-            datetimeLists: []
+            datetimeLists: [begintime, endtime]
           },
 
           formRules: {},
@@ -1703,12 +1703,26 @@ $(function() {
 
           return useRemote
         },
+        playerType: function() {
+          var formModel = this.formModel
+
+          var playerType = formModel.playerType
+
+          return playerType
+        },
         onlineStatus: function() {
           var formModel = this.formModel
 
           var onlineStatus = formModel.onlineStatus
 
           return onlineStatus
+        },
+        datetimeLists: function() {
+          var formModel = this.formModel
+
+          var datetimeLists = formModel.datetimeLists
+
+          return datetimeLists
         },
         device: function() {
           var formModel = this.formModel
@@ -1727,26 +1741,64 @@ $(function() {
         deviceNo: function() {
           var device = this.device
 
-          var deviceNo = lodash.get(device, 'deviceId')
+          var deviceNo = lodash.get(device, 'deviceId', null)
 
           return deviceNo
         },
         channelNo: function() {
           var channel = this.channel
 
-          var channelNo = lodash.get(channel, 'channelId')
+          var channelNo = lodash.get(channel, 'channelId', null)
 
           return channelNo
         },
+        appType: function() {
+          var channel = this.channel
+
+          var appType = lodash.get(channel, 'app', null)
+
+          return appType
+        },
+        appStream: function() {
+          var channel = this.channel
+
+          var appStream = lodash.get(channel, 'stream', null)
+
+          return appStream
+        },
+        mediaServerId: function() {
+          var channel = this.channel
+
+          var mediaServerId = lodash.get(channel, 'mediaServerId', null)
+
+          return mediaServerId
+        },
         canPlay: function() {
+          var useRTSP = this.useRTSP
+          var isVODMode = this.isVODMode
+
           var device = this.device
           var channel = this.channel
-          var useRTSP = this.useRTSP
+
+          var datetimeLists = this.datetimeLists
 
           var deviceOnLine = lodash.get(device, 'onLine')
           var channelStatus = lodash.get(channel, 'status')
 
-          return useRTSP || !!(deviceOnLine && channelStatus)
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var canPlay = false
+
+          if (useRTSP) canPlay = true
+          else if (deviceOnLine && channelStatus) {
+            if (isVODMode) {
+              if (startDatetime && startDatetime !== endDatetime) canPlay = true
+              else canPlay = false
+            } else canPlay = true
+          }
+
+          return canPlay
         }
       },
       watch: {
@@ -1851,7 +1903,14 @@ $(function() {
                 return isVODMode ? !!history : !history
               })
 
-              var firstItem = lists[0] || null
+              var firstItem = lists.find(function(item) {
+                var app = lodash.get(item, 'app')
+                var stream = lodash.get(item, 'stream')
+
+                return appType + '@' + appStream === app + '@' + stream
+              })
+
+              firstItem = firstItem || lists[0] || null
 
               self.channelLists = lists
 
@@ -1886,7 +1945,13 @@ $(function() {
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists[0] || null
+              var firstItem = lists.find(function(item) {
+                var deviceNo = lodash.get(item, 'deviceId')
+
+                return deviceId === deviceNo
+              })
+
+              firstItem = firstItem || lists[0] || null
 
               self.deviceLists = lists
               self.keywordsForChannel = ''
@@ -1924,7 +1989,14 @@ $(function() {
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists[0] || null
+              var firstItem = lists.find(function(item) {
+                var deviceNo = lodash.get(item, 'deviceId')
+                var channelNo = lodash.get(item, 'channelId')
+
+                return deviceId + '@' + channelId === deviceNo + '@' + channelNo
+              })
+
+              firstItem = firstItem || lists[0] || null
 
               self.channelLists = lists
 
@@ -1972,7 +2044,69 @@ $(function() {
 
           this.formModel.channel = null
         },
-        playHandler: function() {}
+        playHandler: function(needReserve) {
+          needReserve = needReserve !== false
+
+          var canPlay = this.canPlay
+
+          if (!canPlay) return
+
+          var useRTSP = this.useRTSP
+          var isVODMode = this.isVODMode
+          var playerType = this.playerType
+
+          var deviceNo = this.deviceNo
+          var channelNo = this.channelNo
+
+          var appType = this.appType
+          var appStream = this.appStream
+          var mediaServerId = this.mediaServerId
+
+          var datetimeLists = this.datetimeLists
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var useWebRTC = null
+          var enableH265Player = null
+
+          var linkUrl = location.href
+          var params = { baseUrl: baseUrl, apiPrefix: '', deviceId: deviceNo, channelId: channelNo }
+
+          if (!needReserve) linkUrl = location.origin + location.pathname
+
+          if (useRTSP) {
+            params = lodash.merge(params, { appType: appType, appStream: appStream, mediaServerId: mediaServerId })
+          } else {
+            params = lodash.merge(params, { appType: null, appStream: null, mediaServerId: null })
+          }
+
+          if (isVODMode) {
+            if (useRTSP) {
+              if (lodash.isString(appStream)) {
+                // TODO 有待与后端约定一种固定格式
+                datetimeLists = appStream.split('|').slice(-2)
+
+                startDatetime = lodash.get(datetimeLists, '0')
+                endDatetime = lodash.get(datetimeLists, '1')
+              } else {
+                startDatetime = null
+                endDatetime = null
+              }
+            }
+
+            params = lodash.merge(params, { startDatetime: startDatetime, endDatetime: endDatetime })
+          } else {
+            params = lodash.merge(params, { startDatetime: null, endDatetime: null })
+          }
+
+          if (playerType === PLAYER_TYPE_H256) enableH265Player = true
+          else if (playerType === PLAYER_TYPE_WEBRTC) useWebRTC = true
+
+          params = lodash.merge(params, { useWebRTC: useWebRTC, enableH265Player: enableH265Player })
+
+          WindowQueryString.openWindowWithSpecifiedData(linkUrl, params, false)
+        }
       }
     })
 
