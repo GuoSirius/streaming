@@ -391,7 +391,7 @@
 
 /* 云台控制 end */
 
-/* 视频面板 start */
+/* 视频切换面板 start */
 .gs-h5stream-video-panel {
   display: none;
   min-width: 248px;
@@ -437,4 +437,4 @@
   color: red;
 }
 
-/* 视频面板 start */
+/* 视频切换面板 start */

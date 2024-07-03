@@ -48,6 +48,8 @@ $(function() {
       return filePath
     },
     formatDuration: function(deltaDatetime, unit) {
+      deltaDatetime = deltaDatetime == null ? 0 : deltaDatetime
+
       var duration = dayjs.duration(deltaDatetime, 'second')
 
       var hour = duration.get('hour')
