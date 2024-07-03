@@ -131,6 +131,8 @@ $(function() {
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var needVideoPanel = queryString.needVideoPanel != null && !FALSITY_REGEXP.test(queryString.needVideoPanel)
+
   // Live or Video-On-Demand
   appType = TRUTH_REGEXP.test(appType) ? (isPlayback ? 'vod' : 'live') : appType
 
@@ -1623,6 +1625,13 @@ $(function() {
   }
 
   function initializeVideoPanel() {
+    if (!needVideoPanel) {
+      $gsH5streamVideoPanel.remove()
+      $gsH5streamControlVideoSwitch.remove()
+
+      return
+    }
+
     var $gsH5streamVideoPanelTitle = $('#gsH5streamVideoPanelTitle')
     var $gsH5streamVideoPanelTitleClose = $('#gsH5streamVideoPanelTitleClose')
 
@@ -2125,7 +2134,13 @@ $(function() {
           var enableH265Player = null
 
           var linkUrl = location.href
-          var params = { baseUrl: baseUrl, apiPrefix: '', deviceId: deviceNo, channelId: channelNo }
+          var params = {
+            baseUrl: baseUrl,
+            apiPrefix: '',
+            deviceId: deviceNo,
+            channelId: channelNo,
+            needVideoPanel: true
+          }
 
           if (!needReserve) linkUrl = location.origin + location.pathname
 
@@ -2704,6 +2719,7 @@ $(function() {
     return request({
       method: 'POST',
       url: baseUrl + '/ptz/control/' + deviceId + '/' + channelId,
+      isUniqueRequest: false,
       // data: params,
       params: params
     })

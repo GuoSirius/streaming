@@ -162,15 +162,25 @@ $(function() {
   var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
   var moveto = void 0
 
+  var beginTime = isValidDatetime && !filename ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endTime = isValidDatetime && !filename ? endDatetime.format() : '' // 必须 ISO8601 格式
+  var moveTo = void 0
+
   if (isValidDatetime && !filename && playDatetime.isValid()) {
     if (playDatetime.isBefore(startDatetime)) playDatetime = startDatetime.clone()
     else if (playDatetime.isAfter(endDatetime)) playDatetime = endDatetime.clone()
 
     moveto = playDatetime.format(ISO8601_DATETIME_FORMAT)
-  } else moveto = void 0
+    moveTo = playDatetime.format()
+  } else {
+    moveto = void 0
+    moveTo = void 0
+  }
 
   var isPlayback = isValidDatetime || serverpb
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var needVideoPanel = queryString.needVideoPanel != null && !FALSITY_REGEXP.test(queryString.needVideoPanel)
 
   var sourceType = queryString.sourceType || SOURCE_TYPE_ALL
 
@@ -878,6 +888,13 @@ $(function() {
   }
 
   function initializeVideoPanel() {
+    if (!needVideoPanel) {
+      $gsH5streamVideoPanel.remove()
+      $gsH5streamControlVideoSwitch.remove()
+
+      return
+    }
+
     var $gsH5streamVideoPanelTitle = $('#gsH5streamVideoPanelTitle')
     var $gsH5streamVideoPanelTitleClose = $('#gsH5streamVideoPanelTitleClose')
 
@@ -928,7 +945,7 @@ $(function() {
             onlineStatus: '',
             device: null,
             channel: null,
-            datetimeLists: [begintime, endtime]
+            datetimeLists: [beginTime, endTime]
           },
 
           formRules: {},
@@ -1333,6 +1350,7 @@ $(function() {
 
           if (!canPlay) return
 
+          // TODO 根据 sourceType 对 filename 进行处理
           var isVODMode = this.isVODMode
           var sourceType = this.sourceType
           var playerType = this.playerType
@@ -1349,7 +1367,14 @@ $(function() {
           var useWebRTC = null
 
           var linkUrl = location.href
-          var params = { baseUrl: baseUrl, apiPrefix: '', token: channelToken, session: session, sourceType: sourceType }
+          var params = {
+            baseUrl: baseUrl,
+            apiPrefix: '',
+            token: channelToken,
+            session: session,
+            sourceType: sourceType,
+            needVideoPanel: true
+          }
 
           if (!needReserve) linkUrl = location.origin + location.pathname
 
@@ -1421,6 +1446,7 @@ $(function() {
     return request({
       method: 'GET',
       url: baseUrl + '/Ptz',
+      isUniqueRequest: false,
       params: {
         speed: speed,
         action: action,

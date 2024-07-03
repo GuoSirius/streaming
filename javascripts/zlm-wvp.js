@@ -2057,6 +2057,7 @@ $(function() {
     return request({
       method: 'POST',
       url: baseUrl + '/ptz/control/' + deviceId + '/' + channelId,
+      isUniqueRequest: false,
       // data: params,
       params: params
     })
