@@ -1034,13 +1034,14 @@ $(function() {
 
           var deviceOnline = lodash.get(device, 'bOnline')
           var channelOnline = lodash.get(channel, 'bOnline')
+          var channelDisabled = lodash.get(channel, 'bDisable')
 
           var startDatetime = lodash.get(datetimeLists, '0')
           var endDatetime = lodash.get(datetimeLists, '1')
 
           var canPlay = false
 
-          if (deviceOnline && channelOnline) {
+          if (deviceOnline && channelOnline && !channelDisabled) {
             if (isVODMode) {
               if (startDatetime && startDatetime !== endDatetime) canPlay = true
               else canPlay = false
