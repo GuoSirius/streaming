@@ -55,8 +55,9 @@ $(function() {
       var hour = duration.get('hour')
       var day = duration.get('day')
       var month = duration.get('month')
+      var year = duration.get('year')
 
-      var hours = hour + 24 * day + 24 * 30 * month || ''
+      var hours = hour + 24 * day + 24 * 30 * month + 24 * 365 * year || ''
 
       if (hours) {
         if (hours > 0 && hours < 10) hours = '0' + hours
@@ -65,6 +66,8 @@ $(function() {
       }
 
       var durationString = hours + duration.format('mm:ss')
+
+      if (durationString === 'NaN:NaN') durationString = '00:00'
 
       return durationString
     },
