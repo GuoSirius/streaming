@@ -1135,25 +1135,11 @@ $(function() {
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists.find(function(item) {
-                var strToken = lodash.get(item, 'strToken')
-
-                return token === strToken
-              })
-
-              if (!firstItem) {
-                firstItem = lists.find(function(item) {
-                  var bOnline = lodash.get(item, 'bOnline')
-
-                  return !!bOnline
-                })
-              }
-
-              firstItem = firstItem || lists[0] || null
-
               self.channelLists = lists
 
               if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
 
               self.formModel.channel = firstItem
             })
@@ -1180,25 +1166,11 @@ $(function() {
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists.find(function(item) {
-                var strToken = lodash.get(item, 'strToken')
-
-                return token === strToken
-              })
-
-              if (!firstItem) {
-                firstItem = lists.find(function(item) {
-                  var bOnline = lodash.get(item, 'bOnline')
-
-                  return !!bOnline
-                })
-              }
-
-              firstItem = firstItem || lists[0] || null
-
               self.channelLists = lists
 
               if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
 
               self.formModel.channel = firstItem
             })
@@ -1229,28 +1201,12 @@ $(function() {
 
               lists = CUSTOM_TYPE_LISTS.concat(lists)
 
-              var splitedToken = splitToken()
-
-              var firstItem = lists.find(function(item) {
-                var strToken = lodash.get(item, 'strToken')
-
-                return splitedToken.deviceToken === strToken
-              })
-
-              if (!firstItem) {
-                firstItem = lists.find(function(item) {
-                  var bOnline = lodash.get(item, 'bOnline')
-
-                  return !!bOnline
-                })
-              }
-
-              firstItem = firstItem || lists[0] || null
-
               self.deviceLists = lists
               self.keywordsForChannel = ''
 
               if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists, true)
 
               self.formModel.device = firstItem
             })
@@ -1281,25 +1237,11 @@ $(function() {
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists.find(function(item) {
-                var strToken = lodash.get(item, 'strToken')
-
-                return token === strToken
-              })
-
-              if (!firstItem) {
-                firstItem = lists.find(function(item) {
-                  var bOnline = lodash.get(item, 'bOnline')
-
-                  return !!bOnline
-                })
-              }
-
-              firstItem = firstItem || lists[0] || null
-
               self.channelLists = lists
 
               if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
 
               self.formModel.channel = firstItem
             })
@@ -1409,6 +1351,59 @@ $(function() {
         return !dayjsInstance.isAfter(currentDate)
       }
     }
+  }
+
+  function getFirstItem(lists, isDevice) {
+    isDevice = isDevice === true
+
+    if (!lodash.isArray(lists)) lists = []
+
+    var firstItem = null
+
+    if (isDevice) {
+      var splitedToken = splitToken()
+
+      firstItem = lists.find(function(item) {
+        var strToken = lodash.get(item, 'strToken')
+
+        return splitedToken.deviceToken === strToken
+      })
+    } else {
+      firstItem = lists.find(function(item) {
+        var strToken = lodash.get(item, 'strToken')
+
+        return token === strToken
+      })
+
+      if (!firstItem) {
+        firstItem = lists.find(function(item) {
+          var bOnline = lodash.get(item, 'bOnline')
+          var bDisable = lodash.get(item, 'bDisable')
+
+          return !!bOnline && !bDisable
+        })
+      }
+
+      if (!firstItem) {
+        firstItem = lists.find(function(item) {
+          var bDisable = lodash.get(item, 'bDisable')
+
+          return !bDisable
+        })
+      }
+    }
+
+    if (!firstItem) {
+      firstItem = lists.find(function(item) {
+        var bOnline = lodash.get(item, 'bOnline')
+
+        return !!bOnline
+      })
+    }
+
+    firstItem = firstItem || lists[0] || null
+
+    return firstItem
   }
 
   function splitToken() {

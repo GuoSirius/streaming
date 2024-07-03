@@ -408,7 +408,7 @@
                         :key="item.strToken"
                         :label="(item.strName == null ? '' : item.strName) + '@' + item.strToken + '@' + (item.nType == null ? '' : item.nType) + '@' + (item.nRTSPType == null ? '' : item.nRTSPType) + '@' + (item.bEnableAudio ? 'Audio' : '')"
                         :value="item"
-                        :disabled="item.disabled"
+                        :disabled="!!item.bDisable"
                         :class="{ 'gs-h5stream-video-panel-select-offline': !item.bOnline }"
                       >
                         {{ item.strName }}@{{ item.strToken }}@{{ item.nType }}@{{ item.nRTSPType }}@{{ item.bEnableAudio ? 'Audio' : '' }}
