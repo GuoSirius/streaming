@@ -1812,7 +1812,7 @@ $(function() {
           this.formModel.device = null
           this.formModel.channel = null
 
-          this.refreshDeviceChannelLists(!val)
+          this.refreshDeviceChannelLists(!val, true)
         },
         isVODMode: function(val, oldVal) {
           var useRTSP = this.useRTSP
@@ -1833,7 +1833,7 @@ $(function() {
           this.refreshDeviceChannelLists(false)
         },
         onlineStatus: function(val, oldVal) {
-          this.refreshDeviceChannelLists(false)
+          this.refreshDeviceChannelLists(null, true)
         },
         device: function(val, oldVal) {
           console.log('formModel.device', val, oldVal)
@@ -1848,6 +1848,8 @@ $(function() {
         this.PLAYER_TYPE_LISTS = PLAYER_TYPE_LISTS
         this.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
+        this.deviceOptions = []
+
         this.initializePlayerType()
 
         this.getDeviceLists()
@@ -1860,12 +1862,47 @@ $(function() {
           else if (useWebRTC) formModel.playerType = PLAYER_TYPE_WEBRTC
           else formModel.playerType = PLAYER_TYPE_JESSIBUCA
         },
-        refreshDeviceChannelLists: function(needUpdateDevice) {
-          needUpdateDevice = needUpdateDevice !== false
+        refreshDeviceChannelLists: function(needUpdateDevice, needUpdateChannel) {
+          needUpdateDevice = needUpdateDevice === null ? needUpdateDevice : needUpdateDevice !== false
+          needUpdateChannel = needUpdateChannel === true
 
-          if (needUpdateDevice) this.getDeviceLists()
+          if (needUpdateDevice !== false) {
+            if (needUpdateDevice) this.getDeviceLists()
+            else if (needUpdateDevice === null) this.updateDeviceLists()
+
+            if (needUpdateChannel) this.getChannelLists()
+
+            return
+          }
 
           this.getChannelLists()
+        },
+        updateDeviceLists: function() {
+          var onlineStatus = this.onlineStatus
+          var deviceOptions = this.deviceOptions
+
+          deviceOptions = lodash.isArray(deviceOptions) ? deviceOptions : []
+
+          var lists = deviceOptions.filter(function(item) {
+            var onLine = lodash.get(item, 'onLine')
+
+            if (onlineStatus === '') return true
+
+            return onlineStatus === 'true' ? !!onLine : !onLine
+          })
+
+          var firstItem = lists.find(function(item) {
+            var deviceNo = lodash.get(item, 'deviceId')
+
+            return deviceId === deviceNo
+          })
+
+          firstItem = firstItem || lists[0] || null
+
+          this.deviceLists = lists
+          // this.keywordsForChannel = ''
+
+          this.formModel.device = firstItem
         },
         getDeviceLists: function(query, needInitialValue) {
           var useRTSP = this.useRTSP
@@ -1951,9 +1988,18 @@ $(function() {
                 return deviceId === deviceNo
               })
 
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var onLine = lodash.get(item, 'onLine')
+
+                  return !!onLine
+                })
+              }
+
               firstItem = firstItem || lists[0] || null
 
               self.deviceLists = lists
+              self.deviceOptions = lists
               self.keywordsForChannel = ''
 
               if (!needInitialValue) return
@@ -1995,6 +2041,14 @@ $(function() {
 
                 return deviceId + '@' + channelId === deviceNo + '@' + channelNo
               })
+
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var status = lodash.get(item, 'status')
+
+                  return !!status
+                })
+              }
 
               firstItem = firstItem || lists[0] || null
 

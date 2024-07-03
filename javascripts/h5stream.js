@@ -17,6 +17,45 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
+  var PLAYER_TYPE_WEBRTC = 'webrtc'
+  var PLAYER_TYPE_WEBSOCKET = 'websocket'
+  var PLAYER_TYPE_WEBSOCKET_TWO = 'websocket-two'
+  var PLAYER_TYPE_LISTS = [
+    { label: 'WebRTC', value: PLAYER_TYPE_WEBRTC },
+    { label: 'WebSocket', value: PLAYER_TYPE_WEBSOCKET },
+    { label: 'WebSocketTwo', value: PLAYER_TYPE_WEBSOCKET_TWO }
+  ]
+
+  var SOURCE_TYPE_ALL = ''
+  var SOURCE_TYPE_H5_STREAM = 'H5_STREAM'
+  var SOURCE_TYPE_H5_FILE = 'H5_FILE'
+  var SOURCE_TYPE_H5_CLOUD = 'H5_CLOUD'
+  var SOURCE_TYPE_H5_CH_GB = 'H5_CH_GB'
+  var SOURCE_TYPE_H5_CH_DEV = 'H5_CH_DEV'
+  var SOURCE_TYPE_H5_RTMP_PUSH = 'H5_RTMP_PUSH'
+  var SOURCE_TYPE_LISTS = [
+    { label: '全部', value: SOURCE_TYPE_ALL },
+    { label: 'H5_STREAM', value: SOURCE_TYPE_H5_STREAM },
+    { label: 'H5_FILE', value: SOURCE_TYPE_H5_FILE },
+    { label: 'H5_CLOUD', value: SOURCE_TYPE_H5_CLOUD },
+    { label: 'H5_CH_GB', value: SOURCE_TYPE_H5_CH_GB },
+    { label: 'H5_CH_DEV', value: SOURCE_TYPE_H5_CH_DEV },
+    { label: 'H5_RTMP_PUSH', value: SOURCE_TYPE_H5_RTMP_PUSH }
+  ]
+
+  var CUSTOM_TYPE_CAMERA = 'camera'
+  var CUSTOM_TYPE_LISTS = [
+    {
+      label: '摄像机',
+      value: CUSTOM_TYPE_CAMERA,
+      bOnline: true,
+      bEnableAudio: true,
+      nType: CUSTOM_TYPE_CAMERA,
+      strName: '摄像机',
+      strToken: CUSTOM_TYPE_CAMERA
+    }
+  ]
+
   var queryString = WindowQueryString.getQueryString()
 
   var protocol = queryString.protocol || location.protocol
@@ -31,8 +70,10 @@ $(function() {
   protocol = lodash.trim(protocol, ': ')
   protocol += ':'
 
-  var baseUrl = protocol + '//' + host
+  var baseUrl = queryString.baseUrl
   var apiPrefix = queryString.apiPrefix
+
+  if (!baseUrl) baseUrl = protocol + '//' + host
 
   if (apiPrefix == null) apiPrefix = '/api/v1'
   if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
@@ -130,6 +171,14 @@ $(function() {
 
   var isPlayback = isValidDatetime || serverpb
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var sourceType = queryString.sourceType || SOURCE_TYPE_ALL
+
+  sourceType = SOURCE_TYPE_LISTS.find(function(item) {
+    return item.value === sourceType
+  })
+
+  sourceType = sourceType ? sourceType.value : SOURCE_TYPE_ALL
 
   var timerId = 0
   var h5streamPlayer = null
@@ -874,6 +923,8 @@ $(function() {
             isVODMode: isPlayback,
             useRemote: false,
             keywords: '',
+            sourceType: sourceType,
+            playerType: '',
             onlineStatus: '',
             device: null,
             channel: null,
@@ -899,6 +950,20 @@ $(function() {
           var useRemote = formModel.useRemote
 
           return useRemote
+        },
+        sourceType: function() {
+          var formModel = this.formModel
+
+          var sourceType = formModel.sourceType
+
+          return sourceType
+        },
+        playerType: function() {
+          var formModel = this.formModel
+
+          var playerType = formModel.playerType
+
+          return playerType
         },
         onlineStatus: function() {
           var formModel = this.formModel
@@ -928,19 +993,19 @@ $(function() {
 
           return channel
         },
-        deviceNo: function() {
+        deviceToken: function() {
           var device = this.device
 
-          var deviceNo = lodash.get(device, 'deviceId', null)
+          var deviceToken = lodash.get(device, 'strToken', null)
 
-          return deviceNo
+          return deviceToken
         },
-        channelNo: function() {
+        channelToken: function() {
           var channel = this.channel
 
-          var channelNo = lodash.get(channel, 'channelId', null)
+          var channelToken = lodash.get(channel, 'strToken', null)
 
-          return channelNo
+          return channelToken
         },
         canPlay: function() {
           var isVODMode = this.isVODMode
@@ -950,15 +1015,15 @@ $(function() {
 
           var datetimeLists = this.datetimeLists
 
-          var deviceOnLine = lodash.get(device, 'bOnline')
-          var channelStatus = lodash.get(channel, 'bOnline')
+          var deviceOnline = lodash.get(device, 'bOnline')
+          var channelOnline = lodash.get(channel, 'bOnline')
 
           var startDatetime = lodash.get(datetimeLists, '0')
           var endDatetime = lodash.get(datetimeLists, '1')
 
           var canPlay = false
 
-          if (deviceOnLine && channelStatus) {
+          if (deviceOnline && channelOnline) {
             if (isVODMode) {
               if (startDatetime && startDatetime !== endDatetime) canPlay = true
               else canPlay = false
@@ -969,28 +1034,19 @@ $(function() {
         }
       },
       watch: {
-        useRTSP: function(val, oldVal) {
-          this.deviceLists = []
-          this.channelLists = []
-
-          this.keywordsForDevice = ''
-          this.keywordsForChannel = ''
-
-          this.formModel.device = null
-          this.formModel.channel = null
-
-          this.refreshDeviceChannelLists(!val)
-        },
         useRemote: function(val, oldVal) {
           this.keywordsForDevice = ''
           this.keywordsForChannel = ''
 
           if (val) return
 
-          this.refreshDeviceChannelLists(false)
+          this.refreshDeviceChannelLists()
+        },
+        sourceType: function(val, oldVal) {
+          this.refreshDeviceChannelLists(!val, true)
         },
         onlineStatus: function(val, oldVal) {
-          this.refreshDeviceChannelLists(false)
+          this.refreshDeviceChannelLists()
         },
         device: function(val, oldVal) {
           console.log('formModel.device', val, oldVal)
@@ -1002,46 +1058,175 @@ $(function() {
         }
       },
       created: function() {
+        this.PLAYER_TYPE_LISTS = PLAYER_TYPE_LISTS
+        this.SOURCE_TYPE_LISTS = SOURCE_TYPE_LISTS
         this.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
+
+        this.initializePlayerType()
 
         this.getDeviceLists()
       },
       methods: {
-        refreshDeviceChannelLists: function(needUpdateDevice) {
-          needUpdateDevice = needUpdateDevice !== false
+        initializePlayerType: function() {
+          var formModel = this.formModel
 
-          if (needUpdateDevice) this.getDeviceLists()
+          if (useWebRTC) formModel.playerType = PLAYER_TYPE_WEBRTC
+          else if (useWSTwo) formModel.playerType = PLAYER_TYPE_WEBSOCKET_TWO
+          else formModel.playerType = PLAYER_TYPE_WEBSOCKET
+        },
+        refreshDeviceChannelLists: function(needUpdateDevice, needUpdateChannel) {
+          needUpdateDevice = needUpdateDevice !== false
+          needUpdateChannel = needUpdateChannel === true
+
+          if (needUpdateDevice) {
+            this.getDeviceLists()
+
+            if (needUpdateChannel) this.getChannelLists()
+
+            return
+          }
 
           this.getChannelLists()
         },
-        getDeviceLists: function(query, needInitialValue) {
-          this.getDeviceListApi(query, needInitialValue)
+        getDeviceLists: function(needInitialValue) {
+          var sourceType = this.sourceType
+
+          if (sourceType) this.getChannelLists(needInitialValue)
+          else this.getDeviceListApi(needInitialValue)
         },
-        getChannelLists: function(query, needInitialValue) {
-          this.getDeviceSourceListApi(query, needInitialValue)
+        getChannelLists: function(needInitialValue) {
+          var sourceType = this.sourceType
+          var deviceToken = this.deviceToken
+
+          if (sourceType) this.getSourceListApi(needInitialValue)
+          else if (deviceToken === CUSTOM_TYPE_CAMERA) this.getCameraSourceListApi(needInitialValue)
+          else this.getDeviceSourceListApi(needInitialValue)
         },
-        getDeviceListApi: function(query, needInitialValue) {
+        getSourceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          var sourceType = this.sourceType
+          var onlineStatus = this.onlineStatus
+
+          getSourceListApi(sourceType, void 0, onlineStatus)
+            .then(function(result) {
+              var data = lodash.get(result, 'src')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              var firstItem = lists.find(function(item) {
+                var strToken = lodash.get(item, 'strToken')
+
+                return token === strToken
+              })
+
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var bOnline = lodash.get(item, 'bOnline')
+
+                  return !!bOnline
+                })
+              }
+
+              firstItem = firstItem || lists[0] || null
+
+              self.channelLists = lists
+
+              if (!needInitialValue) return
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+        getCameraSourceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          getCameraSourceListApi()
+            .then(function(result) {
+              var data = lodash.get(result, 'src')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              var firstItem = lists.find(function(item) {
+                var strToken = lodash.get(item, 'strToken')
+
+                return token === strToken
+              })
+
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var bOnline = lodash.get(item, 'bOnline')
+
+                  return !!bOnline
+                })
+              }
+
+              firstItem = firstItem || lists[0] || null
+
+              self.channelLists = lists
+
+              if (!needInitialValue) return
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+        getDeviceListApi: function(needInitialValue) {
           var self = this
 
           needInitialValue = needInitialValue !== false
 
           var onlineStatus = this.onlineStatus
-          var keywordsForDevice = this.keywordsForDevice
 
-          query = query || keywordsForDevice
-
-          getDeviceListApi()
+          getDeviceListApi(void 0, onlineStatus)
             .then(function(result) {
-              var data = lodash.get(result, 'data')
-              var lists = lodash.get(data, 'list')
+              var data = lodash.get(result, 'dev')
+
+              var lists = data
 
               if (!lodash.isArray(lists)) lists = []
 
-              var firstItem = lists.find(function(item) {
-                var deviceNo = lodash.get(item, 'deviceId')
+              lists = CUSTOM_TYPE_LISTS.concat(lists)
 
-                return deviceId === deviceNo
+              var splitedToken = splitToken()
+
+              var firstItem = lists.find(function(item) {
+                var strToken = lodash.get(item, 'strToken')
+
+                return splitedToken.deviceToken === strToken
               })
+
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var bOnline = lodash.get(item, 'bOnline')
+
+                  return !!bOnline
+                })
+              }
 
               firstItem = firstItem || lists[0] || null
 
@@ -1063,30 +1248,35 @@ $(function() {
               self.formModel.device = null
             })
         },
-        getDeviceSourceListApi: function(query, needInitialValue) {
+        getDeviceSourceListApi: function(needInitialValue) {
           var self = this
 
           needInitialValue = needInitialValue !== false
 
-          var deviceNo = this.deviceNo
+          var deviceToken = this.deviceToken
           var onlineStatus = this.onlineStatus
-          var keywordsForChannel = this.keywordsForChannel
 
-          query = query || keywordsForChannel
-
-          getDeviceSourceListApi(deviceNo, { query: query, online: onlineStatus })
+          getDeviceSourceListApi(deviceToken, onlineStatus)
             .then(function(result) {
-              var data = lodash.get(result, 'data')
-              var lists = lodash.get(data, 'list')
+              var data = lodash.get(result, 'src')
+
+              var lists = data
 
               if (!lodash.isArray(lists)) lists = []
 
               var firstItem = lists.find(function(item) {
-                var deviceNo = lodash.get(item, 'deviceId')
-                var channelNo = lodash.get(item, 'channelId')
+                var strToken = lodash.get(item, 'strToken')
 
-                return deviceId + '@' + channelId === deviceNo + '@' + channelNo
+                return token === strToken
               })
+
+              if (!firstItem) {
+                firstItem = lists.find(function(item) {
+                  var bOnline = lodash.get(item, 'bOnline')
+
+                  return !!bOnline
+                })
+              }
 
               firstItem = firstItem || lists[0] || null
 
@@ -1109,12 +1299,12 @@ $(function() {
         remoteMethodForDeviceHandler: function(query) {
           this.keywordsForDevice = query
 
-          this.getDeviceLists(query, false)
+          this.getDeviceLists(false)
         },
         remoteMethodForChannelHandler: function(query) {
           this.keywordsForChannel = query
 
-          this.getChannelLists(query, false)
+          this.getChannelLists(false)
         },
         focusFoDevicerHandler: function() {
           this.blurForDeviceHandler()
@@ -1144,17 +1334,22 @@ $(function() {
           if (!canPlay) return
 
           var isVODMode = this.isVODMode
+          var sourceType = this.sourceType
+          var playerType = this.playerType
 
-          var deviceNo = this.deviceNo
-          var channelNo = this.channelNo
+          var deviceToken = this.deviceToken
+          var channelToken = this.channelToken
 
           var datetimeLists = this.datetimeLists
 
           var startDatetime = lodash.get(datetimeLists, '0')
           var endDatetime = lodash.get(datetimeLists, '1')
 
+          var useWSTwo = null
+          var useWebRTC = null
+
           var linkUrl = location.href
-          var params = { baseUrl: baseUrl, apiPrefix: '', deviceId: deviceNo, channelId: channelNo }
+          var params = { baseUrl: baseUrl, apiPrefix: '', token: channelToken, session: session, sourceType: sourceType }
 
           if (!needReserve) linkUrl = location.origin + location.pathname
 
@@ -1163,6 +1358,11 @@ $(function() {
           } else {
             params = lodash.merge(params, { startDatetime: null, endDatetime: null })
           }
+
+          if (playerType === PLAYER_TYPE_WEBRTC) useWebRTC = true
+          else if (playerType === PLAYER_TYPE_WEBSOCKET_TWO) useWSTwo = true
+
+          params = lodash.merge(params, { useWSTwo: useWSTwo, useWebRTC: useWebRTC })
 
           WindowQueryString.openWindowWithSpecifiedData(linkUrl, params, false)
         }
@@ -1186,7 +1386,31 @@ $(function() {
     }
   }
 
+  function splitToken() {
+    // TODO token 拆分规则有待与后端商榷
+    var tokenLists = token.split(/(-{2,})/)
+
+    var deviceToken = tokenLists.slice(0, -2)
+    var channelToken = token
+
+    deviceToken = deviceToken.join('') || token
+
+    return { token: token, deviceToken: deviceToken, channelToken: channelToken }
+  }
+
   // 接口定义 start
+  // 统一 响应
+  function unifyResponse(result) {
+    var bStatus = lodash.get(result, 'bStatus')
+    var strCode = lodash.get(result, 'strCode')
+
+    if (bStatus !== false) return Promise.resolve(result)
+
+    var error = new Error(strCode)
+
+    return Promise.reject(error)
+  }
+
   // 云台控制
   function ptzControlApi(action, speed) {
     action = action || 'stop'
@@ -1203,12 +1427,54 @@ $(function() {
         token: token,
         session: session
       }
+    }).then(function(result) {
+      return unifyResponse(result)
     })
   }
 
-  window.getDeviceListApi = getDeviceListApi
-  window.getSourceListApi = getSourceListApi
-  window.getDeviceSourceListApi = getDeviceSourceListApi
+  // 获取 源 列表, H5_STREAM/H5_FILE/H5_CLOUD/H5_ONVIF/H5_RTMP_PUSH/H5_CH_DEV/H5_CH_GB
+  function getSourceListApi(type, token, getonline, needDevice) {
+    needDevice = needDevice !== false
+
+    if (lodash.isBoolean(token)) {
+      getonline = token
+      token = void 0
+    } else if (lodash.isBoolean(type)) {
+      getonline = type
+      type = void 0
+    }
+
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    var path = '/GetSrcWithoutDevice'
+    var params = { session: session }
+
+    if (needDevice) {
+      path = '/GetSrc'
+      params = lodash.merge(params, { type: type, token: token, getonline: getonline })
+    }
+
+    return request({
+      method: 'GET',
+      url: baseUrl + path,
+      params: params
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 摄像头源 列表
+  function getCameraSourceListApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetSrcCamera',
+      params: { session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
 
   // 获取 设备 列表
   function getDeviceListApi(token, getonline) {
@@ -1229,32 +1495,8 @@ $(function() {
         session: session,
         getonline: getonline
       }
-    })
-  }
-
-  // 获取 源 列表
-  function getSourceListApi(type, token, getonline) {
-    if (lodash.isBoolean(token)) {
-      getonline = token
-      token = void 0
-    } else if (lodash.isBoolean(type)) {
-      getonline = type
-      type = void 0
-    }
-
-    if (TRUTH_REGEXP.test(getonline)) getonline = true
-    else if (FALSITY_REGEXP.test(getonline)) getonline = false
-    else getonline = void 0
-
-    return request({
-      method: 'GET',
-      url: baseUrl + '/GetSrc',
-      params: {
-        type: type,
-        token: token,
-        session: session,
-        getonline: getonline
-      }
+    }).then(function(result) {
+      return unifyResponse(result)
     })
   }
 
@@ -1277,6 +1519,52 @@ $(function() {
         session: session,
         getonline: getonline
       }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 国标设备 列表
+  function getNationalStandardDeviceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetGbDevice',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 国标设备源 列表
+  function getNationalStandardDeviceSourceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetGbDeviceSrc',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 云级联设备 列表
+  function getCloudCascadeDeviceListApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetCloudDevice',
+      params: { session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 云级联设备源 列表
+  function getCloudCascadeDeviceSourceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetCloudDeviceSrc',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
     })
   }
   // 接口定义 end

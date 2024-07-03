@@ -231,14 +231,26 @@
                 </el-col>
 
                 <el-col :span="12">
-                  <el-form-item label="操作">
-                    <el-button
-                      type="primary"
+                  <el-form-item label="播放器" prop="playerType">
+                    <el-select
+                      v-model="formModel.playerType"
+                      value-key="value"
                       size="mini"
-                      :disabled="!canPlay"
-                      @click.exact="playHandler()"
-                      @click.ctrl.exact="playHandler(false)"
-                    >立即播放</el-button>
+                      filterable
+                      :clearable="false"
+                      automatic-dropdown
+                      default-first-option
+                      popper-append-to-body
+                      placeholder="请选择播放器类型"
+                    >
+                      <el-option
+                        v-for="item in PLAYER_TYPE_LISTS"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                        :disabled="item.disabled"
+                      ></el-option>
+                    </el-select>
                   </el-form-item>
                 </el-col>
               </el-row>
@@ -273,6 +285,20 @@
                 </el-col>
 
                 <el-col :span="12">
+                  <el-form-item label="操作">
+                    <el-button
+                      type="primary"
+                      size="mini"
+                      :disabled="!canPlay"
+                      @click.exact="playHandler()"
+                      @click.ctrl.exact="playHandler(false)"
+                    >立即播放</el-button>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+
+              <el-row :gutter="12">
+                <el-col :span="12">
                   <el-form-item label="在线状态" prop="onlineStatus">
                     <el-select
                       v-model="formModel.onlineStatus"
@@ -295,6 +321,30 @@
                     </el-select>
                   </el-form-item>
                 </el-col>
+
+                <el-col :span="12">
+                  <el-form-item label="源类型" prop="sourceType">
+                    <el-select
+                      v-model="formModel.sourceType"
+                      value-key="value"
+                      size="mini"
+                      filterable
+                      :clearable="false"
+                      automatic-dropdown
+                      default-first-option
+                      popper-append-to-body
+                      placeholder="请选择源类型"
+                    >
+                      <el-option
+                        v-for="item in SOURCE_TYPE_LISTS"
+                        :key="item.value"
+                        :label="item.label"
+                        :value="item.value"
+                        :disabled="item.disabled"
+                      ></el-option>
+                    </el-select>
+                  </el-form-item>
+                </el-col>
               </el-row>
 
               <!-- <el-form-item label="关键字" prop="keywords">
@@ -302,11 +352,11 @@
               </el-form-item> -->
 
               <el-row :gutter="12">
-                <el-col :span="12">
+                <el-col v-if="!sourceType" :span="12">
                   <el-form-item label="设备" prop="device">
                     <el-select
                       v-model="formModel.device"
-                      value-key="deviceId"
+                      value-key="strToken"
                       size="mini"
                       filterable
                       :remote="useRemote && false"
@@ -322,13 +372,13 @@
                     >
                       <el-option
                         v-for="item in deviceLists"
-                        :key="item.deviceId"
-                        :label="(item.name == null ? '' : item.name) + '@' + item.deviceId + '@' + (item.manufacturer == null ? '' : item.manufacturer) + '@' + (item.channelCount == null ? 0 : item.channelCount) + '@' + (item.hostAddress == null ? '' : item.hostAddress)"
+                        :key="item.strToken"
+                        :label="(item.strName == null ? '' : item.strName) + '@' + item.strToken + '@' + (item.nType == null ? '' : item.nType) + '@' + (item.bEnableAudio ? 'Audio' : '')"
                         :value="item"
                         :disabled="item.disabled"
-                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.onLine }"
+                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.bOnline }"
                       >
-                        {{ item.name }}@{{ item.deviceId }}@{{ item.manufacturer }}@{{ item.channelCount }}@{{ item.hostAddress }}
+                        {{ item.strName }}@{{ item.strToken }}@{{ item.nType }}@{{ item.bEnableAudio ? 'Audio' : '' }}
                       </el-option>
                     </el-select>
                   </el-form-item>
@@ -338,10 +388,10 @@
                   <el-form-item label="通道" prop="channel">
                     <el-select
                       v-model="formModel.channel"
-                      value-key="channelId"
+                      value-key="strToken"
                       size="mini"
                       filterable
-                      :remote="useRemote"
+                      :remote="useRemote && false"
                       :remote-method="remoteMethodForChannelHandler"
                       :clearable="false"
                       automatic-dropdown
@@ -354,13 +404,13 @@
                     >
                       <el-option
                         v-for="item in channelLists"
-                        :key="item.deviceId + '@' + item.channelId"
-                        :label="(item.name == null ? '' : item.name) + '@' + item.channelId + '@' + (item.manufacture == null ? '' : item.manufacture) + '@' + (item.PTZTypeText == null ? '' : item.PTZTypeText) + '@' + (item.hasAudio ? 'Audio' : '') + '@' + (item.streamId ? '使用中' : '')"
+                        :key="item.strToken"
+                        :label="(item.strName == null ? '' : item.strName) + '@' + item.strToken + '@' + (item.nType == null ? '' : item.nType) + '@' + (item.nRTSPType == null ? '' : item.nRTSPType) + '@' + (item.bEnableAudio ? 'Audio' : '')"
                         :value="item"
                         :disabled="item.disabled"
-                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.status }"
+                        :class="{ 'gs-h5stream-video-panel-select-offline': !item.bOnline }"
                       >
-                        {{ item.name }}@{{ item.channelId }}@{{ item.manufacture }}@{{ item.PTZTypeText }}@{{ item.hasAudio ? 'Audio' : '' }}@{{ item.streamId ? '使用中' : '' }}
+                        {{ item.strName }}@{{ item.strToken }}@{{ item.nType }}@{{ item.nRTSPType }}@{{ item.bEnableAudio ? 'Audio' : '' }}
                       </el-option>
                     </el-select>
                   </el-form-item>
