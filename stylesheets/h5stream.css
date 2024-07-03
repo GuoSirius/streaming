@@ -437,4 +437,8 @@
   color: red;
 }
 
+.gs-h5stream-video-panel-select .el-select-dropdown__item.is-disabled.selected {
+  color: #ffa700;
+}
+
 /* 视频切换面板 start */
