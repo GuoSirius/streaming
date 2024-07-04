@@ -1069,12 +1069,12 @@ $(function() {
           this.refreshDeviceChannelLists()
         },
         device: function(val, oldVal) {
-          console.log('formModel.device', val, oldVal)
+          // console.log('formModel.device', val, oldVal)
 
           this.getChannelLists()
         },
         channel: function(val, oldVal) {
-          console.log('formModel.channel', val, oldVal)
+          // console.log('formModel.channel', val, oldVal)
         }
       },
       created: function() {
