@@ -1317,6 +1317,7 @@ $(function() {
 
           var linkUrl = location.href
           var params = {
+            protocol: protocol,
             host: host,
             apiPrefix: apiPrefix,
             token: channelToken,
