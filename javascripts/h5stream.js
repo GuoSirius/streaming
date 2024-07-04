@@ -76,11 +76,14 @@ $(function() {
   if (!baseUrl) baseUrl = protocol + '//' + host
 
   if (apiPrefix == null) apiPrefix = '/api/v1'
-  if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
+  else if (apiPrefix) {
+    apiPrefix = lodash.trim(apiPrefix, '/ ')
+    apiPrefix = '/' + apiPrefix
+  }
 
   baseUrl = lodash.trimStart(baseUrl, ' ')
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
-  baseUrl = baseUrl + '/' + apiPrefix
+  baseUrl = baseUrl + apiPrefix
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
   var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
@@ -944,6 +947,7 @@ $(function() {
             keywords: '',
             sourceType: sourceType,
             playerType: '',
+            // 默认是获取，由于有些设备SDK如果有离线设备的话获取在线状态比较慢，可以设置为false 加速该API
             onlineStatus: '',
             device: null,
             channel: null,
@@ -1313,8 +1317,8 @@ $(function() {
 
           var linkUrl = location.href
           var params = {
-            baseUrl: baseUrl,
-            apiPrefix: '',
+            host: host,
+            apiPrefix: apiPrefix,
             token: channelToken,
             session: session,
             sourceType: sourceType,

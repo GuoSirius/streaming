@@ -62,11 +62,14 @@ $(function() {
   }
 
   if (apiPrefix == null) apiPrefix = ZLM_WVP_API_PREFIX
-  if (apiPrefix) apiPrefix = lodash.trim(apiPrefix, '/ ')
+  else if (apiPrefix) {
+    apiPrefix = lodash.trim(apiPrefix, '/ ')
+    apiPrefix = '/' + apiPrefix
+  }
 
   baseUrl = lodash.trimStart(baseUrl, ' ')
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
-  baseUrl = baseUrl + '/' + apiPrefix
+  baseUrl = baseUrl + apiPrefix
   baseUrl = lodash.trimEnd(baseUrl, '/ ')
 
   var deviceId = queryString.deviceId || '' // || '34020000001110000001'
