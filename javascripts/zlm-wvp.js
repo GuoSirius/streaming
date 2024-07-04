@@ -79,6 +79,7 @@ $(function() {
   var enableH265Player = queryString.enableH265Player != null && !FALSITY_REGEXP.test(queryString.enableH265Player)
 
   var startDatetime = queryString.startDatetime || ''
+  var playDatetime = queryString.playDatetime || ''
   var endDatetime = queryString.endDatetime || ''
   var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
 
@@ -94,8 +95,10 @@ $(function() {
 
   // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
   startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  playDatetime = playDatetime.replace(TRIM_DATETIME_REGEXP, '')
   endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
   startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  playDatetime = dayjs(playDatetime) // 2022-08-25T16:42:00
   endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
 
   var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
@@ -104,6 +107,14 @@ $(function() {
   var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
   var begintime = isValidDatetime ? startDatetime.format() : '' // 必须 ISO8601 格式
   var endtime = isValidDatetime ? endDatetime.format() : '' // 必须 ISO8601 格式
+  var moveto = void 0
+
+  if (isValidDatetime && playDatetime.isValid()) {
+    if (playDatetime.isBefore(startDatetime)) playDatetime = startDatetime.clone()
+    else if (playDatetime.isAfter(endDatetime)) playDatetime = endDatetime.clone()
+
+    moveto = playDatetime.format()
+  } else moveto = void 0
 
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
@@ -876,6 +887,7 @@ $(function() {
       needPausePlay = false
     })
 
+    // TODO 也可监听 webFullscreen 事件
     player.on('fullscreen', function(isFullscreen) {
       // console.log('fullscreen', isFullscreen)
     })
@@ -1094,6 +1106,7 @@ $(function() {
           } // else playerInstance.play()
         }
 
+        // 20240108 暂停后重启，依然没有声音??? 那就再试试
         $gsH5streamControlMuted.triggerHandler('click', false)
 
         return playerInstance
@@ -1407,7 +1420,7 @@ $(function() {
   }
 
   function initializeControlAction() {
-    // 静音、截图、拍照、录像、云台、全屏、关闭
+    // 静音、截图、拍照、录像、云台、全屏、刷新、关闭
     $gsH5streamControlAction.on('click', function(e) {
       e.stopPropagation()
     })
@@ -1416,7 +1429,7 @@ $(function() {
       needUpdate = needUpdate !== false
 
       var isMuted = $h5streamVideo.prop('muted')
-      // console.log('needUpdate', needUpdate, isMuted)
+      // console.log('isMuted', isMuted, needUpdate)
 
       if (needUpdate && hasAudio) {
         if (isMuted) {
@@ -1428,7 +1441,8 @@ $(function() {
       isMuted = $h5streamVideo.prop('muted')
 
       var isPlayerMuted = !player || !lodash.isFunction(player.isMute) || player.isMute()
-      // console.log('isMuted', isMuted, isPlayerMuted)
+
+      // console.log('isPlayerMuted', isMuted, needUpdate, isPlayerMuted)
 
       if (isMuted) {
         if (player && !isPlayerMuted) {
@@ -1583,6 +1597,9 @@ $(function() {
             // console.log('拖动后的突变=========', data, initialDuration, elapsedDuration)
             initialDuration = data
             elapsedDuration = 0
+
+            // 20240104 长时间暂停会导致流的自动销毁，通过 resume 重启流后，需要重置播放进度
+            if (initialDuration) elapsedDraggedDuration = 0
           }
 
           elapsedDuration += elapsedDraggedDuration

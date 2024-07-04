@@ -1895,9 +1895,11 @@ $(function() {
           var lists = deviceOptions.filter(function(item) {
             var onLine = lodash.get(item, 'onLine')
 
-            if (onlineStatus === '') return true
+            if (TRUTH_REGEXP.test(onlineStatus)) return !!onLine
 
-            return onlineStatus === 'true' ? !!onLine : !onLine
+            if (FALSITY_REGEXP.test(onlineStatus)) return !onLine
+
+            return true
           })
 
           var firstItem = lists.find(function(item) {

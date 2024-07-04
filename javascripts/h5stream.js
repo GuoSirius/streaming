@@ -62,7 +62,7 @@ $(function() {
   var ip = queryString.ip || DSW_CONSTANT.h5streamIP
   var port = queryString.port || DSW_CONSTANT.h5streamPort
   var host = queryString.host || ip + ':' + port
-  var token = queryString.token || DSW_CONSTANT.h5streamToken
+  var token = queryString.token || '' // || DSW_CONSTANT.h5streamToken
   var session = queryString.session || DSW_CONSTANT.h5streamSession
 
   protocol = lodash.trim(protocol, ': ')
@@ -180,6 +180,8 @@ $(function() {
   var isPlayback = isValidDatetime || serverpb
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var deviceToken = queryString.deviceToken || ''
+  var channelToken = queryString.channelToken || ''
   var needVideoPanel = queryString.needVideoPanel != null && !FALSITY_REGEXP.test(queryString.needVideoPanel)
 
   var sourceType = queryString.sourceType || SOURCE_TYPE_ALL
@@ -1316,6 +1318,8 @@ $(function() {
             token: channelToken,
             session: session,
             sourceType: sourceType,
+            deviceToken: deviceToken,
+            channelToken: channelToken,
             needVideoPanel: true
           }
 
@@ -1407,16 +1411,19 @@ $(function() {
     return firstItem
   }
 
-  function splitToken() {
+  function splitToken(accessToken) {
+    accessToken = accessToken == null ? channelToken || token : accessToken
+    accessToken = String(accessToken)
+
     // TODO token 拆分规则有待与后端商榷
-    var tokenLists = token.split(/(-{2,})/)
+    var tokenLists = accessToken.split(/(-{2,})/)
 
-    var deviceToken = tokenLists.slice(0, -2)
-    var channelToken = token
+    var _deviceToken = tokenLists.slice(0, -2)
+    var _channelToken = accessToken || channelToken
 
-    deviceToken = deviceToken.join('') || token
+    _deviceToken = _deviceToken.join('') || deviceToken || accessToken
 
-    return { token: token, deviceToken: deviceToken, channelToken: channelToken }
+    return { token: token, accessToken: accessToken, deviceToken: _deviceToken, channelToken: _channelToken }
   }
 
   // 接口定义 start
