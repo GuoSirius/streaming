@@ -12,7 +12,7 @@ $(function() {
   var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
-  var ONLINE_STATUS_LISTS = DSW_CONSTANT.ONLINE_STATUS_LISTS
+  var YES_OR_NO_LISTS = DSW_CONSTANT.YES_OR_NO_LISTS
 
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
@@ -948,6 +948,7 @@ $(function() {
             sourceType: sourceType,
             playerType: '',
             // 默认是获取，由于有些设备SDK如果有离线设备的话获取在线状态比较慢，可以设置为false 加速该API
+            needCheckOnline: '',
             onlineStatus: '',
             device: null,
             channel: null,
@@ -995,6 +996,13 @@ $(function() {
 
           return onlineStatus
         },
+        needCheckOnline: function() {
+          var formModel = this.formModel
+
+          var needCheckOnline = formModel.needCheckOnline
+
+          return needCheckOnline
+        },
         datetimeLists: function() {
           var formModel = this.formModel
 
@@ -1032,6 +1040,7 @@ $(function() {
         },
         canPlay: function() {
           var isVODMode = this.isVODMode
+          var needCheckOnline = this.needCheckOnline
 
           var device = this.device
           var channel = this.channel
@@ -1047,7 +1056,7 @@ $(function() {
 
           var canPlay = false
 
-          if (deviceOnline && channelOnline && !channelDisabled) {
+          if (channel && !channelDisabled && (FALSITY_REGEXP.test(needCheckOnline) || (deviceOnline && channelOnline))) {
             if (isVODMode) {
               if (startDatetime && startDatetime !== endDatetime) canPlay = true
               else canPlay = false
@@ -1055,6 +1064,30 @@ $(function() {
           }
 
           return canPlay
+        },
+        canPlayOffline: function() {
+          var canPlay = this.canPlay
+          var isVODMode = this.isVODMode
+
+          var channel = this.channel
+
+          var datetimeLists = this.datetimeLists
+
+          var channelDisabled = lodash.get(channel, 'bDisable')
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var canPlayOffline = false
+
+          if (canPlay || !channel || channelDisabled) return canPlayOffline
+
+          if (isVODMode) {
+            if (startDatetime && startDatetime !== endDatetime) canPlayOffline = true
+            else canPlayOffline = false
+          } else canPlayOffline = true
+
+          return canPlayOffline
         }
       },
       watch: {
@@ -1069,7 +1102,7 @@ $(function() {
         sourceType: function(val, oldVal) {
           this.refreshDeviceChannelLists(!val, true)
         },
-        onlineStatus: function(val, oldVal) {
+        needCheckOnline: function(val, oldVal) {
           this.refreshDeviceChannelLists()
         },
         device: function(val, oldVal) {
@@ -1082,9 +1115,10 @@ $(function() {
         }
       },
       created: function() {
+        this.YES_OR_NO_LISTS = YES_OR_NO_LISTS
+
         this.PLAYER_TYPE_LISTS = PLAYER_TYPE_LISTS
         this.SOURCE_TYPE_LISTS = SOURCE_TYPE_LISTS
-        this.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
         this.initializePlayerType()
 
@@ -1132,9 +1166,9 @@ $(function() {
           needInitialValue = needInitialValue !== false
 
           var sourceType = this.sourceType
-          var onlineStatus = this.onlineStatus
+          var needCheckOnline = this.needCheckOnline
 
-          getSourceListApi(sourceType, void 0, onlineStatus)
+          getSourceListApi(sourceType, void 0, needCheckOnline)
             .then(function(result) {
               var data = lodash.get(result, 'src')
 
@@ -1196,9 +1230,9 @@ $(function() {
 
           needInitialValue = needInitialValue !== false
 
-          var onlineStatus = this.onlineStatus
+          var needCheckOnline = this.needCheckOnline
 
-          getDeviceListApi(void 0, onlineStatus)
+          getDeviceListApi(void 0, needCheckOnline)
             .then(function(result) {
               var data = lodash.get(result, 'dev')
 
@@ -1234,9 +1268,9 @@ $(function() {
           needInitialValue = needInitialValue !== false
 
           var deviceToken = this.deviceToken
-          var onlineStatus = this.onlineStatus
+          var needCheckOnline = this.needCheckOnline
 
-          getDeviceSourceListApi(deviceToken, onlineStatus)
+          getDeviceSourceListApi(deviceToken, needCheckOnline)
             .then(function(result) {
               var data = lodash.get(result, 'src')
 
@@ -1292,12 +1326,14 @@ $(function() {
 
           this.formModel.channel = null
         },
-        playHandler: function(needReserve) {
+        playHandler: function(needReserve, needPlayOffline) {
           needReserve = needReserve !== false
+          needPlayOffline = needPlayOffline === true
 
           var canPlay = this.canPlay
+          var canPlayOffline = this.canPlayOffline
 
-          if (!canPlay) return
+          if (!canPlay && (!needPlayOffline || !canPlayOffline)) return
 
           // TODO 根据 sourceType 对 filename 进行处理
           var isVODMode = this.isVODMode
@@ -1420,7 +1456,7 @@ $(function() {
     accessToken = accessToken == null ? channelToken || token : accessToken
     accessToken = String(accessToken)
 
-    // TODO token 拆分规则有待与后端商榷
+    // TODO token 拆分规则有待与后端商榷，实验室暂定两个及以上的中划线为分隔符
     var tokenLists = accessToken.split(/(-{2,})/)
 
     var _deviceToken = tokenLists.slice(0, -2)

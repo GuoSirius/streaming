@@ -294,15 +294,23 @@
                       @click.exact="playHandler()"
                       @click.ctrl.exact="playHandler(false)"
                     >立即播放</el-button>
+
+                    <el-button
+                      v-if="canPlayOffline"
+                      type="danger"
+                      size="mini"
+                      @click.exact="playHandler(void 0, true)"
+                      @click.ctrl.exact="playHandler(false, true)"
+                    >离线播放</el-button>
                   </el-form-item>
                 </el-col>
               </el-row>
 
               <el-row :gutter="12">
                 <el-col :span="12">
-                  <el-form-item label="在线状态" prop="onlineStatus">
+                  <el-form-item label="在线检测" prop="needCheckOnline">
                     <el-select
-                      v-model="formModel.onlineStatus"
+                      v-model="formModel.needCheckOnline"
                       value-key="value"
                       size="mini"
                       filterable
@@ -310,10 +318,10 @@
                       automatic-dropdown
                       default-first-option
                       popper-append-to-body
-                      placeholder="请选择在线状态"
+                      placeholder="请选择在线检测需求"
                     >
                       <el-option
-                        v-for="item in ONLINE_STATUS_LISTS"
+                        v-for="item in YES_OR_NO_LISTS"
                         :key="item.value"
                         :label="item.label"
                         :value="item.value"

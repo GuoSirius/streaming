@@ -115,6 +115,11 @@ $(function() {
     zIndexInline: 20240408
   }
 
+  var YES_OR_NO_LISTS = [
+    { label: '默认', value: '' },
+    { label: '是', value: 'yes' },
+    { label: '否', value: 'no' }
+  ]
 
   var ONLINE_STATUS_LISTS = [
     { label: '全部', value: '' },
@@ -134,7 +139,9 @@ $(function() {
     console.log('Built on 2024-07-01 18:00:00')
   })
 
+  DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
+
   DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
 
   window.DSW_CONSTANT = DSW_CONSTANT

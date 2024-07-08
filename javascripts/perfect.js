@@ -1802,6 +1802,8 @@ $(function() {
 
           var canPlay = false
 
+          if (!channel) return canPlay
+
           if (useRTSP) canPlay = true
           else if (deviceOnLine && channelStatus) {
             if (isVODMode) {
@@ -1811,6 +1813,30 @@ $(function() {
           }
 
           return canPlay
+        },
+        canPlayOffline: function() {
+          var canPlay = this.canPlay
+          var useRTSP = this.useRTSP
+          var isVODMode = this.isVODMode
+
+          var channel = this.channel
+
+          var datetimeLists = this.datetimeLists
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var canPlayOffline = false
+
+          if (canPlay || !channel) return canPlayOffline
+
+          if (useRTSP) canPlayOffline = true
+          else if (isVODMode) {
+            if (startDatetime && startDatetime !== endDatetime) canPlayOffline = true
+            else canPlayOffline = false
+          } else canPlayOffline = true
+
+          return canPlayOffline
         }
       },
       watch: {
@@ -2112,12 +2138,14 @@ $(function() {
 
           this.formModel.channel = null
         },
-        playHandler: function(needReserve) {
+        playHandler: function(needReserve, needPlayOffline) {
           needReserve = needReserve !== false
+          needPlayOffline = needPlayOffline === true
 
           var canPlay = this.canPlay
+          var canPlayOffline = this.canPlayOffline
 
-          if (!canPlay) return
+          if (!canPlay && (!needPlayOffline || !canPlayOffline)) return
 
           var useRTSP = this.useRTSP
           var isVODMode = this.isVODMode
@@ -2158,8 +2186,8 @@ $(function() {
           if (isVODMode) {
             if (useRTSP) {
               if (lodash.isString(appStream)) {
-                // TODO 有待与后端约定一种固定格式
-                datetimeLists = appStream.split('|').slice(-2)
+                // TODO 有待与后端约定一种固定格式，未按此格式的回放是没有拖动、倍速等效果的
+                datetimeLists = appStream.split(/_|\|/).slice(-2)
 
                 startDatetime = lodash.get(datetimeLists, '0')
                 endDatetime = lodash.get(datetimeLists, '1')

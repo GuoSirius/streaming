@@ -280,6 +280,14 @@
                       @click.exact="playHandler()"
                       @click.ctrl.exact="playHandler(false)"
                     >立即播放</el-button>
+
+                    <el-button
+                      v-if="canPlayOffline"
+                      type="danger"
+                      size="mini"
+                      @click.exact="playHandler(void 0, true)"
+                      @click.ctrl.exact="playHandler(false, true)"
+                    >离线播放</el-button>
                   </el-form-item>
                 </el-col>
               </el-row>
