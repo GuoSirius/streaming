@@ -65,6 +65,8 @@ $(function() {
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
 
+  var isWithHash = !FALSITY_REGEXP.test(queryString.isWithHash)
+
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
@@ -285,7 +287,7 @@ $(function() {
             $gsH5streamControlMuted.triggerHandler('click', false)
           })
           .on('play', function(e) {
-            console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
+            // console.log('h5streamVideo play', player, $h5streamVideo.prop('currentTime'))
             isPlaying = true
 
             dealPlayIcon()
@@ -353,7 +355,7 @@ $(function() {
             updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('pause', function(e) {
-            console.log('h5streamVideo pause')
+            // console.log('h5streamVideo pause')
             isPlaying = hasHiddenTab
 
             pauseH5Stream()
@@ -365,7 +367,7 @@ $(function() {
             updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
           })
           .on('ended', function(e) {
-            console.log('h5streamVideo ended')
+            // console.log('h5streamVideo ended')
 
             if (!useWebRTC) return
 
@@ -375,7 +377,7 @@ $(function() {
             stopFaceTrack()
           })
           .on('error', function(e) {
-            console.log('h5streamVideo error')
+            // console.log('h5streamVideo error')
 
             if (!useWebRTC) return
 
@@ -433,14 +435,14 @@ $(function() {
         var playerPromise = player
           .play(streamUrl)
           .then(function(session) {
-            console.log('session', session)
+            // console.log('session', session)
 
             player.session = session
 
             return player
           })
           .catch(function(error) {
-            console.log('error', error)
+            // console.log('error', error)
 
             stopH5Stream()
 
@@ -469,13 +471,13 @@ $(function() {
     h5streamVideoDom = $h5streamVideo.get(0)
 
     // Use H5 native to play mp4.
-    if (/(?<![?&=#])([^/?&=#]+)\.mp4(?:$|\?|#)/i.test(stream)) {
+    if (CustomValidator.checkExtension(stream, 'mp4', isWithHash)) {
       srsType = 'mp4'
 
       $h5streamVideo.attr('src', src)
 
       _player = h5streamVideoDom
-    } else if (/(?<![?&=#])([^/?&=#]+)\.(?:flv|ts)(?:$|\?|#)/i.test(stream)) {
+    } else if (CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)) {
       // Start play HTTP-FLV or HTTP-TS.
       if (!mpegts.getFeatureList().mseLivePlayback) {
         alert('当前浏览器不支持播放该视频格式')
@@ -483,7 +485,7 @@ $(function() {
         return
       }
 
-      if (/(?<![?&=#])([^/?&=#]+)\.flv(?:$|\?|#)/i.test(stream)) {
+      if (CustomValidator.checkExtension(stream, 'flv', isWithHash)) {
         if (/^\s*wss?:?\s*$/i.test(schema)) srsType = 'mse' // MPEG2-TS/FLV over WebSocket
         else srsType = 'flv' // HTTP FLV
       } else srsType = 'mpegts' // MPEG2-TS over HTTP
@@ -507,7 +509,7 @@ $(function() {
 
         playH5Stream()
       }
-    } else if (/(?<![?&=#])([^/?&=#]+)\.m3u8(?:$|\?|#)/i.test(stream)) {
+    } else if (CustomValidator.checkExtension(stream, 'm3u8', isWithHash)) {
       // Start play HLS.
       // https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
       if (!Hls.isSupported()) {
@@ -521,7 +523,7 @@ $(function() {
       _player = new Hls({ debug: consolelog })
 
       _player.on(Hls.Events.MEDIA_ATTACHED, function(eventName, data) {
-        console.log(Hls.Events.MEDIA_ATTACHED, eventName, data)
+        // console.log(Hls.Events.MEDIA_ATTACHED, eventName, data)
 
         player = _player
 
@@ -531,7 +533,7 @@ $(function() {
       _player.loadSource(src)
 
       _player.attachMedia(h5streamVideoDom)
-    } else if (/(?<![?&=#])([^/?&=#]+)\.mpd(?:$|\?|#)/i.test(stream)) {
+    } else if (CustomValidator.checkExtension(stream, 'mpd', isWithHash)) {
       // Start play MPEG-DASH.
       // https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd
       srsType = 'mpd'
@@ -558,7 +560,7 @@ $(function() {
   }
 
   function playH5Stream(isForce, needMuted) {
-    console.log('playH5Stream============================', isForce, needMuted)
+    // console.log('playH5Stream============================', isForce, needMuted)
     if (playH5streamPromise) return playH5streamPromise
 
     if (isForce) stopH5Stream()
