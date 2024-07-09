@@ -22,6 +22,8 @@ $(function() {
   var formatDuration = DSW_CONSTANT.formatDuration
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
+  var USE_ZLM_WVP_MODE = false
+
   var PERFORMANCE_MAP = {
     0: '表示卡顿',
     1: '表示流畅',
@@ -1127,7 +1129,9 @@ $(function() {
         if (isPlayback) {
           startListenProgress()
 
-          if (!isForce && needResumeApi !== false && getRubbishApiFlag()) resumePlaybackApi()
+          if (!isForce && getRubbishApiFlag() && (USE_ZLM_WVP_MODE || needResumeApi !== false)) {
+            resumePlaybackApi()
+          }
 
           if (isValidDatetime) {
             if (!appStream) throttleUpdateSpeed()
@@ -2539,7 +2543,10 @@ $(function() {
     stopProxyPlaybackPromise.finally(function() {
       return startProxyPlayApi(!needStop)
         .then(function(result) {
-          throttleUpdateSpeed()
+          if (USE_ZLM_WVP_MODE) return result
+
+          // 20240709 此处更新倍速会导致视频无法播放？？？
+          // throttleUpdateSpeed()
 
           return result
         })
@@ -2625,7 +2632,7 @@ $(function() {
       url: baseUrl + '/proxy/pause',
       params: { app: appType, stream: appStream, pause: needPause, secret: secret }
     }).then(function(result) {
-      if (!needPause) throttleUpdateSpeed()
+      if (!USE_ZLM_WVP_MODE && !needPause) throttleUpdateSpeed()
 
       if (needPause) needRubbishApiFlag = needPause
 
