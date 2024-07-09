@@ -2772,7 +2772,7 @@ $(function() {
     else online = void 0
 
     page = Math.max(Number.parseInt(page, 10) || 1, 1)
-    count = Math.max(Number.parseInt(count, 10) || 120, 120)
+    count = Math.max(Number.parseInt(count, 10) || 1000000, 1000000)
 
     return request({
       method: 'GET',
@@ -2789,7 +2789,7 @@ $(function() {
   // 获取 国标设备 列表
   function getNationalStandardEquipmentListApi(count, page) {
     page = Math.max(Number.parseInt(page, 10) || 1, 1)
-    count = Math.max(Number.parseInt(count, 10) || 120, 120)
+    count = Math.max(Number.parseInt(count, 10) || 240, 240)
 
     return request({
       method: 'GET',
@@ -2834,7 +2834,7 @@ $(function() {
     else params.catalogUnderDevice = void 0
 
     params.page = Math.max(Number.parseInt(params.page, 10) || 1, 1)
-    params.count = Math.max(Number.parseInt(params.count, 10) || 120, 120)
+    params.count = Math.max(Number.parseInt(params.count, 10) || 720, 720)
 
     params = lodash.pick(params, ['query', 'online', 'channelType', 'catalogUnderDevice', 'page', 'count'])
 
