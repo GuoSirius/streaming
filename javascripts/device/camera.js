@@ -32,16 +32,18 @@ $(function() {
 
   var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
+  var DEVICE_NAME_FOR_ELOAM_DOMESTIC = 'eloam-domestic' // 良田高拍仪，国产化
   var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
   var DEVICE_NAME_FOR_H5STREAM = 'h5stream.html' // 基于零视流媒体的 网络摄像头
   var DEVICE_NAME_FOR_USB = 'usb-ssl' // 基于 SSL(HTTPS) 的 USB 摄像头
   var DEVICE_NAME_FOR_USB_DSW = 'usb-dsw' // 基于 DSW 硬件集成服务的 USB 摄像头
 
-  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM
+  var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM_DOMESTIC
 
   var DEVICE_OPTIONS = [
     { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
     { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
+    { label: '良田高拍仪-国产化版本', value: DEVICE_NAME_FOR_ELOAM_DOMESTIC },
     { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
     { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
     // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
@@ -59,6 +61,7 @@ $(function() {
   var DEVICE_NAME_LISTS = [
     DEVICE_NAME_FOR_KODA,
     DEVICE_NAME_FOR_ELOAM,
+    DEVICE_NAME_FOR_ELOAM_DOMESTIC,
     DEVICE_NAME_FOR_ZLM_WVP,
     DEVICE_NAME_FOR_H5STREAM,
     // DEVICE_NAME_FOR_USB,
@@ -68,6 +71,7 @@ $(function() {
   var DEVICE_IMAGE_LISTS = [
     DEVICE_NAME_FOR_KODA,
     DEVICE_NAME_FOR_ELOAM,
+    DEVICE_NAME_FOR_ELOAM_DOMESTIC,
     DEVICE_NAME_FOR_USB_DSW
   ]
 
@@ -1124,6 +1128,12 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL()
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.openDevice()
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      deviceInstance.getCameraPreviewURL().then(function(result) {
+        realtimePreviewUrl = result
+
+        updateRealtimePreviewUrl(realtimePreviewUrl)
+      })
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.openCamera()
     }
@@ -1168,6 +1178,12 @@ $(function() {
       } else deviceInstance.getHSCPreviewURL(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.switchCamera(cameraIndex)
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      deviceInstance.getCameraPreviewURL(cameraIndex).then(function(result) {
+        realtimePreviewUrl = result
+
+        updateRealtimePreviewUrl(realtimePreviewUrl)
+      })
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.switchCamera(cameraIndex)
     }
@@ -1202,6 +1218,8 @@ $(function() {
       if (lodash.isFunction(deviceInstance.closeCamera)) deviceInstance.closeCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.closeDevice(cameraIndex)
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      deviceInstance.closeCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       deviceInstance.closeCamera(cameraIndex)
     }
@@ -1281,6 +1299,21 @@ $(function() {
       } else deviceInstance.takePhoto(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.takePhoto(cameraIndex)
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      cameraIndex = +cameraIndex
+      cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
+
+      return deviceInstance.takePhoto(cameraIndex)
+        .then(function(result) {
+          dealTakePhotoResult(result)
+
+          return result
+        })
+        .finally(function() {
+          if (appInstance) appInstance.isTakingPhoto = false
+
+          delete dealTakePhotoResult.needAppendToPhotoLists
+        })
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
 
@@ -1361,9 +1394,13 @@ $(function() {
   function initializeDevice() {
     updateDeviceName()
 
+    var _deviceName = void 0
     var _deviceInstance = null
 
     var deviceNameLists = []
+
+    var CONSTANT = {}
+    var DEVICE_NAME_MAP = {}
 
     if (deviceName === DEVICE_NAME_FOR_KODA) {
       _deviceInstance = new KodaCameraService.Koda(devicePort, deviceIp)
@@ -1497,6 +1534,38 @@ $(function() {
 
         openCamera()
       })
+    } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      DEVICE_NAME_MAP = HighSpeedCamera.DEVICE_NAME_MAP
+
+      _deviceName = DEVICE_NAME_MAP.ELOAM
+
+      _deviceInstance = HighSpeedCamera.getHighSpeedCameraInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+
+      CONSTANT = _deviceInstance.CONSTANT
+
+      if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+        _deviceInstance.getDeviceStatus(true)
+          .catch(function(error) {
+            var code = error && error.code
+
+            if (code !== 'ERR_NETWORK') return null
+
+            closeDevice()
+
+            _deviceInstance = null
+
+            return Promise.reject(error)
+          })
+          .then(function(deviceNameLists) {
+            updateDeviceInstance(_deviceInstance)
+
+            if (deviceNameLists === null) return
+
+            updateCameraLists(deviceNameLists, true)
+
+            openCamera()
+          })
+      }
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       _deviceInstance = new HardwareIntegration.HardwareIntegrationTool(devicePort, deviceIp)
 
