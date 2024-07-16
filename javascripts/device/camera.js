@@ -104,6 +104,7 @@ $(function() {
 
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
+  var isForceWindows = TRUTH_REGEXP.test(devicePort)
 
   if (!CustomValidator.IP_REGEXP.test(deviceIp) && lodash.toLower(deviceIp) !== 'localhost') deviceIp = void 0
 
@@ -1535,11 +1536,13 @@ $(function() {
         openCamera()
       })
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
+      if (isForceWindows && devicePort == null) devicePort = isForceWindows
+
       DEVICE_NAME_MAP = HighSpeedCamera.DEVICE_NAME_MAP
 
       _deviceName = DEVICE_NAME_MAP.ELOAM
 
-      _deviceInstance = HighSpeedCamera.getHighSpeedCameraInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = HighSpeedCamera.getHighSpeedCameraInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
 

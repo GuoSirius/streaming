@@ -1169,7 +1169,7 @@ $(function() {
 
       _deviceName = DEVICE_NAME_MAP.HUASHI
 
-      _deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = IdentificationCard.getIdentityCardInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
 
@@ -1241,7 +1241,7 @@ $(function() {
 
       _deviceName = DEVICE_NAME_MAP.SKOW
 
-      _deviceInstance = new RFID.getRFIDInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = new RFID.getRFIDInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
 

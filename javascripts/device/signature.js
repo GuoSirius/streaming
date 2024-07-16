@@ -2327,7 +2327,7 @@ $(function() {
       else if (deviceName === DEVICE_NAME_FOR_YIGUANG) _deviceName = DEVICE_NAME_MAP.YIGUANG
       else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) _deviceName = DEVICE_NAME_MAP.GOSUNCN
 
-      _deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, devicePort, deviceIp)
+      _deviceInstance = SignatureFP.getSignatureInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
 
