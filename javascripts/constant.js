@@ -149,7 +149,7 @@ $(function() {
       debugTime: 50,
       write: void 0, // string | Element
       callback: void 0,
-      redirect: 'http://www.baidu.com'
+      redirect: 'https://www.baidu.com'
     })
   }
 
