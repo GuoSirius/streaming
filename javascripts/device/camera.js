@@ -1131,6 +1131,12 @@ $(function() {
       deviceInstance.openDevice()
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
       deviceInstance.getCameraPreviewURL().then(function(result) {
+        if (lodash.isFunction(result)) {
+          result(updateRealtimePreviewUrl)
+
+          return
+        }
+
         realtimePreviewUrl = result
 
         updateRealtimePreviewUrl(realtimePreviewUrl)
@@ -1181,6 +1187,12 @@ $(function() {
       deviceInstance.switchCamera(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
       deviceInstance.getCameraPreviewURL(cameraIndex).then(function(result) {
+        if (lodash.isFunction(result)) {
+          result(updateRealtimePreviewUrl)
+
+          return
+        }
+
         realtimePreviewUrl = result
 
         updateRealtimePreviewUrl(realtimePreviewUrl)
