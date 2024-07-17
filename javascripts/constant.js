@@ -1,6 +1,14 @@
 $(function() {
   var dayjs = typeof Vendors !== 'undefined' ? Vendors.dayjs : null
 
+  var NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
+  var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
+  var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
+
+  var queryString = WindowQueryString.getQueryString()
+
+  var needConsoleBan = !FALSITY_REGEXP.test(queryString.needConsoleBan)
+
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
     NAMESPACE: 'device-streaming',
@@ -21,9 +29,9 @@ $(function() {
     h5streamBuffersize: '300', // jitter buffer, unit is ms, only for WS2, default is 300.
     h5streamH264cpumode: 'false', // if h264cpumode is true, h264 will force use CPU. only for WS2, default is false
     ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
-    NONE_REGEXP: /^\s*(?:null|undefined)\s*$/i,
-    TRUTH_REGEXP: /^\s*(?:on|yes|true|1)\s*$/i,
-    FALSITY_REGEXP: /^\s*(?:off|no|false|0)\s*$/i,
+    NONE_REGEXP: NONE_REGEXP,
+    TRUTH_REGEXP: TRUTH_REGEXP,
+    FALSITY_REGEXP: FALSITY_REGEXP,
     NUMBER_REGEXP: /^\s*\d+(\.\d+)?\s*$/,
     INTEGER_REGEXP: /^\s*\d+\s*$/,
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
@@ -133,10 +141,22 @@ $(function() {
     return gsViewersIgnored == null || DSW_CONSTANT.FALSITY_REGEXP.test(gsViewersIgnored)
   }
 
+  if (needConsoleBan) {
+    ConsoleBan.init({
+      clear: true,
+      debug: false,
+      bfcache: true,
+      debugTime: 50,
+      write: void 0, // string | Element
+      callback: void 0,
+      redirect: 'http://www.baidu.com'
+    })
+  }
+
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
-    console.log('Built on 2024-07-09 18:00:00')
+    console.log('Built on 2024-07-18 18:00:00')
   })
 
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
