@@ -30,7 +30,7 @@ $(function() {
   var TAKE_PHOTO_RESULT_EVENT = 'take-photo-result'
   var TAKE_PHOTO_CANCEL_EVENT = 'take-photo-cancel'
 
-  var DEVICE_NAME_FOR_KODA = 'koda' // 广州科达，最初用于血样管理系统
+  var DEVICE_NAME_FOR_LONGJOY = 'longjoy' // 朗悦高拍仪，最初用于血样管理系统
   var DEVICE_NAME_FOR_ELOAM = 'eloam' // 良田高拍仪
   var DEVICE_NAME_FOR_ELOAM_DOMESTIC = 'eloam-domestic' // 良田高拍仪，国产化
   var DEVICE_NAME_FOR_ZLM_WVP = 'zlm-wvp.html' // 基于自研流媒体的 网络摄像头
@@ -41,9 +41,9 @@ $(function() {
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_ELOAM_DOMESTIC
 
   var DEVICE_OPTIONS = [
-    { label: '良田高拍仪-HTTP', value: DEVICE_NAME_FOR_KODA },
+    { label: '朗悦高拍仪', value: DEVICE_NAME_FOR_LONGJOY },
     { label: '良田高拍仪-WEBSOCKET', value: DEVICE_NAME_FOR_ELOAM },
-    { label: '良田高拍仪-国产化版本', value: DEVICE_NAME_FOR_ELOAM_DOMESTIC },
+    { label: '良田高拍仪-HTTP-国产化', value: DEVICE_NAME_FOR_ELOAM_DOMESTIC },
     { label: '自研网络摄像头', value: DEVICE_NAME_FOR_ZLM_WVP },
     { label: '零视网络摄像头', value: DEVICE_NAME_FOR_H5STREAM },
     // { label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB },
@@ -51,6 +51,10 @@ $(function() {
   ]
 
   var DEVICE_NAME_MAP = {
+    koda: DEVICE_NAME_FOR_LONGJOY,
+    langyue: DEVICE_NAME_FOR_LONGJOY,
+    'eloam-websocket': DEVICE_NAME_FOR_ELOAM,
+    'eloam-http': DEVICE_NAME_FOR_ELOAM_DOMESTIC,
     'zlmwvp.html': DEVICE_NAME_FOR_ZLM_WVP,
     'zlm-wvp': DEVICE_NAME_FOR_ZLM_WVP,
     zlmwvp: DEVICE_NAME_FOR_ZLM_WVP,
@@ -59,7 +63,7 @@ $(function() {
   }
 
   var DEVICE_NAME_LISTS = [
-    DEVICE_NAME_FOR_KODA,
+    DEVICE_NAME_FOR_LONGJOY,
     DEVICE_NAME_FOR_ELOAM,
     DEVICE_NAME_FOR_ELOAM_DOMESTIC,
     DEVICE_NAME_FOR_ZLM_WVP,
@@ -69,7 +73,7 @@ $(function() {
   ]
 
   var DEVICE_IMAGE_LISTS = [
-    DEVICE_NAME_FOR_KODA,
+    DEVICE_NAME_FOR_LONGJOY,
     DEVICE_NAME_FOR_ELOAM,
     DEVICE_NAME_FOR_ELOAM_DOMESTIC,
     DEVICE_NAME_FOR_USB_DSW
@@ -993,7 +997,7 @@ $(function() {
 
     if (!deviceInstance) return
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       if (!lodash.isFunction(deviceInstance.getPreviewURL)) {
         deviceInstance.use()
         deviceInstance.disconnect()
@@ -1121,7 +1125,7 @@ $(function() {
 
     var realtimePreviewUrl = ''
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
         realtimePreviewUrl = deviceInstance.getPreviewURL()
 
@@ -1174,7 +1178,7 @@ $(function() {
 
     updateRealtimePreviewUrl()
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       cameraIndex = +cameraIndex
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
@@ -1224,7 +1228,7 @@ $(function() {
 
     updateRealtimePreviewUrl()
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       cameraIndex = +cameraIndex
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
@@ -1290,7 +1294,7 @@ $(function() {
 
     if (appInstance) appInstance.isTakingPhoto = true
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       cameraIndex = +cameraIndex
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
@@ -1415,7 +1419,7 @@ $(function() {
     var CONSTANT = {}
     var DEVICE_NAME_MAP = {}
 
-    if (deviceName === DEVICE_NAME_FOR_KODA) {
+    if (deviceName === DEVICE_NAME_FOR_LONGJOY) {
       _deviceInstance = new KodaCameraService.Koda(devicePort, deviceIp)
 
       var cameraServiceInstance = new KodaCameraService.CameraService(devicePort, deviceIp)
