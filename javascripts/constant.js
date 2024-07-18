@@ -138,13 +138,13 @@ $(function() {
   function filter(image) {
     var gsViewersIgnored = image.getAttribute('gs-viewers-ignored')
 
-    return gsViewersIgnored == null || DSW_CONSTANT.FALSITY_REGEXP.test(gsViewersIgnored)
+    return gsViewersIgnored == null || FALSITY_REGEXP.test(gsViewersIgnored)
   }
 
   if (needConsoleBan) {
     ConsoleBan.init({
       clear: true,
-      debug: false,
+      debug: true,
       bfcache: true,
       debugTime: 50,
       write: void 0, // string | Element
