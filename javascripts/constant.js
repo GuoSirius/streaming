@@ -1,6 +1,12 @@
 $(function() {
   var dayjs = typeof Vendors !== 'undefined' ? Vendors.dayjs : null
 
+  dayjs = noConflictForDayjs()
+
+  window.dayjs = dayjs
+
+  if (typeof Vendors !== 'undefined') Vendors.dayjs = dayjs
+
   var NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
   var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
   var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
