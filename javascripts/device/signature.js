@@ -2144,8 +2144,6 @@ $(function() {
 
     return promise
       .then(function(result) {
-        console.log('startRecord', result)
-
         return true
       })
       .catch(function(error) {
@@ -2214,7 +2212,6 @@ $(function() {
     if (appInstance) appInstance.isRecording = false
 
     recordResult = fixVideoInformation(recordResult)
-    console.log('recordResult', recordResult)
 
     if (lodash.isEmpty(recordResult) || result instanceof Error) {
       reject(result)
