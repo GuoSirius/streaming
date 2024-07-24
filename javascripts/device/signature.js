@@ -1341,8 +1341,8 @@ $(function() {
       sfpInformation.signatureContent = fixSFPInformation(sfpInformation.signatureContent, void 0, true)
       sfpInformation.fingerprintContent = fixSFPInformation(sfpInformation.fingerprintContent, void 0, true)
 
-      pdfInformation.pdfContent = fixPDFInformation(pdfInformation.sfpContent, void 0, true)
-      pdfInformation.videoContent = fixVideoInformation(pdfInformation.sfpContent)
+      pdfInformation.pdfContent = fixPDFInformation(pdfInformation.pdfContent, void 0, true)
+      pdfInformation.videoContent = fixVideoInformation(pdfInformation.videoContent)
 
       sfpPDFInformation = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
     } else sfpPDFInformation = {}
@@ -1441,6 +1441,8 @@ $(function() {
     var videoContent = pdfInformation.videoContent
 
     var pdfUrl = pdfInformation.pdfUrl || pdfInformation.previewURL || ''
+    var pdfBlob = pdfInformation.pdfBlob || pdfInformation.blob || null
+    var pdfBase64 = pdfInformation.pdfBase64 || pdfInformation.signedPDFBase64 || ''
 
     if (
       isRecursion === null ||
@@ -1454,8 +1456,9 @@ $(function() {
       } else pdfInformation = {}
     } else {
       // TODO pdfUrl pdfBlob pdfBase64
-      if (pdfUrl) pdfInformation = { pdfUrl: pdfUrl }
-      else pdfInformation = {}
+      if (pdfUrl || pdfBlob || pdfBase64) {
+        pdfInformation = { pdfUrl: pdfUrl, pdfBlob: pdfBlob, pdfBase64: pdfBase64 }
+      } else pdfInformation = {}
     }
 
     if (!lodash.isEmpty(pdfInformation)) {
@@ -1467,13 +1470,18 @@ $(function() {
     return needPDFInformation ? pdfInformation : null
   }
 
-  // 修正 视频信息 null {} {video}
+  // 修正 视频信息 null {} {videoUrl}
   function fixVideoInformation(videoInformation, needVideoInformation) {
     needVideoInformation = needVideoInformation !== false
 
     if (!lodash.isPlainObject(videoInformation)) videoInformation = {}
 
+    var videoBase64 = videoInformation.videoBase64 || videoInformation.video0Base64 || videoInformation.base64 || ''
+
     // TODO videoUrl video0Url video1Url ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
+    if (videoBase64) {
+      videoInformation = { videoBase64: videoBase64, video0Base64: videoBase64 }
+    } else videoInformation = {}
 
     if (!lodash.isEmpty(videoInformation)) {
       videoInformation.deviceUsage = deviceUsage
@@ -2206,6 +2214,7 @@ $(function() {
     if (appInstance) appInstance.isRecording = false
 
     recordResult = fixVideoInformation(recordResult)
+    console.log('recordResult', recordResult)
 
     if (lodash.isEmpty(recordResult) || result instanceof Error) {
       reject(result)
@@ -2310,6 +2319,8 @@ $(function() {
     var CONSTANT = {}
     var DEVICE_NAME_MAP = {}
 
+    var isRecording = false
+
     if (
       deviceName === DEVICE_NAME_FOR_HANVON ||
       deviceName === DEVICE_NAME_FOR_ONLY_HANVON ||
@@ -2372,17 +2383,30 @@ $(function() {
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
-          // TODO 待验证
-          if (operationCode === CONSTANT.xxx) {
-            dealSFPResult(result, SFP_KEY)
-          } else if (operationCode === CONSTANT.SIGN_NAME) {
-            dealSFPResult(result, SIGNATURE_KEY)
-          } else if (operationCode === CONSTANT.READ_FINGERPRINT) {
+          if (operationCode === CONSTANT.SIGN_NAME) {
+            if (lodash.isPlainObject(result.base64)) dealSFPResult(result, SFP_KEY)
+            else dealSFPResult(result, SIGNATURE_KEY)
+          } else if (operationCode === CONSTANT.READ_FINGERPRINT || operationCode === CONSTANT.READ_FINGERPRINT_EXTENSION) {
             dealSFPResult(result, FINGERPRINT_KEY)
-          } else if (operationCode === CONSTANT.START_SIGN) {
+          } else if (
+            operationCode === CONSTANT.SIGN_PDF ||
+            operationCode === CONSTANT.SIGN_PDF_EXTENSION ||
+            operationCode === CONSTANT.SIGN_PDF_WITH_RECORD
+          ) {
             dealSFPResult(result, PDF_KEY)
-          } else if (operationCode === CONSTANT.xxx) {
-            dealRecordResult(result)
+          } else if (operationCode === CONSTANT.START_RECORD) {
+            isRecording = isSuccess
+
+            if (!isSuccess) dealRecordResult(null, true)
+          } else if (operationCode === CONSTANT.STOP_RECORD) {
+            var recordFilename = deviceInstance.resetRecordFilename()
+
+            deviceInstance.fileToBase64(recordFilename)
+          } else if (operationCode === CONSTANT.GET_FILE_BASE64) {
+            if (isRecording) {
+              isRecording = false
+              dealRecordResult(result)
+            }
           } else if (!isSuccess) {
             if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
