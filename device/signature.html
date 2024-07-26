@@ -122,7 +122,7 @@
           </div>
 
           <!-- 设备控制 start -->
-          <div id="deviceControlAction" class="device-control-action">
+          <div id="deviceControlAction" class="device-control-action" :style="deviceControlStyle">
             <el-select
               v-model="deviceName"
               value-key="value"
@@ -168,8 +168,32 @@
             <button v-if="!needShowPDF" id="deviceControlTextSignature" class="device-control-button" title="文本签字" @click.stop="textSignatureHandler()">
               <i class="fa-solid fa-signature"></i>
             </button>
+
+            <button v-if="canPreviewVideo" id="deviceControlPreviewVideo" class="device-control-button" title="预览视频" @click.stop="previewVideoHandler()">
+              <i class="fa-solid fa-video"></i>
+            </button>
+
+            <button v-if="canShowVideo" id="deviceControlViewVideo" class="device-control-button" title="查看视频" @click.stop="viewVideoHandler()">
+              <i class="fa-solid fa-file-video"></i>
+            </button>
           </div>
           <!-- 设备控制 end -->
+
+          <!-- 预览视频 start -->
+          <div v-show="isVisibleForPreviewVideo && canPreviewVideo" ref="deviceControlPreviewVideoDialog" class="device-control-dialog">
+            <div class="device-control-dialog-header">
+              <i
+                class="fa-solid fa-xmark device-control-dialog-header-close"
+                @click.stop="closeDialogForPreviewVideoHandler()"
+              ></i>
+              <h2 class="device-control-dialog-header-title">预览视频</h2>
+            </div>
+
+            <div class="device-control-dialog-body">
+              <img :src="realtimePreviewImage" alt="实时预览图" class="device-control-dialog-realtime-preview-image" />
+            </div>
+          </div>
+          <!-- 预览视频 end -->
         </el-main>
 
         <el-footer v-if="needOperationButton" height="60px" class="device-footer">
@@ -245,7 +269,6 @@
 
             <el-checkbox v-if="isWithVideo" v-model="enableRecord" border :disabled="!canRecord">开启录像</el-checkbox>
           </template>
-
         </el-footer>
       </el-container>
 
@@ -308,9 +331,22 @@
           <el-button type="warning" size="small" @click="cancelDialogHandler()">取消</el-button>
           <el-button type="success" size="small" @click="confirmDialogHandler()">确定</el-button>
         </div>
-
       </el-dialog>
       <!-- 文本签字 弹框 end -->
+
+      <!-- 查看视频 start -->
+      <el-dialog
+        title="查看视频"
+        :visible.sync="isVisibleForViewVideo"
+        width="80%"
+        append-to-body
+        destroy-on-close
+        :close-on-click-modal="false"
+        class="device-dialog"
+        @open="openDialogForViewVideoHandler()"
+        @close="closeDialogForViewVideoHandler()"
+      ></el-dialog>
+      <!-- 查看视频 end -->
     </div>
 
     <script src="../vendors/jquery.min.js"></script>

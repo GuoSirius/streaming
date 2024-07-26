@@ -46,8 +46,15 @@ $(function() {
 
   var SFP_KEY_LISTS = ['base64', 'base64Bmp', 'base64Image']
   var PDF_KEY_LISTS = ['pdfUrl', 'pdfBlob', 'pdfBase64']
-  var VIDEO_KEY_REGEXP = /^video\d*(?:Url|Blob|Base64)$/
-  var VIDEO_URL_KEY_REGEXP = /^video\d+Url$/
+  var VIDEO_KEY_REGEXP = /^video(\d*)(Url|Blob|Base64)$/
+  var VIDEO_URL_KEY_REGEXP = /^video([1-9]\d*)Url$/
+
+  var VIDEO_KEY_MAP = {
+    'previewURL': 'videoUrl',
+    'base64': 'videoBase64'
+  }
+
+  var VIDEO_INDEX_LISTS = ['', '0', '1']
 
   // 12 14 16 18 20 24 28 30 32 36 40 48
   var DEFAULT_FONT_SIZE = 24
@@ -137,6 +144,10 @@ $(function() {
     DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
   ]
 
+  var DEVICE_NEED_PREVIEW_VIDEO_LISTS = [
+    DEVICE_NAME_FOR_JIEYU_PDF_VIDEO
+  ]
+
   var DEVICE_MANUAL_MERGE_SFP_LISTS = [
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
@@ -214,6 +225,8 @@ $(function() {
 
   var storeState = {}
   var mutationMap = {}
+
+  var recordVideoResult = {}
 
   var stagingData = { sfpInformation: sfpInformation, pdfInformation: pdfInformation }
   var deviceInformation = { enableRecord: enableRecord }
@@ -302,6 +315,8 @@ $(function() {
           iframeKey: nanoid(),
           signedPDFUrl: signedPDFUrl,
 
+          realtimePreviewImage: '',
+
           formModel: {
             username: '',
             fontSize: getFontSize()
@@ -312,6 +327,8 @@ $(function() {
           },
 
           isVisibleForTextSignature: false,
+          isVisibleForPreviewVideo: true,
+          isVisibleForViewVideo: false,
 
           needPreview: needPreview,
           allowSwitchDevice: allowSwitchDevice,
@@ -349,6 +366,11 @@ $(function() {
           var deviceName = this.deviceName
 
           return DEVICE_WITH_VIDEO_LISTS.includes(deviceName)
+        },
+        needPreviewVideo: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_NEED_PREVIEW_VIDEO_LISTS.includes(deviceName)
         },
         needManualMergeSFP: function() {
           var deviceName = this.deviceName
@@ -523,6 +545,12 @@ $(function() {
 
           return !!videoCount && isWithVideo && hasVideoContent
         },
+        canPreviewVideo: function() {
+          var needPreviewVideo = this.needPreviewVideo
+          var realtimePreviewImage = this.realtimePreviewImage
+
+          return needPreviewVideo && !!realtimePreviewImage
+        },
         isLoading: function() {
           var isSFPing = this.isSFPing
 
@@ -545,6 +573,17 @@ $(function() {
           deviceInformation = lodash.merge({}, deviceInformation, { enableSFP: !needShowSignPDF })
 
           return WindowQueryString.generatePDFJSURL(signedPDFUrl, deviceInformation, pdfjsUrl)
+        },
+        deviceControlStyle: function() {
+          var needShowPDF = this.needShowPDF
+
+          var deviceControlStyle = {}
+
+          if (!needShowPDF) return deviceControlStyle
+
+          deviceControlStyle.left = '248px'
+
+          return deviceControlStyle
         },
         formStyle: function() {
           var formModel = this.formModel
@@ -784,6 +823,7 @@ $(function() {
       },
       mounted: function() {
         initializeViewerJs(void 0, this)
+        initializeDraggabilly(void 0, this)
       },
       methods: {
         commandHandler: function() {},
@@ -815,6 +855,20 @@ $(function() {
         },
         textSignatureHandler: function() {
           this.isVisibleForTextSignature = true
+        },
+        previewVideoHandler: function() {
+          var canPreviewVideo = this.canPreviewVideo
+          var isVisibleForPreviewVideo = this.isVisibleForPreviewVideo
+
+          if (isVisibleForPreviewVideo) this.isVisibleForPreviewVideo = false
+          else this.isVisibleForPreviewVideo = canPreviewVideo
+        },
+        viewVideoHandler: function() {
+          var canShowVideo = this.canShowVideo
+          var isVisibleForViewVideo = this.isVisibleForViewVideo
+
+          if (isVisibleForViewVideo) this.isVisibleForViewVideo = false
+          else this.isVisibleForViewVideo = canShowVideo
         },
         confirmHandler: function(needReset) {
           var isPDFJSMode = this.isPDFJSMode
@@ -883,6 +937,11 @@ $(function() {
 
             generateTextSignature(username)
           })
+        },
+        openDialogForViewVideoHandler: function() {},
+        closeDialogForViewVideoHandler: function() {},
+        closeDialogForPreviewVideoHandler: function() {
+          this.isVisibleForPreviewVideo = false
         }
       }
     })
@@ -913,10 +972,14 @@ $(function() {
     var iframeKey = appInstance.iframeKey
     var signedPDFUrl = appInstance.signedPDFUrl
 
+    var realtimePreviewImage = appInstance.realtimePreviewImage
+
     var formModel = appInstance.formModel
     var formRules = appInstance.formRules
 
     var isVisibleForTextSignature = appInstance.isVisibleForTextSignature
+    var isVisibleForPreviewVideo = appInstance.isVisibleForPreviewVideo
+    var isVisibleForViewVideo = appInstance.isVisibleForViewVideo
 
     var needPreview = appInstance.needPreview
     var allowSwitchDevice = appInstance.allowSwitchDevice
@@ -930,6 +993,7 @@ $(function() {
     var isWithPDF = appInstance.isWithPDF
     var isWithSFP = appInstance.isWithSFP
     var isWithVideo = appInstance.isWithVideo
+    var needPreviewVideo = appInstance.needPreviewVideo
     var needManualMergeSFP = appInstance.needManualMergeSFP
     var hasSignatureContent = appInstance.hasSignatureContent
     var hasFingerprintContent = appInstance.hasFingerprintContent
@@ -955,9 +1019,11 @@ $(function() {
     var needShowFingerprint = appInstance.needShowFingerprint
     var canRecord = appInstance.canRecord
     var canShowVideo = appInstance.canShowVideo
+    var canPreviewVideo = appInstance.canPreviewVideo
     var isLoading = appInstance.isLoading
     var pdfUrl = appInstance.pdfUrl
     var iframeSrc = appInstance.iframeSrc
+    var deviceControlStyle = appInstance.deviceControlStyle
     var formStyle = appInstance.formStyle
     var rowHeight = appInstance.rowHeight
     var rowStyle = appInstance.rowStyle
@@ -985,9 +1051,12 @@ $(function() {
       pdfContent: pdfContent,
       iframeKey: iframeKey,
       signedPDFUrl: signedPDFUrl,
+      realtimePreviewImage: realtimePreviewImage,
       formModel: formModel,
       formRules: formRules,
       isVisibleForTextSignature: isVisibleForTextSignature,
+      isVisibleForPreviewVideo: isVisibleForPreviewVideo,
+      isVisibleForViewVideo: isVisibleForViewVideo,
       needPreview: needPreview,
       allowSwitchDevice: allowSwitchDevice,
       allowEmptyConfirm: allowEmptyConfirm,
@@ -998,6 +1067,7 @@ $(function() {
       isWithPDF: isWithPDF,
       isWithSFP: isWithSFP,
       isWithVideo: isWithVideo,
+      needPreviewVideo: needPreviewVideo,
       needManualMergeSFP: needManualMergeSFP,
       hasSignatureContent: hasSignatureContent,
       hasFingerprintContent: hasFingerprintContent,
@@ -1023,9 +1093,11 @@ $(function() {
       needShowFingerprint: needShowFingerprint,
       canRecord: canRecord,
       canShowVideo: canShowVideo,
+      canPreviewVideo: canPreviewVideo,
       isLoading: isLoading,
       pdfUrl: pdfUrl,
       iframeSrc: iframeSrc,
+      deviceControlStyle: deviceControlStyle,
       formStyle: formStyle,
       rowHeight: rowHeight,
       rowStyle: rowStyle,
@@ -1476,12 +1548,35 @@ $(function() {
 
     if (!lodash.isPlainObject(videoInformation)) videoInformation = {}
 
-    var videoBase64 = videoInformation.videoBase64 || videoInformation.video0Base64 || videoInformation.base64 || ''
+    var _videoInformation = {}
 
     // TODO videoUrl video0Url video1Url ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
-    if (videoBase64) {
-      videoInformation = { videoBase64: videoBase64, video0Base64: videoBase64 }
-    } else videoInformation = {}
+    lodash.forEach(videoInformation, function(item, key) {
+      var _key = VIDEO_KEY_MAP[key] || key
+
+      if (!VIDEO_KEY_REGEXP.test(_key)) return
+
+      var matches = String(_key).match(VIDEO_KEY_REGEXP)
+
+      var index = matches[1]
+      var type = matches[2]
+
+      var aliasKey = 'video' + index + type
+
+      if (VIDEO_INDEX_LISTS.includes(index)) {
+        VIDEO_INDEX_LISTS.forEach(function(i) {
+          if (i === index) return
+
+          aliasKey = 'video' + i + type
+
+          _videoInformation[aliasKey] = _videoInformation[aliasKey] || item
+        })
+      }
+
+      _videoInformation[_key] = item
+    })
+
+    videoInformation = _videoInformation
 
     if (!lodash.isEmpty(videoInformation)) {
       videoInformation.deviceUsage = deviceUsage
@@ -1748,6 +1843,51 @@ $(function() {
     initializeViewerJs()
 
     if (viewerJsInstance instanceof Viewer) viewerJsInstance.update()
+  }
+
+  function initializeDraggabilly(refKey, app) {
+    app = appInstance || app
+    refKey = refKey || 'deviceControlPreviewVideoDialog'
+
+    var draggabillyInstance = null
+
+    if (!app) return draggabillyInstance
+
+    var $refs = app.$refs
+
+    if (!$refs) return draggabillyInstance
+
+    var element = $refs[refKey]
+
+    if (!element) return draggabillyInstance
+
+    element = element.$el || element
+
+    draggabillyInstance = new Draggabilly(element, {
+      handle: '.device-control-dialog-header',
+      containment: true
+    })
+
+    return draggabillyInstance
+  }
+
+  function openPreviewVideoDialog() {
+    if (!appInstance) return
+
+    var needPreviewVideo = appInstance.needPreviewVideo
+
+    if (!needPreviewVideo) return
+
+    appInstance.isVisibleForPreviewVideo = true
+  }
+
+  // 更新 实时预览
+  function updateRealtimePreviewUrl(realtimePreviewUrl) {
+    realtimePreviewUrl = lodash.trim(realtimePreviewUrl) || ''
+
+    if (!appInstance || !lodash.isString(realtimePreviewUrl)) return
+
+    appInstance.realtimePreviewImage = realtimePreviewUrl
   }
 
   // 打开 设备
@@ -2187,6 +2327,8 @@ $(function() {
   function dealRecordResult(recordResult, isStart) {
     isStart = isStart === true
 
+    recordVideoResult = {}
+
     var result = recordResult
 
     console.log('dealRecordResult', result)
@@ -2200,6 +2342,10 @@ $(function() {
     if (!lodash.isFunction(reject)) reject = lodash.noop
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
 
+    if (appInstance && (!isStart || !result || result instanceof Error)) {
+      appInstance.isRecording = false
+    }
+
     if (isStart) {
       if (result) {
         if (result instanceof Error) reject(result)
@@ -2208,8 +2354,6 @@ $(function() {
 
       return null
     }
-
-    if (appInstance) appInstance.isRecording = false
 
     recordResult = fixVideoInformation(recordResult)
 
@@ -2230,6 +2374,76 @@ $(function() {
 
     return recordResult
   }
+
+  // 更新 录制视频
+  function updateRecordVideo(recordResult) {
+    var videoNum = lodash.get(recordResult, 'videoNum')
+    var previewURL = lodash.get(recordResult, 'previewURL')
+    var httpServerPrefix = lodash.get(recordResult, 'httpServerPrefix')
+
+    if (!lodash.isArray(recordVideoResult.promiseLists)) recordVideoResult.promiseLists = []
+
+    var promise = null
+    var promiseLists = recordVideoResult.promiseLists
+
+    if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      if (deviceInstance && httpServerPrefix) {
+        if (videoNum === 'video2') {
+          recordVideoResult.video2Url = previewURL
+
+          promise = deviceInstance
+            .getFileStream(previewURL)
+            .then(function(blob) {
+              recordVideoResult.video2Blob = blob
+
+              return blob
+            })
+        } else if (videoNum === 'video3') {
+          recordVideoResult.video3Url = previewURL
+
+          promise = deviceInstance
+            .getFileStream(previewURL)
+            .then(function(blob) {
+              recordVideoResult.video3Blob = blob
+
+              return blob
+            })
+        } else {
+          recordVideoResult.videoUrl = previewURL
+          recordVideoResult.video1Url = previewURL
+
+          promise = deviceInstance
+            .getFileStream(previewURL)
+            .then(function(blob) {
+              recordVideoResult.videoBlob = blob
+              recordVideoResult.video1Blob = blob
+
+              return blob
+            })
+        }
+
+        promiseLists.push(promise)
+      }
+    }
+
+    debouncedDealRecordVideo()
+  }
+
+  // 处理 录制视频
+  function dealRecordVideo() {
+    var promise = Promise.resolve()
+    var promiseLists = recordVideoResult.promiseLists
+
+    if (lodash.isArray(promiseLists)) promise = Promise.allSettled(promiseLists)
+
+    return promise.then(function(result) {
+      dealRecordResult(recordVideoResult)
+
+      return result
+    })
+  }
+
+  var debouncedDealRecordVideo = lodash.debounce(dealRecordVideo, 2000, { leading: false, trailing: true })
 
   // PDF 签字
   function signPDF(pdfUrl, needRecord) {
@@ -2292,7 +2506,10 @@ $(function() {
 
     if (!pdfUrl) return Promise.reject(new Error('请传入有效待签名 PDF 地址！！！'))
 
-    if (appInstance) appInstance.isSFPing = true
+    if (appInstance) {
+      appInstance.isSFPing = true
+      appInstance.isRecording = true
+    }
 
     if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
       deviceInstance.signPDFWithRecord(pdfUrl)
@@ -2380,7 +2597,13 @@ $(function() {
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
           }
         } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
-          if (operationCode === CONSTANT.SIGN_NAME) {
+          if (
+            operationCode === CONSTANT.START_PREVIEW_CALLBACK ||
+            operationCode === CONSTANT.START_PREVIEW_CALLBACK_ONE ||
+            operationCode === CONSTANT.START_PREVIEW_CALLBACK_TWO
+          ) {
+            updateRealtimePreviewUrl(result.base64Image)
+          } else if (operationCode === CONSTANT.SIGN_NAME) {
             if (lodash.isPlainObject(result.base64)) dealSFPResult(result, SFP_KEY)
             else dealSFPResult(result, SIGNATURE_KEY)
           } else if (operationCode === CONSTANT.READ_FINGERPRINT || operationCode === CONSTANT.READ_FINGERPRINT_EXTENSION) {
@@ -2392,18 +2615,31 @@ $(function() {
           ) {
             dealSFPResult(result, PDF_KEY)
           } else if (operationCode === CONSTANT.START_RECORD) {
-            isRecording = isSuccess
+            isRecording = isRecording || isSuccess
 
-            if (!isSuccess) dealRecordResult(null, true)
+            // if (isSuccess) deviceInstance.startPreview()
+
+            if (!isRecording) dealRecordResult(null, true)
           } else if (operationCode === CONSTANT.STOP_RECORD) {
             var recordFilename = deviceInstance.resetRecordFilename()
 
-            deviceInstance.fileToBase64(recordFilename)
+            deviceInstance.stopPreview()
+
+            if (isSuccess) deviceInstance.fileToBase64(recordFilename)
+            else {
+              isRecording = false
+              dealRecordResult(result)
+            }
           } else if (operationCode === CONSTANT.GET_FILE_BASE64) {
             if (isRecording) {
               isRecording = false
               dealRecordResult(result)
             }
+          } else if (operationCode === CONSTANT.START_PREVIEW) {
+            if (isSuccess) openPreviewVideoDialog()
+            else updateRealtimePreviewUrl()
+          } else if (operationCode === CONSTANT.STOP_PREVIEW) {
+            updateRealtimePreviewUrl()
           } else if (!isSuccess) {
             if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
@@ -2437,9 +2673,22 @@ $(function() {
           } else if (action === CONSTANT.FINGERPRINT_OK_ACTION) {
             dealSFPResult(result, FINGERPRINT_KEY)
           } else if (action === CONSTANT.SFP_PDF_OK_ACTION) {
-            dealSFPResult(result, PDF_KEY)
+            var previewURL = result.previewURL
+
+            if (previewURL) {
+              deviceInstance
+                .getFileStream(previewURL)
+                .then(function(blob) {
+                  result.pdfBlob = blob
+
+                  dealSFPResult(result, PDF_KEY)
+                })
+                .catch(function(error) {
+                  dealSFPResult(error, PDF_KEY)
+                })
+            } else dealSFPResult(result, PDF_KEY)
           } else if (action === CONSTANT.RECEIVE_RECORD_ACTION) {
-            dealRecordResult(result)
+            updateRecordVideo(result)
           } else if (!isSuccess) {
             if (dealSFPResult.reject) dealSFPResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))
             if (dealRecordResult.reject) dealRecordResult(new Error('设备调用失败，请重新插拔USB设备，或者刷新重试！！！'))

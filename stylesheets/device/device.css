@@ -54,8 +54,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  position: relative;
-/*  background-color: pink;*/
+  position: relative;/*  background-color: pink;*/
 }
 
 .device-content .el-empty {
@@ -242,3 +241,60 @@
 }
 
 /* 设备控制 end */
+
+/* 视频预览 start */
+.device-control-dialog {
+  width: 480px;
+  height: 360px;
+  position: absolute;  /* top: 0;
+      right: 0; */
+  top: 42px;
+  left: 2px;
+  border: 1px solid #0df;
+  background-color: rgba(72, 72, 72, 0.30);
+}
+
+.device-control-dialog .device-control-dialog-header {
+  height: 36px;
+  padding: 0 6px;
+  background-color: #0df;
+  overflow: hidden;
+}
+
+.device-control-dialog .device-control-dialog-header-title {
+  padding-top: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.device-control-dialog .device-control-dialog-header-close {
+  display: block;
+  width: 20px;
+  height: 20px;
+  float: right;
+  margin-top: 8px;
+  line-height: 20px;
+  text-align: center;
+  font-size: 18px;
+  border: 1px solid #000;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.device-control-dialog .device-control-dialog-body {
+  height: calc(100% - 36px);
+  position: relative;
+}
+
+.device-control-dialog .device-control-dialog-realtime-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* 视频预览 end */
