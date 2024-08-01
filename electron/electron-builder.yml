@@ -1,0 +1,51 @@
+# 全局通用配置
+appId: com.electron.${name}
+productName: 流媒播放器
+copyright: Copyright © year 2024-2025 ${author}
+
+directories:
+  buildResources: electron/resource
+  output: electron/dist
+
+buildDependenciesFromSource: true
+# nodeGypRebuild: true
+npmRebuild: true
+downloadAlternateFFmpeg: true
+
+framework: electron
+nodeVersion: current
+
+includePdb: true
+removePackageScripts: true
+removePackageKeywords: true
+
+# 可被具体平台重载的配置
+# appId: com.electron.${name}
+artifactName: StreamingMediaPlayer_Setup_${os}_${arch}_${version}_${platform}_${channel}.${ext}
+executableName: streaming-media-player
+
+asar: true
+compression: store
+
+# https://www.electron.build/file-patterns
+# A glob patterns relative to the app directory
+asarUnpack:
+  - package.json
+
+# https://www.electron.build/configuration/contents#files
+# https://www.electron.build/configuration/contents#filesetto
+# A glob patterns relative to the app directory
+files:
+  - '**/*'
+
+# A glob patterns relative to the project directory
+extraFiles:
+
+# A glob patterns relative to the project directory
+extraResources:
+  - from: ./static/javascripts/
+    to: ./
+    filter:
+      - 'global-config.js'
+
+# 具体平台配置

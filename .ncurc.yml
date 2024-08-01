@@ -1,0 +1,11 @@
+# npm install -D electron@17.4.7 git+https://github.com/JesseRedfield/electron-edge-js.git
+packageManager: npm
+registry: https://registry.npmjs.org/
+# jsonUpgraded: true
+interactive: true
+# greatest: true
+upgrade: true
+# newest: true
+timeout: 300000
+reject:
+  # - electron-serve
