@@ -8,7 +8,13 @@ module.exports = {
     name,
     asar: true,
     osxSign: {},
-    appCategoryType: 'public.app-category.' + name
+    appCategoryType: 'public.app-category.' + name,
+    protocols: [
+      {
+        name: '流媒体播放器',
+        schemes: [name]
+      }
+    ]
   },
   rebuildConfig: {},
   makers: [
@@ -22,7 +28,9 @@ module.exports = {
     },
     {
       name: '@electron-forge/maker-deb',
-      config: {},
+      config: {
+        mimeType: ['x-scheme-handler/' + name]
+      },
     },
     {
       name: '@electron-forge/maker-rpm',

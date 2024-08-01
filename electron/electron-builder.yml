@@ -1,15 +1,16 @@
 # 全局通用配置
-appId: com.electron.${name}
+appId: com.electron.streaming-media-player
 productName: 流媒播放器
 copyright: Copyright © year 2024-2025 ${author}
 
 directories:
   buildResources: electron/resource
   output: electron/dist
+  # app: ./
 
 buildDependenciesFromSource: true
 # nodeGypRebuild: true
-npmRebuild: true
+npmRebuild: false
 downloadAlternateFFmpeg: true
 
 framework: electron
@@ -20,7 +21,7 @@ removePackageScripts: true
 removePackageKeywords: true
 
 # 可被具体平台重载的配置
-# appId: com.electron.${name}
+# appId: com.electron.streaming-media-player
 artifactName: StreamingMediaPlayer_Setup_${os}_${arch}_${version}_${platform}_${channel}.${ext}
 executableName: streaming-media-player
 
@@ -31,21 +32,169 @@ compression: store
 # A glob patterns relative to the app directory
 asarUnpack:
   - package.json
+  - electron/concept/*
 
 # https://www.electron.build/configuration/contents#files
 # https://www.electron.build/configuration/contents#filesetto
 # A glob patterns relative to the app directory
 files:
   - '**/*'
+  - '!build/*'
+  - '!electron/dist/*'
 
 # A glob patterns relative to the project directory
 extraFiles:
+  - from: ./electron/concept/
+    to: ./
+    filter:
+      - content-directory.txt
 
 # A glob patterns relative to the project directory
 extraResources:
-  - from: ./static/javascripts/
+  - from: ./electron/concept/
     to: ./
     filter:
-      - 'global-config.js'
+      - resource-directory.txt
+
+protocols:
+  - name: IRC server URL
+    role: Shell # Editor | Viewer | Shell | None
+    schemes:
+      - streaming-media-player
+
+electronLanguages:
+  - zh-CN
+  - zh-TW
+  - en-US
+
+# publish
+forceCodeSigning: false
+detectUpdateChannel: true
+electronUpdaterCompatibility: '>=1.0.0'
+generateUpdatesFilesForAllChannels: true
 
 # 具体平台配置
+win:
+  target:
+    - nsis
+    # - nsis-web
+    # - msi
+    # AppX is supported only on Windows 10 or Windows Server 2012 R2 (version number 6.3+)
+    # - appx
+    - tar.gz
+    - zip
+
+  icon: electron/resource/icons/icon.ico
+  legalTrademarks: StreamingMediaPlayer
+  signAndEditExecutable: true
+  requestedExecutionLevel: requireAdministrator # asInvoker | highestAvailable | requireAdministrator | undefined
+
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  selectPerMachineByDefault: true
+  removeDefaultUninstallWelcomePage: true
+  allowToChangeInstallationDirectory: true
+  # installerIcon: icons/installerIcon.ico
+  # uninstallerIcon: icons/uninstallerIcon.ico
+  # installerHeader: icons/installerHeader.bmp
+  # installerHeaderIcon: icons/installerHeaderIcon.ico
+  # installerSidebar: icons/installerSidebar.bmp
+  # uninstallerSidebar: icons/uninstallerSidebar.bmp
+  uninstallDisplayName: StreamingMediaPlayer_Uninstall_${version}
+  license: LICENSE.html
+
+  deleteAppDataOnUninstall: true
+  displayLanguageSelector: false
+  multiLanguageInstaller: true
+  installerLanguages:
+    - zh_CN
+
+  unicode: true
+  menuCategory: true
+  runAfterFinish: true
+  warningsAsErrors: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 流媒播放器
+
+appx:
+  displayName: 流媒播放器
+  backgroundColor: #464646
+  setBuildNumber: true
+  showNameOnTiles: true
+  addAutoLaunchExtension: true
+
+msi:
+  oneClick: false
+  perMachine: true
+  menuCategory: true
+  runAfterFinish: true
+  warningsAsErrors: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 流媒播放器
+
+squirrelWindows:
+  msi: true
+
+linux:
+    - AppImage
+    - tar.gz
+    - zip
+    - target: deb
+      arch:
+        - arm64
+        - armv7l
+        - x64
+    - target: rpm
+      arch:
+        - arm64
+        - armv7l
+        - x64
+    - apk
+    - pacman
+    - freebsd
+
+  icon: electron/resource/icons/256x256.png
+  # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
+  desktop:
+    Name: 流媒播放器
+    Comment: 流媒播放器
+    Icon: electron/resource/icons/256x256.png
+    Keywords: 流媒播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
+    Terminal: false
+    StartupNotify: true
+
+  vendor: ${author}
+  maintainer: ${author}
+  # https://specifications.freedesktop.org/menu-spec/latest/apa.html#main-category-registry
+  category: Video;Audio;AudioVideo;Network;System;Utility;Player
+  synopsis: 流媒播放器
+  description: 流媒播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
+
+deb:
+  depends:
+    # If need to support KDE, gconf2 and gconf-service should be removed as it’s no longer used by GNOME
+    # - gconf2
+    # - gconf-service
+    - libnotify4
+    # If need to support Debian, libappindicator1 should be removed, it is deprecated in Debian
+    # - libappindicator1
+    - libxtst6
+    - libnss3
+
+  icon: electron/resource/icons/256x256.png
+
+rpm:
+  depends:
+    - libnotify4
+    - libappindicator1
+    - libxtst6
+    - libnss3
+
+  icon: electron/resource/icons/256x256.png
+
+appImage:
+  license: LICENSE.html

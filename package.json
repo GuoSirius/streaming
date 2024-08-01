@@ -12,6 +12,7 @@
     "build:win": "electron-builder --win --ia32 --x64 --arm64 --config electron/electron-builder.yml",
     "build:mac": "electron-builder --mac --universal --config electron/electron-builder.yml",
     "build:linux": "electron-builder --linux --arm64 --armv7l --x64 --config electron/electron-builder.yml",
+    "publish": "electron-builder --publish always",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
@@ -35,12 +36,16 @@
     "@electron/remote": "^2.1.2",
     "dayjs": "^1.11.12",
     "electron-edge-js": "^31.3.0",
+    "electron-log": "^5.1.7",
     "electron-serve": "^2.0.0",
     "electron-squirrel-startup": "^1.0.1",
     "electron-updater": "^6.2.1",
+    "electron-util": "^0.18.1",
+    "electron-winstore-auto-launch": "^2.0.6",
     "js-yaml": "^4.1.0",
     "lodash": "^4.17.21",
-    "serialport": "^12.0.0"
+    "serialport": "^12.0.0",
+    "sharp": "^0.33.4"
   },
   "devDependencies": {
     "@babel/cli": "^7.24.8",

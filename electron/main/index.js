@@ -2,14 +2,21 @@
 
 const path = require('node:path')
 
-const { app, ipcMain, BrowserWindow } = require('electron')
+const { app, dialog, ipcMain, BrowserWindow } = require('electron')
 const { enable, initialize } = require('@electron/remote/main')
 
 // const electronServe = require('electron-serve')
+const { autoUpdater } = require('electron-updater')
+// const { isDev } = require('electron-util')
+// import { isDev } from 'electron-util'
 
 const { name } = require('../../package.json')
 
+let mainWindow = null
+
 initialize()
+autoUpdate()
+initializeApplication()
 
 // as early as possible in the main process execution (before the app.ready event).
 // if (require('electron-squirrel-startup')) app.quit()
@@ -63,26 +70,70 @@ function createBrowserWindow() {
 }
 
 function createMainWindow() {
-  const mainWindow = createBrowserWindow()
+  if (mainWindow) return mainWindow
+
+  mainWindow = createBrowserWindow()
 
   // loadURL(mainWindow)
   mainWindow.loadFile('index.html')
 
-  mainWindow.webContents.openDevTools()
+  // if (isDev) mainWindow.webContents.openDevTools()
 
   return mainWindow
 }
 
-app.whenReady().then(() => {
-  createMainWindow()
+function initializeApplication() {
+  if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient(name, process.execPath, [path.resolve(process.argv[1])])
+    }
+  } else app.setAsDefaultProtocolClient(name)
 
-  ipcMain.handle('ping', () => 'pong')
+  const gotTheLock = app.requestSingleInstanceLock()
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+  if (!gotTheLock) return app.quit()
+
+  // Windows 和 Linux
+  app.on('second-instance', (event, commandLine, workingDirectory) => {
+    // 用户正在尝试运行第二个实例，我们需要让焦点指向我们的窗口
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
+
+      mainWindow.focus()
+    }
+
+    // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
+    dialog.showErrorBox('Welcome Back', `You arrived from: ${commandLine.pop()}`)
   })
-})
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
-})
+  app.whenReady().then(() => {
+    createMainWindow()
+
+    ipcMain.handle('ping', () => 'pong')
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+    })
+  })
+
+  // MacOS
+  app.on('open-url', (event, url) => {
+    dialog.showErrorBox('欢迎回来', `导向自: ${url}`)
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}
+
+function autoUpdate() {
+  autoUpdater.checkForUpdatesAndNotify()
+
+  autoUpdater.on('error', error => {})
+  autoUpdater.on('checking-for-update', () => {})
+  autoUpdater.on('update-not-available', information => {})
+  autoUpdater.on('update-available', information => {})
+  autoUpdater.on('download-progress', progressInformation => {})
+  autoUpdater.on('update-downloaded', information => {})
+}
+
