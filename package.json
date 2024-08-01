@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "electron .",
     "serve": "npm run dev",
-    "build": "npm run build:win",
+    "build": "node ./electron/build/build.js",
     "build:win": "electron-builder --win --ia32 --x64 --arm64 --config electron/electron-builder.yml",
     "build:mac": "electron-builder --mac --universal --config electron/electron-builder.yml",
     "build:linux": "electron-builder --linux --arm64 --armv7l --x64 --config electron/electron-builder.yml",
@@ -34,11 +34,11 @@
     "@babel/polyfill": "^7.12.1",
     "@babel/runtime": "^7.25.0",
     "@electron/remote": "^2.1.2",
+    "auto-launch": "^5.0.6",
     "dayjs": "^1.11.12",
     "electron-edge-js": "^31.3.0",
     "electron-log": "^5.1.7",
     "electron-serve": "^2.0.0",
-    "electron-squirrel-startup": "^1.0.1",
     "electron-updater": "^6.2.1",
     "electron-util": "^0.18.1",
     "electron-winstore-auto-launch": "^2.0.6",
@@ -72,6 +72,7 @@
     "@electron-forge/plugin-auto-unpack-natives": "^7.4.0",
     "@electron-forge/plugin-fuses": "^7.4.0",
     "@electron/fuses": "^1.8.0",
-    "electron": "^31.3.1"
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
   }
 }

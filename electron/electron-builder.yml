@@ -41,6 +41,7 @@ files:
   - '**/*'
   - '!build/*'
   - '!electron/dist/*'
+  - '!electron/build/*'
 
 # A glob patterns relative to the project directory
 extraFiles:
@@ -140,6 +141,7 @@ squirrelWindows:
   msi: true
 
 linux:
+  target:
     - AppImage
     - tar.gz
     - zip

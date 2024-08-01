@@ -7,8 +7,8 @@ const { enable, initialize } = require('@electron/remote/main')
 
 // const electronServe = require('electron-serve')
 const { autoUpdater } = require('electron-updater')
-// const { isDev } = require('electron-util')
-// import { isDev } from 'electron-util'
+// const { isDev } = require('electron-util/main')
+// import { isDev } from 'electron-util/main'
 
 const { name } = require('../../package.json')
 
@@ -17,9 +17,6 @@ let mainWindow = null
 initialize()
 autoUpdate()
 initializeApplication()
-
-// as early as possible in the main process execution (before the app.ready event).
-// if (require('electron-squirrel-startup')) app.quit()
 
 // const loadURL = electronServe({ partition1: name, scheme: name, hostname: '-', file: 'index.html', directory: './', isCorsEnabled: true });
 
@@ -61,6 +58,10 @@ function createBrowserWindow() {
   })
 
   enable(browserWindow.webContents)
+
+  browserWindow.setMenu(null)
+  browserWindow.removeMenu()
+  browserWindow.setMenuBarVisibility(false)
 
   browserWindow.once('ready-to-show', () => {
     browserWindow.show()
