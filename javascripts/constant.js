@@ -13,7 +13,7 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
-  var needConsoleBan = !FALSITY_REGEXP.test(queryString.needConsoleBan)
+  var needConsoleBan = !FALSITY_REGEXP.test(queryString.needConsoleBan) && !window.electronMainBridge
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
