@@ -20,6 +20,11 @@ includePdb: true
 removePackageScripts: true
 removePackageKeywords: true
 
+# 自动更新
+publish:
+  - provider: generic
+    url: http://127.0.0.1/streaming-media-player-dist/version
+
 # 可被具体平台重载的配置
 # appId: com.electron.streaming-media-player
 artifactName: StreamingMediaPlayer_Setup_${os}_${arch}_${version}_${platform}_${channel}.${ext}
@@ -33,6 +38,7 @@ compression: store
 asarUnpack:
   - package.json
   - electron/concept/*
+  # - node_modules/electron-util/**/*
 
 # https://www.electron.build/configuration/contents#files
 # https://www.electron.build/configuration/contents#filesetto

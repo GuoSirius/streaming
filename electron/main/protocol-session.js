@@ -1,19 +1,29 @@
-const requireESM = require('./require-esm')
-
 const path = require('node:path')
 
-// import('electron-serve')
-// const electronServe = requireESM('electron-serve')
+const merge = require('lodash/merge')
+const isString = require('lodash/isString')
+const isBoolean = require('lodash/isBoolean')
+const isPlainObject = require('lodash/isPlainObject')
 
-function handleProtocolSession(name) {
-  // const loadURL = electronServe({
-  //   // partition: name,
-  //   // scheme: name,
-  //   hostname: '-',
-  //   file: 'index.html',
-  //   directory: './',
-  //   isCorsEnabled: true
-  // })
+const { electronServe } = require('./main-vendors')
+
+function handleProtocolSession(options) {
+  if (isString(options)) options = { name: options }
+  else if (isBoolean(options)) options = { isCorsEnabled: options }
+  else if (!isPlainObject(options)) options = {}
+
+  options = merge({
+    // partition: name,
+    // scheme: name,
+    hostname: '-',
+    file: 'index.html',
+    directory: './',
+    isCorsEnabled: true
+  }, options)
+
+  const loadURL = electronServe(options)
+
+  return loadURL
 }
 
 exports = module.exports = handleProtocolSession

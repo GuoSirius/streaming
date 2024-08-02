@@ -3,6 +3,8 @@ const path = require('node:path')
 const { BrowserWindow } = require('electron')
 const { enable } = require('@electron/remote/main')
 
+const electronConfig = require('electron-cfg')
+
 const merge = require('lodash/merge')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
@@ -12,6 +14,8 @@ function createBrowserWindow(options) {
   if (isString(options)) options = { webPreferences: { preload: options } }
   else if (isBoolean(options)) options = { fullscreen: options }
   else if (!isPlainObject(options)) options = {}
+
+  const windowConfig = electronConfig.window()
 
   options = merge({
     title: 'Electron',
@@ -47,7 +51,7 @@ function createBrowserWindow(options) {
       contextIsolation: true,
       enablePreferredSizeMode: true
     }
-  }, options)
+  }, options, windowConfig.options())
 
   const browserWindow = new BrowserWindow(options)
 
@@ -58,6 +62,8 @@ function createBrowserWindow(options) {
   browserWindow.setMenu(null)
   browserWindow.removeMenu()
   browserWindow.setMenuBarVisibility(false)
+
+  windowConfig.assign(browserWindow)
 
   browserWindow.once('ready-to-show', () => {
     browserWindow.show()

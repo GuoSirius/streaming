@@ -1,7 +1,7 @@
-out/
-dist/
-build/
-electron/dist
+/out/
+/dist/
+/build/
+/electron/dist
 
 node_modules
 

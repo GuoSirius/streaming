@@ -1,13 +1,11 @@
-const requireESM = require('./require-esm')
-
 const path = require('node:path')
 
 const { app, dialog, ipcMain, BrowserWindow } = require('electron')
 const { initialize } = require('@electron/remote/main')
 
-const { isDev } = requireESM('electron-util')
-
 const { name } = require('../../package.json')
+
+const { isDev } = require('./main-vendors')
 
 const { autoUpdate } = require('./auto-update')
 const { autoLaunch } = require('./auto-launch')
@@ -22,7 +20,7 @@ initialize()
 autoUpdate()
 autoLaunch(name)
 
-handleProtocolSession(name)
+const loadURL = handleProtocolSession(name)
 
 initializeApplication()
 
@@ -31,6 +29,7 @@ function createMainWindow() {
 
   mainWindow = createBrowserWindow()
 
+  // loadURL(mainWindow)
   mainWindow.loadFile('index.html')
 
   if (isDev) mainWindow.webContents.openDevTools()
