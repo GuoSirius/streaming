@@ -20,7 +20,8 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
     logLevel: 'info',
     clearScreen: true,
     build: {
-      target: 'node20', // modules | esnext
+      target: 'node20',
+      // target: 'modules', // modules | esnext
       modulePreload: { polyfill: false },
       outDir: 'dist',
       assetsDir: 'assets', // 相对于 outDir
