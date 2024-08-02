@@ -1,84 +1,39 @@
-// require('@babel/register')
+const requireESM = require('./require-esm')
 
 const path = require('node:path')
 
 const { app, dialog, ipcMain, BrowserWindow } = require('electron')
-const { enable, initialize } = require('@electron/remote/main')
+const { initialize } = require('@electron/remote/main')
 
-// const electronServe = require('electron-serve')
-const { autoUpdater } = require('electron-updater')
-// const { isDev } = require('electron-util/main')
-// import { isDev } from 'electron-util/main'
+const { isDev } = requireESM('electron-util')
 
 const { name } = require('../../package.json')
+
+const { autoUpdate } = require('./auto-update')
+const { autoLaunch } = require('./auto-launch')
+
+const { createBrowserWindow } = require('./browser-window')
+const { handleProtocolSession } = require('./protocol-session')
 
 let mainWindow = null
 
 initialize()
+
 autoUpdate()
+autoLaunch(name)
+
+handleProtocolSession(name)
+
 initializeApplication()
-
-// const loadURL = electronServe({ partition1: name, scheme: name, hostname: '-', file: 'index.html', directory: './', isCorsEnabled: true });
-
-function createBrowserWindow() {
-  const browserWindow = new BrowserWindow({
-    title: name,
-    width: 800,
-    height: 600,
-    show: false,
-    center: true,
-    movable: true,
-    resizable: true,
-    fullscreen: false,
-    alwaysOnTop: false,
-    useContentSize: true,
-    autoHideMenuBar: true,
-    paintWhenInitiallyHidden: true,
-    backgroundColor: '#80ffff',
-    // titleBarStyle: 'hidden',
-    // transparent: true,
-    // frame: false,
-    opacity: 1,
-    webPreferences: {
-      defaultEncoding: 'UTF-8',
-      autoplayPolicy: 'no-user-gesture-required',
-      preload: path.join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      nodeIntegration: true,
-      nodeIntegrationInSubFrames: true,
-      webSecurity: false,
-      enableRemoteModule: true,
-      allowRunningInsecureContent: true,
-      plugins: true,
-      webviewTag: true,
-      scrollBounce: true,
-      contextIsolation: true,
-      enablePreferredSizeMode: true
-    }
-  })
-
-  enable(browserWindow.webContents)
-
-  browserWindow.setMenu(null)
-  browserWindow.removeMenu()
-  browserWindow.setMenuBarVisibility(false)
-
-  browserWindow.once('ready-to-show', () => {
-    browserWindow.show()
-  })
-
-  return browserWindow
-}
 
 function createMainWindow() {
   if (mainWindow) return mainWindow
 
   mainWindow = createBrowserWindow()
 
-  // loadURL(mainWindow)
   mainWindow.loadFile('index.html')
 
-  // if (isDev) mainWindow.webContents.openDevTools()
+  if (isDev) mainWindow.webContents.openDevTools()
 
   return mainWindow
 }
@@ -119,6 +74,8 @@ function initializeApplication() {
 
   // MacOS
   app.on('open-url', (event, url) => {
+    event.preventDefault()
+
     dialog.showErrorBox('欢迎回来', `导向自: ${url}`)
   })
 
@@ -126,15 +83,3 @@ function initializeApplication() {
     if (process.platform !== 'darwin') app.quit()
   })
 }
-
-function autoUpdate() {
-  autoUpdater.checkForUpdatesAndNotify()
-
-  autoUpdater.on('error', error => {})
-  autoUpdater.on('checking-for-update', () => {})
-  autoUpdater.on('update-not-available', information => {})
-  autoUpdater.on('update-available', information => {})
-  autoUpdater.on('download-progress', progressInformation => {})
-  autoUpdater.on('update-downloaded', information => {})
-}
-
