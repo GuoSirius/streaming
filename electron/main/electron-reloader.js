@@ -1,3 +1,5 @@
+const { isDev, electronDebug } = require('./main-vendors')
+
 try {
   const electronReloader = require('electron-reloader')
 
@@ -5,3 +7,5 @@ try {
 } catch (error) {
   // TODO
 }
+
+electronDebug({ isEnabled: true, showDevTools: isDev })

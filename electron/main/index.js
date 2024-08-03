@@ -1,5 +1,3 @@
-require('./electron-reloader')
-
 const path = require('node:path')
 
 const { app, ipcMain, BrowserWindow } = require('electron')
@@ -7,7 +5,9 @@ const { initialize } = require('@electron/remote/main')
 
 const { name } = require('../../package.json')
 
-const { isDev, electronDebug } = require('./main-vendors')
+require('./electron-reloader')
+
+const { isDev } = require('./main-vendors')
 const electronLog = require('./electron-log')
 
 const { autoUpdate } = require('./auto-update')
@@ -22,7 +22,6 @@ initialize()
 
 autoUpdate()
 autoLaunch(name)
-electronDebug({ isEnabled: true, showDevTools: isDev })
 
 const loadURL = handleProtocolSession(name)
 
