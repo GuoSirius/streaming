@@ -1,11 +1,14 @@
+require('./electron-reloader')
+
 const path = require('node:path')
 
-const { app, dialog, ipcMain, BrowserWindow } = require('electron')
+const { app, ipcMain, BrowserWindow } = require('electron')
 const { initialize } = require('@electron/remote/main')
 
 const { name } = require('../../package.json')
 
-const { isDev } = require('./main-vendors')
+const { isDev, electronDebug } = require('./main-vendors')
+const electronLog = require('./electron-log')
 
 const { autoUpdate } = require('./auto-update')
 const { autoLaunch } = require('./auto-launch')
@@ -19,6 +22,7 @@ initialize()
 
 autoUpdate()
 autoLaunch(name)
+electronDebug({ isEnabled: true, showDevTools: isDev })
 
 const loadURL = handleProtocolSession(name)
 
@@ -58,7 +62,8 @@ function initializeApplication() {
     }
 
     // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
-    dialog.showErrorBox('Welcome Back', `You arrived from: ${commandLine.pop()}`)
+    electronLog.info(commandLine, workingDirectory)
+    electronLog.info('Welcome Back', `You arrived from: ${commandLine.pop()}`)
   })
 
   app.whenReady().then(() => {
@@ -75,7 +80,7 @@ function initializeApplication() {
   app.on('open-url', (event, url) => {
     event.preventDefault()
 
-    dialog.showErrorBox('欢迎回来', `导向自: ${url}`)
+    electronLog.info('欢迎回来', `导向自: ${url}`)
   })
 
   app.on('window-all-closed', () => {
