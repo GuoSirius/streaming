@@ -2,6 +2,9 @@ const path = require('node:path')
 
 const { app, ipcMain, BrowserWindow } = require('electron')
 const { initialize } = require('@electron/remote/main')
+const electronConfig = require('electron-cfg')
+
+const merge = require('lodash/merge')
 
 const { name } = require('../../package.json')
 
@@ -20,8 +23,10 @@ let mainWindow = null
 
 initialize()
 
-autoUpdate()
-autoLaunch(name)
+if (!isDev) {
+  autoUpdate()
+  autoLaunch(name)
+}
 
 const loadURL = handleProtocolSession(name)
 
@@ -30,10 +35,18 @@ initializeApplication()
 function createMainWindow() {
   if (mainWindow) return mainWindow
 
-  mainWindow = createBrowserWindow()
+  const windowConfig = electronConfig.window()
+
+  const options = merge({ name }, windowConfig.options())
+
+  mainWindow = createBrowserWindow(options)
+
+  windowConfig.assign(mainWindow)
 
   // loadURL(mainWindow)
   mainWindow.loadFile('index.html')
+
+  // mainWindow.setFullScreen(false)
 
   if (isDev) mainWindow.webContents.openDevTools()
 
