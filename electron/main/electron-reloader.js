@@ -1,4 +1,4 @@
-const { isDev, electronDebug } = require('./main-vendors')
+const { isDev, electronDebug } = require('../vendors/main-vendors')
 
 try {
   const electronReloader = require('electron-reloader')
@@ -9,7 +9,7 @@ try {
     // ignore: [
     //   /(^|[/\\])\..+/,
     //   /\.(map|chm|log|pdf|docx?|xlsx?|pptx?)$/i,
-    //   /(node_modules|out|dist|build|medias)/i
+    //   /(node_modules|out|dist|build|medias|vendors)/i
     // ]
   })
 } catch (error) {

@@ -8,15 +8,17 @@ const merge = require('lodash/merge')
 
 const { name } = require('../../package.json')
 
+require('../preload/environment')
 require('./electron-reloader')
 
-const { isDev } = require('./main-vendors')
-const electronLog = require('./electron-log')
+const { isDev } = require('../vendors/main-vendors')
+const electronLog = require('../preload/electron-log')
+const { modifyAutoUpdateURL } = require('../preload/electron-path')
+const { createBrowserWindow } = require('../preload/browser-window')
 
-const { autoUpdate } = require('./auto-update')
 const { autoLaunch } = require('./auto-launch')
+const { autoUpdate } = require('./auto-update')
 
-const { createBrowserWindow } = require('./browser-window')
 const { handleProtocolSession } = require('./protocol-session')
 
 let mainWindow = null
@@ -24,6 +26,8 @@ let mainWindow = null
 initialize()
 
 if (!isDev) {
+  modifyAutoUpdateURL()
+
   autoUpdate()
   autoLaunch(name)
 }

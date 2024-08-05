@@ -1,6 +1,6 @@
 const { autoUpdater } = require('electron-updater')
 
-const electronLog = require('./electron-log')
+const electronLog = require('../preload/electron-log')
 
 autoUpdater.logger = electronLog
 

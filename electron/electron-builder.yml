@@ -46,13 +46,15 @@ asarUnpack:
 files:
   - '**/*'
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
-  - '.*'
-  - '*.config.*'
-  - '*.{yml,yaml}'
+  - '!.*'
+  - '!*.config.*'
+  - '!*.{yml,yaml}'
   - '!{out,dist,build,medias}${/*}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
-  - '!electron/{dist,build,concept}${/*}'
+  - '!electron/{dist,build,vendors,concept}${/*}'
+  - '.env'
+  - 'electron/vendors/*vendors.js'
 
 # A glob patterns relative to the project directory
 extraFiles:

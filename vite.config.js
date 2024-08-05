@@ -32,8 +32,8 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       // cssTarget: 'modules', // 与 target 一致
       sourcemap: true,
       lib: {
-        entry: resolve(__dirname, 'electron/main/esm-module.js'),
-        // entry: resolve(__dirname, 'electron/renderer/esm-module.js'),
+        entry: resolve(__dirname, 'electron/vendors/main-esm-module.js'),
+        // entry: resolve(__dirname, 'electron/vendors/renderer-esm-module.js'),
         name: 'MainVendors',
         fileName: 'main-vendors',
         formats: ['es', 'cjs', 'umd'], // es | cjs | umd | iife

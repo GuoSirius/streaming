@@ -1,12 +1,31 @@
 const path = require('node:path')
 
-const { BrowserWindow } = require('electron')
+const electron = require('electron')
 const { enable } = require('@electron/remote/main')
 
 const merge = require('lodash/merge')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isPlainObject = require('lodash/isPlainObject')
+
+let remote = null
+let BrowserWindow = electron.BrowserWindow
+
+try {
+  remote = require('@electron/remote')
+  BrowserWindow = remote?.BrowserWindow || BrowserWindow
+} catch {
+  // TODO 正运行在主进程
+  remote = null
+}
+
+function getRemote() {
+  return remote
+}
+
+function getElectron() {
+  return electron
+}
 
 function createBrowserWindow(options) {
   if (isString(options)) options = { webPreferences: { preload: options } }
@@ -59,8 +78,26 @@ function createBrowserWindow(options) {
   browserWindow.removeMenu()
   browserWindow.setMenuBarVisibility(false)
 
+  webContents.on('select-client-certificate', (e, url, certificateList, callback) => {
+    e.preventDefault()
+
+    callback(certificateList[0])
+  })
+
+  webContents.on('certificate-error', (e, url, error, certificate, callback) => {
+    e.preventDefault()
+
+    const allowCertificate = true
+
+    callback(allowCertificate)
+  })
+
   browserWindow.once('ready-to-show', () => {
     browserWindow.show()
+  })
+
+  browserWindow.on('focus', () => {
+    browserWindow.flashFrame(false)
   })
 
   return browserWindow
@@ -69,3 +106,6 @@ function createBrowserWindow(options) {
 exports = module.exports = createBrowserWindow
 
 exports.createBrowserWindow = createBrowserWindow
+
+exports.getRemote = getRemote
+exports.getElectron = getElectron

@@ -5,7 +5,7 @@ const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isPlainObject = require('lodash/isPlainObject')
 
-const { electronServe } = require('./main-vendors')
+const { electronServe } = require('../vendors/main-vendors')
 
 function handleProtocolSession(options) {
   if (isString(options)) options = { name: options }

@@ -1,0 +1,16 @@
+const path = require('node:path')
+
+const dotenv = require('dotenv')
+const dotenvExpand = require('dotenv-expand')
+
+const config = dotenv.config({
+  // debug: true,
+  path: path.resolve(process.cwd(), '../.env'),
+  encoding: 'utf8'
+})
+
+dotenvExpand.expand(config)
+
+const { error, parsed } = config
+
+module.exports = error ? {} : parsed
