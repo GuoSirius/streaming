@@ -2,16 +2,20 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { arch, platform  } = require('node:process')
 
+require('../preload/environment')
+
 const electronBuilderCli = '../../node_modules/electron-builder/cli.js'
 
 const platformMap = {
-  win: ['--win', '--ia32', '--x64', '--arm64', '--config', 'electron/electron-builder.yml'],
-  win32: ['--win', '--ia32', '--config', 'electron/electron-builder.yml'],
-  win64: ['--win', '--x64', '--config', 'electron/electron-builder.yml'],
-  arm64: ['--win', '--arm64', '--config', 'electron/electron-builder.yml'],
-  mac: ['--mac', '--universal',  '--config', 'electron/electron-builder.yml'],
-  linux: ['--linux', '--arm64', '--armv7l', '--x64', '--config', 'electron/electron-builder.yml']
+  win: ['--win', '--ia32', '--x64', '--arm64', '--config', 'electron/electron-builder/default/electron-builder.yml'],
+  win32: ['--win', '--ia32', '--config', 'electron/electron-builder/default/electron-builder.yml'],
+  win64: ['--win', '--x64', '--config', 'electron/electron-builder/default/electron-builder.yml'],
+  arm64: ['--win', '--arm64', '--config', 'electron/electron-builder/default/electron-builder.yml'],
+  mac: ['--mac', '--universal',  '--config', 'electron/electron-builder/default/electron-builder.yml'],
+  linux: ['--linux', '--arm64', '--armv7l', '--x64', '--config', 'electron/electron-builder/default/electron-builder.yml']
 }
+
+const BUILD_CONFIG = process.env.BUILD_CONFIG || 'default'
 
 let platformArch = 'linux'
 
@@ -26,6 +30,11 @@ if (platform === 'win32') {
 } else if (platform === 'darwin') platformArch = 'mac'
 
 const platformArgs = platformMap[platformArch] || platformMap['win']
+
+if (BUILD_CONFIG !== 'default') {
+  platformArgs.pop()
+  platformArgs.push(`electron/electron-builder/${BUILD_CONFIG}/electron-builder.yml`)
+}
 
 platformArgs.unshift(path.join(__dirname, electronBuilderCli))
 const electronBuilderProcess = spawn('node', platformArgs)

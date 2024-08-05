@@ -4,8 +4,8 @@ productName: 流媒播放器
 copyright: Copyright © year 2024-2025 ${author}
 
 directories:
-  buildResources: electron/resource
-  output: electron/dist
+  buildResources: electron/electron-builder/default/resources
+  output: electron/dist/default
   # app: ./
 
 buildDependenciesFromSource: true
@@ -52,9 +52,10 @@ files:
   - '!{out,dist,build,medias}${/*}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
-  - '!electron/{dist,build,vendors,concept}${/*}'
+  - '!electron/{dist,build,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
   - 'electron/vendors/*vendors.js'
+  - 'electron/electron-builder/default/resources/**/*'
 
 # A glob patterns relative to the project directory
 extraFiles:
@@ -98,7 +99,7 @@ win:
     - tar.gz
     - zip
 
-  icon: electron/resource/icons/icon.ico
+  icon: electron/electron-builder/default/resources/icons/icon.ico
   legalTrademarks: StreamingMediaPlayer
   signAndEditExecutable: true
   requestedExecutionLevel: requireAdministrator # asInvoker | highestAvailable | requireAdministrator | undefined
@@ -172,12 +173,12 @@ linux:
     - pacman
     - freebsd
 
-  icon: electron/resource/icons/256x256.png
+  icon: electron/electron-builder/default/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
     Name: 流媒播放器
     Comment: 流媒播放器
-    Icon: electron/resource/icons/256x256.png
+    Icon: electron/electron-builder/default/resources/icons/256x256.png
     Keywords: 流媒播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
     Terminal: false
     StartupNotify: true
@@ -200,7 +201,7 @@ deb:
     - libxtst6
     - libnss3
 
-  icon: electron/resource/icons/256x256.png
+  icon: electron/electron-builder/default/resources/icons/256x256.png
 
 rpm:
   depends:
@@ -209,7 +210,7 @@ rpm:
     - libxtst6
     - libnss3
 
-  icon: electron/resource/icons/256x256.png
+  icon: electron/electron-builder/default/resources/icons/256x256.png
 
 appImage:
   license: LICENSE.html

@@ -9,7 +9,7 @@ try {
     // ignore: [
     //   /(^|[/\\])\..+/,
     //   /\.(map|chm|log|pdf|docx?|xlsx?|pptx?)$/i,
-    //   /(node_modules|out|dist|build|medias|vendors)/i
+    //   /(node_modules|out|dist|build|medias|vendors|esm-cjs|electron-builder)/i
     // ]
   })
 } catch (error) {

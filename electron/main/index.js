@@ -22,7 +22,7 @@ const { autoUpdate } = require('./auto-update')
 
 const { handleProtocolSession } = require('./protocol-session')
 
-const { USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL } = getAppConfig()
+const { USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
 
 let mainWindow = null
 
@@ -44,7 +44,7 @@ function createMainWindow() {
 
   const windowConfig = electronConfig.window()
 
-  const options = merge({ name }, windowConfig.options())
+  const options = merge({ name }, windowConfig.options(), BROWSER_WINDOW_OPTIONS)
 
   mainWindow = createBrowserWindow(options)
 
@@ -63,7 +63,7 @@ function createMainWindow() {
   if (USE_ELECTRON_SERVE && allowUseServe) loadURL(mainWindow)
   else mainWindow.loadURL(filename)
 
-  // mainWindow.setFullScreen(false)
+  if (!options.fullscreen) mainWindow.setFullScreen(false)
 
   if (isDev) mainWindow.webContents.openDevTools()
 
