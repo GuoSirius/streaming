@@ -5,6 +5,8 @@ const gracefulFS = require('graceful-fs')
 
 const electron = require('electron')
 
+const merge = require('lodash/merge')
+const isEmpty = require('lodash/isEmpty')
 const isString = require('lodash/isString')
 
 const { load, dump } = require('js-yaml')
@@ -151,29 +153,64 @@ function realUserAppPath(filename, isUserData = true, needSlash = false) {
   return filePath
 }
 
-function modifyAutoUpdateURL(electronUpdateUrl) {
-  if (!electronUpdateUrl || !isString(electronUpdateUrl)) return
-
-  electronUpdateUrl = electronUpdateUrl.replace(/\/(?:[^./]+\.\w+)?$/, '')
-
-  if (!electronUpdateUrl) return
-
+function loadYAML(filename) {
   let content = ''
 
-  const appUpdateYMLFilename = realPath('app-update.yml')
-
-  if (fsExtra.existsSync(appUpdateYMLFilename)) {
-    const stats = fsExtra.statSync(appUpdateYMLFilename)
+  if (fsExtra.existsSync(filename)) {
+    const stats = fsExtra.statSync(filename)
 
     if (stats.isFile()) {
-      content = fsExtra.readFileSync(appUpdateYMLFilename).toString()
+      content = fsExtra.readFileSync(filename).toString()
     }
   }
 
-  if (!content) return
-
   try {
     const contentJSON = load(content, { json: true }) || {}
+
+    return contentJSON
+  } catch (error) {
+    electronLog.error(filename, error)
+  }
+
+  return {}
+}
+
+function getAppConfig() {
+  const DEFAULT_CONFIG_FILENAME = 'global-config'
+  const DEFAULT_CONFIG_YAML = `${DEFAULT_CONFIG_FILENAME}.yaml`
+
+  const resourceConfigFilename = realPath(DEFAULT_CONFIG_YAML)
+  const userDataConfigFilename = realUserAppPath(DEFAULT_CONFIG_YAML)
+  const globalConfigFilename = path.resolve(path.join(__dirname, `../config/${DEFAULT_CONFIG_YAML}`))
+
+  let appConfigFilename = process.env.APP_CONFIG || DEFAULT_CONFIG_FILENAME
+  appConfigFilename = path.resolve(path.join(__dirname, `../config/${appConfigFilename}.yaml`))
+
+  const resourceConfig = loadYAML(resourceConfigFilename)
+  const userDataConfig = loadYAML(userDataConfigFilename)
+  const appConfig = loadYAML(appConfigFilename)
+  const globalConfig = loadYAML(globalConfigFilename)
+
+  const applicationConfig = merge({}, globalConfig, appConfig, userDataConfig, resourceConfig)
+
+  return applicationConfig
+}
+
+function modifyAutoUpdateURL(electronUpdateUrl) {
+  if (!electronUpdateUrl || !isString(electronUpdateUrl)) return false
+
+  electronUpdateUrl = electronUpdateUrl.replace(/\/(?:[^./]+\.\w+)?$/, '')
+
+  if (!electronUpdateUrl) return false
+
+  const appUpdateYMLFilename = realPath('app-update.yml')
+
+  let content = ''
+
+  try {
+    const contentJSON = loadYAML(appUpdateYMLFilename)
+
+    if (isEmpty(contentJSON)) return false
 
     contentJSON.url = electronUpdateUrl
 
@@ -181,10 +218,12 @@ function modifyAutoUpdateURL(electronUpdateUrl) {
   } catch (error) {
     electronLog.error(appUpdateYMLFilename, error)
 
-    return
+    return false
   }
 
   fsExtra.writeFileSync(appUpdateYMLFilename, content)
+
+  return true
 }
 
 function switchAppCommandLine(needSwitch = true) {
@@ -250,6 +289,8 @@ exports.resolvePath = resolvePath
 exports.joinPath = joinPath
 exports.realPath = realPath
 exports.realUserAppPath = realUserAppPath
+exports.loadYAML = loadYAML
+exports.getAppConfig = getAppConfig
 exports.modifyAutoUpdateURL = modifyAutoUpdateURL
 exports.switchAppCommandLine = switchAppCommandLine
 

@@ -8,7 +8,7 @@ const isPlainObject = require('lodash/isPlainObject')
 const { electronServe } = require('../vendors/main-vendors')
 
 function handleProtocolSession(options) {
-  if (isString(options)) options = { name: options }
+  if (isString(options)) options = { scheme: options }
   else if (isBoolean(options)) options = { isCorsEnabled: options }
   else if (!isPlainObject(options)) options = {}
 

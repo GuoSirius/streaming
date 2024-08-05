@@ -6,13 +6,16 @@ const { enable } = require('@electron/remote/main')
 const merge = require('lodash/merge')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
+const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 let remote = null
+let app = electron.app
 let BrowserWindow = electron.BrowserWindow
 
 try {
   remote = require('@electron/remote')
+  app = remote?.app || app
   BrowserWindow = remote?.BrowserWindow || BrowserWindow
 } catch {
   // TODO 正运行在主进程
@@ -27,7 +30,7 @@ function getElectron() {
   return electron
 }
 
-function createBrowserWindow(options) {
+function createBrowserWindow(options, winURL = '') {
   if (isString(options)) options = { webPreferences: { preload: options } }
   else if (isBoolean(options)) options = { fullscreen: options }
   else if (!isPlainObject(options)) options = {}
@@ -68,15 +71,31 @@ function createBrowserWindow(options) {
     }
   }, options)
 
+  winURL = options.winURL || winURL
+  delete options.winURL
+
   const browserWindow = new BrowserWindow(options)
 
   const { webContents } = browserWindow
 
   enable(webContents)
+  setPermission(webContents.session)
 
   browserWindow.setMenu(null)
   browserWindow.removeMenu()
   browserWindow.setMenuBarVisibility(false)
+
+  if (winURL && isString(winURL)) {
+    if (!/^(?:(https?|file|app):)?\/\//i.test(winURL)) {
+      const originURL = getOriginURL()
+
+      if (!winURL.startsWith('/')) winURL = `/${winURL}`
+
+      winURL = `${originURL}#${winURL}`
+    }
+
+    browserWindow.loadURL(winURL)
+  }
 
   webContents.on('select-client-certificate', (e, url, certificateList, callback) => {
     e.preventDefault()
@@ -103,9 +122,100 @@ function createBrowserWindow(options) {
   return browserWindow
 }
 
+function setPermission(session) {
+  session.setCertificateVerifyProc?.((request, callback) => {
+    const isAccepted = 0
+
+    callback(isAccepted)
+  })
+
+  session.setPermissionRequestHandler?.((webContents, permission, callback) => {
+    const allowRequest = true
+
+    callback(allowRequest)
+  })
+
+  session.setPermissionCheckHandler?.((webContents, permission) => true)
+}
+
+function getCurrentWindow(withFocusedWindow = true) {
+  let currentWindow = null
+
+  if (remote) {
+    currentWindow = remote.getCurrentWindow()
+  } else if (withFocusedWindow) {
+    const focusedWindow = BrowserWindow.getFocusedWindow()
+
+    currentWindow = focusedWindow
+  }
+
+  return currentWindow
+}
+
+function getCurrentWebContents(withFocusedWebContents = true) {
+  let currentWebContents = null
+
+  if (remote) {
+    currentWebContents = remote.getCurrentWebContents()
+  } else if (withFocusedWebContents) {
+    const currentWindow = getCurrentWindow(withFocusedWebContents)
+
+    currentWebContents = currentWindow && currentWindow.webContents
+  }
+
+  return currentWebContents
+}
+
+function getWebContentsIdentifier(webContents, withFocused = true) {
+  let webContentsIdentifier = 'unknown'
+
+  webContents = webContents || getCurrentWebContents(withFocused)
+
+  if (!webContents || !isFunction(webContents?.getType)) return webContentsIdentifier
+
+  webContentsIdentifier = `${webContents.getType()}-${webContents.getOSProcessId()}-${webContents.getProcessId()}-${
+    webContents.id
+  }`
+
+  return webContentsIdentifier
+}
+
+function getOriginURL(webContents, withFocused = true) {
+  let url = ''
+
+  webContents = webContents || getCurrentWebContents(withFocused)
+
+  if (webContents) url = webContents.getURL().split('#')[0]
+
+  return url || ''
+}
+
+function getScreen(isImmediate = false) {
+  // APP Must Be Ready
+  let erScreen = null
+  const appIsReady = app.isReady()
+
+  if (isImmediate) {
+    if (appIsReady) erScreen = electron?.screen || remote?.screen
+
+    return erScreen
+  }
+
+  return app.whenReady().then(() => {
+    return electron?.screen || remote?.screen
+  })
+}
+
 exports = module.exports = createBrowserWindow
 
 exports.createBrowserWindow = createBrowserWindow
 
 exports.getRemote = getRemote
 exports.getElectron = getElectron
+
+exports.setPermission = setPermission
+exports.getCurrentWindow = getCurrentWindow
+exports.getCurrentWebContents = getCurrentWebContents
+exports.getWebContentsIdentifier = getWebContentsIdentifier
+exports.getOriginURL = getOriginURL
+exports.getScreen = getScreen

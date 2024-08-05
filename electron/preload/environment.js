@@ -5,7 +5,8 @@ const dotenvExpand = require('dotenv-expand')
 
 const config = dotenv.config({
   // debug: true,
-  path: path.resolve(process.cwd(), '../.env'),
+  // path: path.resolve(process.cwd(), '.env'),
+  path: path.resolve(__dirname, '../../.env'),
   encoding: 'utf8'
 })
 

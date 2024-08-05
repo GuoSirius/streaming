@@ -1,3 +1,4 @@
+const url = require('node:url')
 const path = require('node:path')
 
 const { app, ipcMain, BrowserWindow } = require('electron')
@@ -13,26 +14,28 @@ require('./electron-reloader')
 
 const { isDev } = require('../vendors/main-vendors')
 const electronLog = require('../preload/electron-log')
-const { modifyAutoUpdateURL } = require('../preload/electron-path')
 const { createBrowserWindow } = require('../preload/browser-window')
+const { getAppConfig, modifyAutoUpdateURL, switchAppCommandLine } = require('../preload/electron-path')
 
 const { autoLaunch } = require('./auto-launch')
 const { autoUpdate } = require('./auto-update')
 
 const { handleProtocolSession } = require('./protocol-session')
 
+const { USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL } = getAppConfig()
+
 let mainWindow = null
 
 initialize()
 
 if (!isDev) {
-  modifyAutoUpdateURL()
+  modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
 
   autoUpdate()
   autoLaunch(name)
 }
 
-const loadURL = handleProtocolSession(name)
+const loadURL = handleProtocolSession({ scheme: name, file: INDEX_FILE_URL })
 
 initializeApplication()
 
@@ -47,8 +50,18 @@ function createMainWindow() {
 
   windowConfig.assign(mainWindow)
 
-  // loadURL(mainWindow)
-  mainWindow.loadFile('index.html')
+  let filename = INDEX_FILE_URL
+  let allowUseServe = false
+
+  if (!/^(?:(https?|file):)?\/\//i.test(filename)) {
+    filename = path.resolve(path.join(__dirname, `../../${filename}`))
+    filename = url.pathToFileURL(filename).href
+
+    allowUseServe = true
+  }
+
+  if (USE_ELECTRON_SERVE && allowUseServe) loadURL(mainWindow)
+  else mainWindow.loadURL(filename)
 
   // mainWindow.setFullScreen(false)
 
@@ -58,6 +71,8 @@ function createMainWindow() {
 }
 
 function initializeApplication() {
+  switchAppCommandLine()
+
   if (process.defaultApp) {
     if (process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(name, process.execPath, [path.resolve(process.argv[1])])
