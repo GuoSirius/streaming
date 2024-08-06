@@ -52,9 +52,10 @@ files:
   - '!*.{yml,yaml,json,lock}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
-  - '!electron/{dist,build,vendors,concept,esm-cjs,electron-builder}${/*}'
+  - '!electron/{dist,build,config,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
   - 'package.json'
+  - 'electron/config/{global-config,${env.APP_CONFIG}}.yaml'
   - 'electron/vendors/*vendors.js'
   - 'electron/electron-builder/information-room/resources/**/*'
 
