@@ -12,7 +12,7 @@ const { name } = require('../../package.json')
 require('../preload/environment')
 require('./electron-reloader')
 
-const { isDev } = require('../vendors/main-vendors')
+const { isDev, electronDebug } = require('../vendors/main-vendors')
 const electronLog = require('../preload/electron-log')
 const { createBrowserWindow } = require('../preload/browser-window')
 const { getAppConfig, modifyAutoUpdateURL, switchAppCommandLine } = require('../preload/electron-path')
@@ -22,7 +22,7 @@ const { autoUpdate } = require('./auto-update')
 
 const { handleProtocolSession } = require('./protocol-session')
 
-const { USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
+const { IS_DEBUG, USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
 
 let mainWindow = null
 
@@ -34,6 +34,8 @@ if (!isDev) {
   autoUpdate()
   autoLaunch(name)
 }
+
+if (isDev || IS_DEBUG) electronDebug({ isEnabled: true, showDevTools: isDev })
 
 const loadURL = handleProtocolSession({ scheme: name, file: INDEX_FILE_URL })
 

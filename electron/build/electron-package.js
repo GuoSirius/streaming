@@ -29,6 +29,10 @@ function updateVersion() {
 
   version = semver.clean(version) ?? version
 
+  if (!semver.valid(version)) version = package.version || ''
+
+  version = semver.clean(version) ?? version
+
   if (!semver.valid(version)) version = '1.0.0'
 
   version = semver.inc(version, RELEASE_TYPE) ?? version
