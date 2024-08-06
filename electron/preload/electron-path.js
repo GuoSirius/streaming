@@ -1,22 +1,17 @@
 const path = require('node:path')
 
-const fsExtra = require('fs-extra')
-const gracefulFS = require('graceful-fs')
-
 const electron = require('electron')
 
 const merge = require('lodash/merge')
-const isEmpty = require('lodash/isEmpty')
 const isString = require('lodash/isString')
-
-const { load, dump } = require('js-yaml')
-
-const { makeDirectorySync } = require('../vendors/vendors')
+const isObjectLike = require('lodash/isObjectLike')
 
 const slash = require('./slash')
+const nodeUtils = require('./node-utils')
 const electronLog = require('./electron-log')
 
 const { ipcRenderer } = electron
+const { TRUTH_REGEXP, loadYAML, updateYAML, ensureDirSync } = nodeUtils
 
 let remote = null
 let app = electron.app
@@ -28,13 +23,6 @@ try {
   // TODO 正运行在主进程
   remote = null
 }
-
-const NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
-const TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
-const FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
-
-const IS_MAIN = process.type === 'browser'
-const IS_RENDERER = process.type === 'renderer'
 
 const appName = app.getName()
 const appVersion = app.getVersion()
@@ -80,14 +68,6 @@ function getResourcePath() {
   if (/resources[/\\]*$/.test(resourcePath)) return resourcePath
 
   return path.join(resourcePath, 'resources')
-}
-
-function ensureDirSync(destPath = userDataPath, needSlash = false) {
-  if (!gracefulFS.existsSync(destPath)) makeDirectorySync(destPath, { mode: 0o777, fs: gracefulFS })
-
-  if (needSlash) destPath = slash(destPath)
-
-  return destPath
 }
 
 function generateUserAppDataPathByType(appDataType = appName, isUserData = true, needSlash = false) {
@@ -153,28 +133,6 @@ function realUserAppPath(filename, isUserData = true, needSlash = false) {
   return filePath
 }
 
-function loadYAML(filename) {
-  let content = ''
-
-  if (fsExtra.existsSync(filename)) {
-    const stats = fsExtra.statSync(filename)
-
-    if (stats.isFile()) {
-      content = fsExtra.readFileSync(filename).toString()
-    }
-  }
-
-  try {
-    const contentJSON = load(content, { json: true }) || {}
-
-    return contentJSON
-  } catch (error) {
-    electronLog.error(filename, error)
-  }
-
-  return {}
-}
-
 function getAppConfig() {
   const DEFAULT_CONFIG_FILENAME = 'global-config'
   const DEFAULT_CONFIG_YAML = `${DEFAULT_CONFIG_FILENAME}.yaml`
@@ -186,14 +144,33 @@ function getAppConfig() {
   let appConfigFilename = process.env.APP_CONFIG || DEFAULT_CONFIG_FILENAME
   appConfigFilename = path.resolve(path.join(__dirname, `../config/${appConfigFilename}.yaml`))
 
-  const resourceConfig = loadYAML(resourceConfigFilename)
-  const userDataConfig = loadYAML(userDataConfigFilename)
-  const appConfig = loadYAML(appConfigFilename)
-  const globalConfig = loadYAML(globalConfigFilename)
+  const resourceConfig = loadYAML(resourceConfigFilename, electronLog.error)
+  const userDataConfig = loadYAML(userDataConfigFilename, electronLog.error)
+  const appConfig = loadYAML(appConfigFilename, electronLog.error)
+  const globalConfig = loadYAML(globalConfigFilename, electronLog.error)
 
   const applicationConfig = merge({}, globalConfig, appConfig, userDataConfig, resourceConfig)
 
   return applicationConfig
+}
+
+function updateAppConfig(contentJSON = {}) {
+  if (!isObjectLike(contentJSON)) contentJSON = {}
+
+  const DEFAULT_CONFIG_FILENAME = 'global-config'
+  const DEFAULT_CONFIG_YAML = `${DEFAULT_CONFIG_FILENAME}.yaml`
+
+  const resourceConfigFilename = realPath(DEFAULT_CONFIG_YAML)
+  const userDataConfigFilename = realUserAppPath(DEFAULT_CONFIG_YAML)
+
+  const appConfig = getAppConfig()
+
+  contentJSON = merge({}, appConfig, contentJSON)
+
+  updateYAML(resourceConfigFilename, contentJSON, electronLog.error)
+  updateYAML(userDataConfigFilename, contentJSON, electronLog.error)
+
+  return contentJSON
 }
 
 function modifyAutoUpdateURL(electronUpdateUrl) {
@@ -205,25 +182,11 @@ function modifyAutoUpdateURL(electronUpdateUrl) {
 
   const appUpdateYMLFilename = realPath('app-update.yml')
 
-  let content = ''
+  const contentJSON = loadYAML(appUpdateYMLFilename, electronLog.error)
 
-  try {
-    const contentJSON = loadYAML(appUpdateYMLFilename)
+  contentJSON.url = electronUpdateUrl
 
-    if (isEmpty(contentJSON)) return false
-
-    contentJSON.url = electronUpdateUrl
-
-    content = dump(contentJSON, { skipInvalid: true, noRefs: false })
-  } catch (error) {
-    electronLog.error(appUpdateYMLFilename, error)
-
-    return false
-  }
-
-  fsExtra.writeFileSync(appUpdateYMLFilename, content)
-
-  return true
+  return updateYAML(appUpdateYMLFilename, contentJSON, electronLog.error)
 }
 
 function switchAppCommandLine(needSwitch = true) {
@@ -257,16 +220,9 @@ function switchAppCommandLine(needSwitch = true) {
   }
 }
 
-exports = module.exports = getPath
+exports = module.exports = nodeUtils
 
-exports.getPath = getPath
-
-exports.NONE_REGEXP = NONE_REGEXP
-exports.TRUTH_REGEXP = TRUTH_REGEXP
-exports.FALSITY_REGEXP = FALSITY_REGEXP
-
-exports.IS_MAIN = IS_MAIN
-exports.IS_RENDERER = IS_RENDERER
+exports.nodeUtils = nodeUtils
 
 exports.appName = appName
 exports.appVersion = appVersion
@@ -275,22 +231,22 @@ exports.appPath = appPath
 exports.contentPath = contentPath
 exports.resourcePath = resourcePath
 
+exports.getPath = getPath
+
 exports.getAppDataPath = getAppDataPath
 exports.getUserDataPath = getUserDataPath
 exports.getSessionDataPath = getSessionDataPath
-
 exports.getAppPath = getAppPath
 exports.getContentPath = getContentPath
 exports.getResourcePath = getResourcePath
 
-exports.ensureDirSync = ensureDirSync
 exports.generateUserAppDataPathByType = generateUserAppDataPathByType
 exports.resolvePath = resolvePath
 exports.joinPath = joinPath
 exports.realPath = realPath
 exports.realUserAppPath = realUserAppPath
-exports.loadYAML = loadYAML
 exports.getAppConfig = getAppConfig
+exports.updateAppConfig = updateAppConfig
 exports.modifyAutoUpdateURL = modifyAutoUpdateURL
 exports.switchAppCommandLine = switchAppCommandLine
 

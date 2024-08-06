@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "electron .",
     "serve": "npm run dev",
-    "build": "node ./electron/build/build.js",
+    "build": "node ./electron/build/electron-builder.js",
     "build:win": "electron-builder --win --ia32 --x64 --arm64 --config electron/electron-builder/default/electron-builder.yml",
     "build:mac": "electron-builder --mac --universal --config electron/electron-builder/default/electron-builder.yml",
     "build:linux": "electron-builder --linux --arm64 --armv7l --x64 --config electron/electron-builder/default/electron-builder.yml",
@@ -36,6 +36,7 @@
     "@electron/remote": "^2.1.2",
     "auto-launch": "^5.0.6",
     "chokidar": "^3.6.0",
+    "copy-file": "^11.0.0",
     "dayjs": "^1.11.12",
     "dotenv": "^16.4.5",
     "dotenv-expand": "^11.0.6",
@@ -55,6 +56,7 @@
     "js-yaml": "^4.1.0",
     "lodash": "^4.17.21",
     "make-dir": "^5.0.0",
+    "semver": "^7.6.3",
     "serialport": "^12.0.0",
     "sharp": "^0.33.4"
   },
@@ -87,8 +89,14 @@
     "electron-builder": "^24.13.3",
     "electron-reloader": "^1.2.3",
     "node-gyp": "^10.2.0",
+    "standard-version": "^9.5.0",
     "terser": "^5.31.3",
     "vite": "^5.3.5",
     "vite-plugin-top-level-await": "^1.4.2"
+  },
+  "engines": {
+    "node": "^16.20.2 || >=20.16.0",
+    "npm": ">=8.19.3",
+    "pnpm": ">=7.22.0"
   }
 }

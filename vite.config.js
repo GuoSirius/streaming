@@ -32,10 +32,10 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       // cssTarget: 'modules', // 与 target 一致
       sourcemap: true,
       lib: {
-        entry: resolve(__dirname, 'electron/vendors/main-esm-module.js'),
+        entry: resolve(__dirname, 'electron/vendors/node-esm-module.js'),
         // entry: resolve(__dirname, 'electron/vendors/renderer-esm-module.js'),
-        name: 'MainVendors',
-        fileName: 'main-vendors',
+        name: 'NodeVendors',
+        fileName: 'node-vendors',
         formats: ['es', 'cjs', 'umd'], // es | cjs | umd | iife
       },
       ssr: false,
@@ -51,7 +51,7 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       chunkSizeWarningLimit: 1024,
       // watch: {},
       rollupOptions: {
-        external: [/^node:/, /^(?:fs|path|electron)$/],
+        external: [/^node:/, /^(?:fs|path|stream|constants|electron)$/],
         output: {}
       }
     },

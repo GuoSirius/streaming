@@ -4,6 +4,8 @@ const { arch, platform  } = require('node:process')
 
 require('../preload/environment')
 
+const { demandLoadDependencies, recoverDependencies } = require('./electron-package')
+
 const electronBuilderCli = '../../node_modules/electron-builder/cli.js'
 
 const platformMap = {
@@ -16,6 +18,9 @@ const platformMap = {
 }
 
 const BUILD_CONFIG = process.env.BUILD_CONFIG || 'default'
+
+// 按需替换 package.json 依赖包
+demandLoadDependencies()
 
 let platformArch = 'linux'
 
@@ -53,14 +58,14 @@ electronBuilderProcess.stderr.on('data', data => {
 
 electronBuilderProcess.on('error', error => {
   // 进程结束时，恢复依赖包
-  // recoverDependencies()
+  recoverDependencies(false)
 
   console.error('electronBuilderProcess error', error)
 })
 
 electronBuilderProcess.on('close', (code, signal) => {
   // 进程结束时，恢复依赖包
-  // recoverDependencies()
+  recoverDependencies(code === 0)
 
   console.log(`electronBuilderProcess closed: ${code} and ${signal}`)
 })

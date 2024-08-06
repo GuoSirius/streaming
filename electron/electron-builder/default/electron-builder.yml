@@ -1,4 +1,4 @@
-# 全局通用配置
+# 全局通用配置 ${env.BUILD_CONFIG}
 appId: com.electron.streaming-media-player
 productName: 流媒播放器
 copyright: Copyright © year 2024-2025 ${author}
@@ -48,12 +48,13 @@ files:
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
   - '!.*'
   - '!*.config.*'
-  - '!*.{yml,yaml}'
+  - '!*.{yml,yaml,json,lock}'
   - '!{out,dist,build,medias}${/*}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
   - '!electron/{dist,build,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
+  - 'package.json'
   - 'electron/vendors/*vendors.js'
   - 'electron/electron-builder/default/resources/**/*'
 

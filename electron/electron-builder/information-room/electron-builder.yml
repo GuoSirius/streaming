@@ -1,4 +1,4 @@
-# 全局通用配置
+# 全局通用配置 ${env.BUILD_CONFIG}
 appId: com.electron.information-room
 productName: 讯询问室
 copyright: Copyright © year 2024-2025 ${author}
@@ -44,19 +44,19 @@ asarUnpack:
 # https://www.electron.build/configuration/contents#filesetto
 # A glob patterns relative to the app directory
 files:
-  - 'package.json'
   - 'electron/**/*'
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
   - '!.*'
   - '!*.config.*'
   - '!*.{yml,yaml}'
-  - '!{out,dist,build,medias}${/*}'
+  - '!*.{yml,yaml,json,lock}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
   - '!electron/{dist,build,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
+  - 'package.json'
   - 'electron/vendors/*vendors.js'
-  - 'electron/electron-builder/default/resources/**/*'
+  - 'electron/electron-builder/information-room/resources/**/*'
 
 # A glob patterns relative to the project directory
 extraFiles:
