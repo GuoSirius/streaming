@@ -216,3 +216,48 @@ rpm:
 
 appImage:
   license: LICENSE.html
+
+mac:
+  # zip target for macOS is required for Squirrel.Mac
+  target:
+    - default
+    - dmg
+    - mas
+    - mas-dev
+    - pkg
+    - 7z
+    - tar.gz
+    - zip
+
+  icon: electron/electron-builder/information-room/resources/icons/icon.icns
+
+  type: distribution # distribution | development | undefined
+  category: Video;Audio;AudioVideo;Network;System;Utility;Player
+  mergeASARs: true
+  darkModeSupport: true
+  strictVerify: false
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  preAutoEntitlements: true
+
+dmg:
+  icon: electron/electron-builder/information-room/resources/icons/icon.icns
+  iconSize: 64
+  iconTextSize: 12
+
+  title: ${productName}@${name}@${version}
+  format: UDZO # UDRW | UDRO | UDCO | UDZO | UDBZ | ULFO
+
+  sign: false
+  internetEnabled: true
+
+pkg:
+  allowAnywhere: true
+  allowRootDirectory: true
+  allowCurrentUserHome: true
+  isRelocatable: true
+  isVersionChecked: false
+  hasStrictIdentifier: true
+
+  license: LICENSE.html
+  overwriteAction: upgrade # upgrade | update | undefined
