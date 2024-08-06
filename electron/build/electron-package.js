@@ -33,9 +33,8 @@ function updateVersion() {
 
   version = semver.clean(version) ?? version
 
-  if (!semver.valid(version)) version = '1.0.0'
-
-  version = semver.inc(version, RELEASE_TYPE) ?? version
+  if (semver.valid(version)) version = semver.inc(version, RELEASE_TYPE) ?? version
+  else version = '1.0.0'
 
   versionConfig.version = version
 

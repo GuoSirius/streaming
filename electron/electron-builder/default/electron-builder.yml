@@ -1,6 +1,6 @@
 # 全局通用配置 ${env.BUILD_CONFIG}
 appId: com.electron.streaming-media-player
-productName: 流媒播放器
+productName: 流媒体播放器
 copyright: Copyright © year 2024-2025 ${author}
 
 directories:
@@ -134,10 +134,10 @@ nsis:
   warningsAsErrors: false
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: 流媒播放器
+  shortcutName: 流媒体播放器
 
 appx:
-  displayName: 流媒播放器
+  displayName: 流媒体播放器
   backgroundColor: #464646
   setBuildNumber: true
   showNameOnTiles: true
@@ -151,7 +151,7 @@ msi:
   warningsAsErrors: false
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: 流媒播放器
+  shortcutName: 流媒体播放器
 
 squirrelWindows:
   msi: true
@@ -178,10 +178,10 @@ linux:
   icon: electron/electron-builder/default/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
-    Name: 流媒播放器
-    Comment: 流媒播放器
+    Name: 流媒体播放器
+    Comment: 流媒体播放器
     Icon: electron/electron-builder/default/resources/icons/256x256.png
-    Keywords: 流媒播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
+    Keywords: 流媒体播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
     Terminal: false
     StartupNotify: true
 
@@ -189,8 +189,8 @@ linux:
   maintainer: ${author}
   # https://specifications.freedesktop.org/menu-spec/latest/apa.html#main-category-registry
   category: Video;Audio;AudioVideo;Network;System;Utility;Player
-  synopsis: 流媒播放器
-  description: 流媒播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
+  synopsis: 流媒体播放器
+  description: 流媒体播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
 
 deb:
   depends:
