@@ -111,7 +111,7 @@ nsis:
   perMachine: true
   allowElevation: true
   selectPerMachineByDefault: true
-  removeDefaultUninstallWelcomePage: true
+  removeDefaultUninstallWelcomePage: false
   allowToChangeInstallationDirectory: true
   # installerIcon: icons/installerIcon.ico
   # uninstallerIcon: icons/uninstallerIcon.ico
