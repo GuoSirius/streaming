@@ -1,3 +1,4 @@
+const url = require('node:url')
 const path = require('node:path')
 
 const fsExtra = require('fs-extra')
@@ -13,6 +14,10 @@ const { load, dump } = require('js-yaml')
 const { makeDirectorySync } = require('../vendors/node-vendors')
 
 const slash = require('./slash')
+
+const APP_CONFIG = process.env.APP_CONFIG
+const BUILD_CONFIG = process.env.BUILD_CONFIG
+const RELEASE_TYPE = process.env.RELEASE_TYPE
 
 const NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
 const TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
@@ -78,9 +83,29 @@ function updateYAML(filename, contentJSON = {}, log = console.log) {
   return true
 }
 
+function getEntryInformation(filename, needHref = false) {
+  let realFilename = path.resolve(path.join(__dirname, `../../electron/electron-builder/${BUILD_CONFIG}/app/${filename}`))
+
+  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(__dirname, `../../${filename}`))
+
+  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(__dirname, '../../index.html'))
+
+  const fileUrl = url.pathToFileURL(realFilename)
+  const { href } = fileUrl
+
+  if (needHref === true) return href
+  else if (needHref === null) return realFilename
+
+  return { href, fileUrl, filename, realFilename }
+}
+
 exports = module.exports = ensureDirSync
 
 exports.ensureDirSync = ensureDirSync
+
+exports.APP_CONFIG = APP_CONFIG
+exports.BUILD_CONFIG = BUILD_CONFIG
+exports.RELEASE_TYPE = RELEASE_TYPE
 
 exports.NONE_REGEXP = NONE_REGEXP
 exports.TRUTH_REGEXP = TRUTH_REGEXP
@@ -91,3 +116,5 @@ exports.IS_RENDERER = IS_RENDERER
 
 exports.loadYAML = loadYAML
 exports.updateYAML = updateYAML
+
+exports.getEntryInformation = getEntryInformation

@@ -2,9 +2,11 @@ const path = require('node:path')
 const { spawn } = require('node:child_process')
 const { arch, platform  } = require('node:process')
 
+const cfonts = require('cfonts')
+
 require('../preload/environment')
 
-const { demandLoadDependencies, recoverDependencies } = require('./electron-package')
+const { versionConfig, demandLoadDependencies, recoverDependencies } = require('./electron-package')
 
 const electronBuilderCli = '../../node_modules/electron-builder/cli.js'
 
@@ -33,6 +35,16 @@ if (platform === 'win32') {
   else if (arch === 'x64') platformArch += '64'
   else if (arch === 'arm' || arch === 'arm64') platformArch = 'arm64'
 } else if (platform === 'darwin') platformArch = 'mac'
+
+// 输出 正在执行的 应用名称
+cfonts.say(`${BUILD_CONFIG}_${platform}_${arch}_${platformArch}_${versionConfig.version}`, {
+  env: 'node',
+  font: 'simple3d',
+  align: 'center',
+  gradient: ['red', '#00f'],
+  // independentGradient: true,
+  background: 'black'
+})
 
 const platformArgs = platformMap[platformArch] || platformMap['win']
 

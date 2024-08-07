@@ -1,4 +1,3 @@
-const url = require('node:url')
 const path = require('node:path')
 
 const { app, ipcMain, BrowserWindow } = require('electron')
@@ -10,23 +9,26 @@ const merge = require('lodash/merge')
 const { name } = require('../../package.json')
 
 require('../preload/environment')
-require('./electron-reloader')
 
 const { isDev, electronDebug } = require('../vendors/main-vendors')
 const electronLog = require('../preload/electron-log')
-const { createBrowserWindow } = require('../preload/browser-window')
-const { getAppConfig, modifyAutoUpdateURL, switchAppCommandLine } = require('../preload/electron-path')
+const createBrowserWindow = require('../preload/browser-window')
+const { getAppConfig, getEntryInformation, modifyAutoUpdateURL, switchAppCommandLine } = require('../preload/electron-path')
 
-const { autoLaunch } = require('./auto-launch')
-const { autoUpdate } = require('./auto-update')
+const autoLaunch = require('./auto-launch')
+const autoUpdate = require('./auto-update')
 
-const { handleProtocolSession } = require('./protocol-session')
+const handleProtocolSession = require('./protocol-session')
+
+const electronReloader = require('./electron-reloader')
+const electronDevtoolsInstaller = require('./electron-devtools-installer')
 
 const { IS_DEBUG, USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
 
 let mainWindow = null
 
 initialize()
+electronReloader()
 
 if (!isDev) {
   modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
@@ -35,7 +37,10 @@ if (!isDev) {
   autoLaunch(name)
 }
 
-if (isDev || IS_DEBUG) electronDebug({ isEnabled: true, showDevTools: isDev })
+if (isDev || IS_DEBUG) {
+  electronDebug({ isEnabled: true, showDevTools: isDev })
+  electronDevtoolsInstaller()
+}
 
 const loadURL = handleProtocolSession({ scheme: name, file: INDEX_FILE_URL })
 
@@ -46,7 +51,7 @@ function createMainWindow() {
 
   const windowConfig = electronConfig.window()
 
-  const options = merge({ name }, windowConfig.options(), BROWSER_WINDOW_OPTIONS)
+  const options = merge({ title: name }, windowConfig.options(), BROWSER_WINDOW_OPTIONS)
 
   mainWindow = createBrowserWindow(options)
 
@@ -56,8 +61,7 @@ function createMainWindow() {
   let allowUseServe = false
 
   if (!/^(?:(https?|file):)?\/\//i.test(filename)) {
-    filename = path.resolve(path.join(__dirname, `../../${filename}`))
-    filename = url.pathToFileURL(filename).href
+    if (!USE_ELECTRON_SERVE) filename = getEntryInformation(filename, true)
 
     allowUseServe = true
   }

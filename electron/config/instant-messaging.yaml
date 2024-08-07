@@ -1,0 +1,12 @@
+# 是否调试模式，默认: true
+IS_DEBUG: true
+# 接口基础地址
+BASE_URL: https://10.74.127.128:19020
+# WebSocket 地址
+WEBSOCKET_URL: ''
+# API 前缀
+API_PREFIX: ''
+# 应用首页，https? 地址 或者 本地文件地址，默认: index.html
+INDEX_FILE_URL: index.html
+# 应用更新地址
+DESKTOP_UPDATE_URL: http://127.0.0.1/instant-messaging-dist/version/latest.yml

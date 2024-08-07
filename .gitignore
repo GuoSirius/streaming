@@ -2,6 +2,7 @@
 /dist/
 /build/
 /electron/dist
+/electron/config/_mine.yaml
 
 node_modules
 

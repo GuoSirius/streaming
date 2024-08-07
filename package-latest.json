@@ -85,6 +85,7 @@
     "@electron-forge/plugin-auto-unpack-natives": "^7.4.0",
     "@electron-forge/plugin-fuses": "^7.4.0",
     "@electron/fuses": "^1.8.0",
+    "cfonts": "^3.3.0",
     "electron": "^31.3.1",
     "electron-builder": "^24.13.3",
     "electron-reloader": "^1.2.3",

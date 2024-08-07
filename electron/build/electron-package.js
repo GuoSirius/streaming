@@ -21,6 +21,8 @@ const destinationFilename = path.resolve(__dirname, '../../package-latest.json')
 const versionConfigFilename = path.resolve(__dirname, `../electron-builder/${BUILD_CONFIG}/config.yaml`)
 const versionConfig = loadYAML(versionConfigFilename)
 
+const VERSION_CHANGED_KEY = Symbol.for(BUILD_CONFIG)
+
 let hasBackup = false
 let hasRecovered = false
 
@@ -35,6 +37,8 @@ function updateVersion() {
 
   if (semver.valid(version)) version = semver.inc(version, RELEASE_TYPE) ?? version
   else version = '1.0.0'
+
+  if (versionConfig.version !== version) versionConfig[VERSION_CHANGED_KEY] = true
 
   versionConfig.version = version
 
@@ -57,6 +61,7 @@ function demandLoadDependencies() {
 
   delete clonedPackage.engines
   delete clonedPackage.devDependencies
+  delete clonedPackage[VERSION_CHANGED_KEY]
 
   if (versionConfig.keywords) clonedPackage.keywords = versionConfig.keywords
 
@@ -69,14 +74,22 @@ function recoverDependencies(isSuccess = true) {
   hasBackup = false
   hasRecovered = true
 
-  if (isSuccess) {
+  if (isSuccess && versionConfig[VERSION_CHANGED_KEY]) {
     // updateVersion()
+
+    delete versionConfig[VERSION_CHANGED_KEY]
 
     updateYAML(versionConfigFilename, versionConfig)
   }
 
   copyFileSync(destinationFilename, sourceFilename, { overwrite: true })
 }
+
+exports.BUILD_CONFIG = BUILD_CONFIG
+exports.RELEASE_TYPE = RELEASE_TYPE
+exports.VERSION_CHANGED_KEY = VERSION_CHANGED_KEY
+
+exports.versionConfig = versionConfig
 
 exports.updateVersion = updateVersion
 exports.recoverDependencies = recoverDependencies

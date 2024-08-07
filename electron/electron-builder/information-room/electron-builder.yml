@@ -54,9 +54,11 @@ files:
   - '!electron/*.{sh,yml}'
   - '!electron/{dist,build,config,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
+  - 'index.html'
   - 'package.json'
-  - 'electron/config/{global-config,${env.APP_CONFIG}}.yaml'
+  - 'electron/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
   - 'electron/vendors/*vendors.js'
+  - 'electron/electron-builder/information-room/app/**/*'
   - 'electron/electron-builder/information-room/resources/**/*'
 
 # A glob patterns relative to the project directory

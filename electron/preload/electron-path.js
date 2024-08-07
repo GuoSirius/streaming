@@ -11,7 +11,7 @@ const nodeUtils = require('./node-utils')
 const electronLog = require('./electron-log')
 
 const { ipcRenderer } = electron
-const { TRUTH_REGEXP, loadYAML, updateYAML, ensureDirSync } = nodeUtils
+const { APP_CONFIG, BUILD_CONFIG, TRUTH_REGEXP, loadYAML, updateYAML, ensureDirSync } = nodeUtils
 
 let remote = null
 let app = electron.app
@@ -140,16 +140,22 @@ function getAppConfig() {
   const resourceConfigFilename = realPath(DEFAULT_CONFIG_YAML)
   const userDataConfigFilename = realUserAppPath(DEFAULT_CONFIG_YAML)
   const globalConfigFilename = path.resolve(path.join(__dirname, `../config/${DEFAULT_CONFIG_YAML}`))
+  const mineConfigFilename = path.resolve(path.join(__dirname, '../config/_mine.yaml'))
 
-  let appConfigFilename = process.env.APP_CONFIG || DEFAULT_CONFIG_FILENAME
+  let buildConfigFilename = BUILD_CONFIG || DEFAULT_CONFIG_FILENAME
+  buildConfigFilename = path.resolve(path.join(__dirname, `../config/${buildConfigFilename}.yaml`))
+
+  let appConfigFilename = APP_CONFIG || DEFAULT_CONFIG_FILENAME
   appConfigFilename = path.resolve(path.join(__dirname, `../config/${appConfigFilename}.yaml`))
 
   const resourceConfig = loadYAML(resourceConfigFilename, electronLog.error)
   const userDataConfig = loadYAML(userDataConfigFilename, electronLog.error)
+  const mineConfig = loadYAML(mineConfigFilename, electronLog.error)
+  const buildConfig = loadYAML(buildConfigFilename, electronLog.error)
   const appConfig = loadYAML(appConfigFilename, electronLog.error)
   const globalConfig = loadYAML(globalConfigFilename, electronLog.error)
 
-  const applicationConfig = merge({}, globalConfig, appConfig, userDataConfig, resourceConfig)
+  const applicationConfig = merge({}, globalConfig, appConfig, buildConfig, mineConfig, userDataConfig, resourceConfig)
 
   return applicationConfig
 }
