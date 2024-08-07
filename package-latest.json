@@ -88,6 +88,7 @@
     "cfonts": "^3.3.0",
     "electron": "^31.3.1",
     "electron-builder": "^24.13.3",
+    "electron-devtools-installer": "^3.2.0",
     "electron-reloader": "^1.2.3",
     "node-gyp": "^10.2.0",
     "standard-version": "^9.5.0",

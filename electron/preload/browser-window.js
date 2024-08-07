@@ -59,7 +59,7 @@ function createBrowserWindow(options, winURL = '') {
     // frame: false,
     opacity: 1,
     webPreferences: {
-      partition: 'persist:mine-session',
+      // partition: 'persist:mine-session',
       defaultEncoding: 'UTF-8',
       defaultFontSize: 16,
       minimumFontSize: 0,
