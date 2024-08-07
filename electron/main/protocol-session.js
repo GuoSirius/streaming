@@ -53,6 +53,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
     return merge({
       handler,
       scheme: 'app',
+      hostname: '-',
       privileges: {
         secure: true,
         stream: true,
@@ -88,14 +89,15 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
   const schemeHandlerLists = options
     .map(item => {
-      const { scheme, handler, partition } = item
+      const { scheme, handler, hostname, partition } = item
 
       delete item.handler
+      delete item.hostname
       delete item.partition
 
       if (!isFunction(handler)) return null
 
-      return { scheme, handler, partition }
+      return { scheme, handler, hostname, partition }
     })
     .filter(item => !!item)
 
@@ -112,8 +114,13 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   // This method can only be used before the ready event of the app module gets emitted and can be called only once.
   protocol.registerSchemesAsPrivileged(options)
 
-  function loadURL(browserWindow, queryString) {
-    return browserWindow.loadURL()
+  const firstItem = schemeHandlerLists[0] || options[0]
+  const { scheme, hostname = '-' } = firstItem
+
+  function loadURL(browserWindow, queryString = {}) {
+    const url = `${scheme}://${hostname}${queryString}`
+
+    return browserWindow.loadURL(url)
   }
 
   return loadURL
