@@ -57,6 +57,8 @@ files:
   - 'package.json'
   - 'electron/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
   - 'electron/vendors/*vendors.js'
+  - 'electron/electron-builder/default/app/**/*'
+  - 'electron/electron-builder/default/extend/**/*'
   - 'electron/electron-builder/default/resources/**/*'
 
 # A glob patterns relative to the project directory

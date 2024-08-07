@@ -1,4 +1,3 @@
-const url = require('node:url')
 const path = require('node:path')
 
 const fsExtra = require('fs-extra')
@@ -83,22 +82,6 @@ function updateYAML(filename, contentJSON = {}, log = console.log) {
   return true
 }
 
-function getEntryInformation(filename, needHref = false) {
-  let realFilename = path.resolve(path.join(__dirname, `../../electron/electron-builder/${BUILD_CONFIG}/app/${filename}`))
-
-  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(__dirname, `../../${filename}`))
-
-  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(__dirname, '../../index.html'))
-
-  const fileUrl = url.pathToFileURL(realFilename)
-  const { href } = fileUrl
-
-  if (needHref === true) return href
-  else if (needHref === null) return realFilename
-
-  return { href, fileUrl, filename, realFilename }
-}
-
 exports = module.exports = ensureDirSync
 
 exports.ensureDirSync = ensureDirSync
@@ -116,5 +99,3 @@ exports.IS_RENDERER = IS_RENDERER
 
 exports.loadYAML = loadYAML
 exports.updateYAML = updateYAML
-
-exports.getEntryInformation = getEntryInformation

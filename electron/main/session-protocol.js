@@ -12,13 +12,21 @@ const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
+const isObjectLike = require('lodash/isObjectLike')
 const isPlainObject = require('lodash/isPlainObject')
 
+const { stringify } = require('qs')
+
 const { electronServe } = require('../vendors/main-vendors')
+const { getProtocolHandler } = require('../preload/electron-path')
 
 let hasRegisterSchemesAsPrivileged = false
 
-function handleProtocolSession(options) {
+function handleSessionProtocol(options, useElectronServe = false) {
+  if (useElectronServe !== true) {
+    return registerSchemesAsPrivileged(options, useElectronServe)
+  }
+
   if (isString(options)) options = { scheme: options }
   else if (isBoolean(options)) options = { isCorsEnabled: options }
   else if (!isPlainObject(options)) options = {}
@@ -87,7 +95,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
   options = uniqBy(options, 'scheme')
 
-  const schemeHandlerLists = options
+  const handlerInformationLists = options
     .map(item => {
       const { scheme, handler, hostname, partition } = item
 
@@ -95,14 +103,20 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
       delete item.hostname
       delete item.partition
 
-      if (!isFunction(handler)) return null
+      const protocolHandler = getProtocolHandler(handler)
 
-      return { scheme, handler, hostname, partition }
+      if (!isFunction(protocolHandler)) return null
+
+      const handlerInformation = { scheme, handler: protocolHandler, hostname, partition }
+
+      protocolHandler.handlerInformation = handlerInformation
+
+      return handlerInformation
     })
     .filter(item => !!item)
 
   app.whenReady().then(() => {
-    schemeHandlerLists.forEach(item => {
+    handlerInformationLists.forEach(item => {
       const { scheme, handler } = item
 
       protocol.handle(scheme, handler)
@@ -114,10 +128,17 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   // This method can only be used before the ready event of the app module gets emitted and can be called only once.
   protocol.registerSchemesAsPrivileged(options)
 
-  const firstItem = schemeHandlerLists[0] || options[0]
+  const firstItem = handlerInformationLists[0] || options[0]
   const { scheme, hostname = '-' } = firstItem
 
   function loadURL(browserWindow, queryString = {}) {
+    if (isObjectLike(queryString)) queryString = stringify(queryString)
+    else if (!isString(queryString)) queryString = ''
+
+    queryString = trim(queryString, ' ?')
+
+    if (queryString) queryString = `?${queryString}`
+
     const url = `${scheme}://${hostname}${queryString}`
 
     return browserWindow.loadURL(url)
@@ -126,8 +147,8 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   return loadURL
 }
 
-exports = module.exports = handleProtocolSession
+exports = module.exports = handleSessionProtocol
 
-exports.handleProtocolSession = handleProtocolSession
+exports.handleSessionProtocol = handleSessionProtocol
 
 exports.registerSchemesAsPrivileged = registerSchemesAsPrivileged

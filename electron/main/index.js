@@ -5,6 +5,7 @@ const { initialize } = require('@electron/remote/main')
 const electronConfig = require('electron-cfg')
 
 const merge = require('lodash/merge')
+const isNil = require('lodash/isNil')
 
 const { name } = require('../../package.json')
 
@@ -18,17 +19,20 @@ const { getAppConfig, getEntryInformation, modifyAutoUpdateURL, switchAppCommand
 const autoLaunch = require('./auto-launch')
 const autoUpdate = require('./auto-update')
 
-const handleProtocolSession = require('./protocol-session')
+const handleSessionProtocol = require('./session-protocol')
 
 const electronReloader = require('./electron-reloader')
 const electronDevtoolsInstaller = require('./electron-devtools-installer')
 
 const { IS_DEBUG, USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
 
+const allowUseServe = !isNil(USE_ELECTRON_SERVE) && !/^(?:(https?|file):)?\/\//i.test(INDEX_FILE_URL) && false
+
+let loadURL = null
 let mainWindow = null
 
 initialize()
-electronReloader()
+// electronReloader()
 
 if (!isDev) {
   modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
@@ -42,7 +46,9 @@ if (isDev || IS_DEBUG) {
   electronDevtoolsInstaller()
 }
 
-const loadURL = handleProtocolSession({ scheme: name, file: INDEX_FILE_URL })
+if (allowUseServe) {
+  loadURL = handleSessionProtocol({ scheme: name, file: INDEX_FILE_URL }, USE_ELECTRON_SERVE)
+}
 
 initializeApplication()
 
@@ -57,17 +63,8 @@ function createMainWindow() {
 
   windowConfig.assign(mainWindow)
 
-  let filename = INDEX_FILE_URL
-  let allowUseServe = false
-
-  if (!/^(?:(https?|file):)?\/\//i.test(filename)) {
-    if (!USE_ELECTRON_SERVE) filename = getEntryInformation(filename, true)
-
-    allowUseServe = true
-  }
-
-  if (USE_ELECTRON_SERVE && allowUseServe) loadURL(mainWindow)
-  else mainWindow.loadURL(filename)
+  if (allowUseServe) loadURL(mainWindow)
+  else mainWindow.loadURL(getEntryInformation(INDEX_FILE_URL, true))
 
   if (!options.fullscreen) mainWindow.setFullScreen(false)
 

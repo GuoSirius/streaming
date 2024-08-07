@@ -1,8 +1,12 @@
+const url = require('node:url')
 const path = require('node:path')
+
+const fsExtra = require('fs-extra')
 
 const electron = require('electron')
 
 const merge = require('lodash/merge')
+const trim = require('lodash/trim')
 const isString = require('lodash/isString')
 const isObjectLike = require('lodash/isObjectLike')
 
@@ -226,6 +230,79 @@ function switchAppCommandLine(needSwitch = true) {
   }
 }
 
+function getProjectPath(subPath = '', needValid = false) {
+  if (!isString(subPath)) {
+    subPath = ''
+
+    if (needValid !== false) return subPath
+  }
+
+  subPath = trim(subPath)
+
+  const filename = path.resolve(path.join(__dirname, `../../${subPath}`))
+
+  if (needValid === true) ensureDirSync(filename)
+
+  return filename
+}
+
+function getEntryPath(subPath = '', needValid = false) {
+  if (!isString(subPath)) {
+    subPath = ''
+
+    if (needValid !== false) return subPath
+  }
+
+  subPath = trim(subPath)
+
+  let filename = getProjectPath('electron/electron-builder', needValid)
+
+  if (BUILD_CONFIG && isString(BUILD_CONFIG)) filename = path.resolve(path.join(filename, BUILD_CONFIG))
+
+  filename = path.resolve(path.join(filename, subPath))
+
+  if (needValid === true) ensureDirSync(filename)
+
+  return filename
+}
+
+function getEntryAppPath(needValid = false) {
+  return getEntryPath('app', needValid)
+}
+
+function getEntryExtendPath(needValid = false) {
+  return getEntryPath('extend', needValid)
+}
+
+function getEntryResourcePath(needValid = false) {
+  return getEntryPath('resources', needValid)
+}
+
+function getProtocolHandler(handler) {
+  return require('../main/session-protocol-handler')
+}
+
+function getEntryInformation(filename = 'index.html', needHref = false) {
+  if (!filename || !isString(filename)) filename = 'index.html'
+
+  const projectPath = getProjectPath()
+  const entryAppPath = getEntryAppPath()
+
+  let realFilename = path.resolve(path.join(entryAppPath, filename))
+
+  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(projectPath, filename))
+
+  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(projectPath, 'index.html'))
+
+  const fileUrl = url.pathToFileURL(realFilename)
+  const { href } = fileUrl
+
+  if (needHref === true) return href
+  else if (needHref === null) return realFilename
+
+  return { href, fileUrl, filename, realFilename }
+}
+
 exports = module.exports = nodeUtils
 
 exports.nodeUtils = nodeUtils
@@ -256,3 +333,10 @@ exports.updateAppConfig = updateAppConfig
 exports.modifyAutoUpdateURL = modifyAutoUpdateURL
 exports.switchAppCommandLine = switchAppCommandLine
 
+exports.getProjectPath = getProjectPath
+exports.getEntryPath = getEntryPath
+exports.getEntryAppPath = getEntryAppPath
+exports.getEntryExtendPath = getEntryExtendPath
+exports.getEntryResourcePath = getEntryResourcePath
+exports.getProtocolHandler = getProtocolHandler
+exports.getEntryInformation = getEntryInformation

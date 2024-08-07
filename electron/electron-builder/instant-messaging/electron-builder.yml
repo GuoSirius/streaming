@@ -59,6 +59,7 @@ files:
   - 'electron/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
   - 'electron/vendors/*vendors.js'
   - 'electron/electron-builder/instant-messaging/app/**/*'
+  - 'electron/electron-builder/instant-messaging/extend/**/*'
   - 'electron/electron-builder/instant-messaging/resources/**/*'
 
 # A glob patterns relative to the project directory
