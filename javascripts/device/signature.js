@@ -88,6 +88,7 @@ $(function() {
   var DEVICE_NAME_FOR_XINTU_VIDEO = 'xintu-video' // 鑫图签捺板，带录像，尚未实际应用
   var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签捺板，最初用于广州笔录
   var DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO = 'gosuncn-pdf-video' // 高新兴PDF签捺板，带录像，最初用于广州笔录
+  var DEVICE_NAME_FOR_ONLY_ZHIANG_FP = 'only-zhiang-fp' // 指昂捺印板
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HANVON
 
@@ -97,7 +98,8 @@ $(function() {
     { label: '捷宇PDF签捺板-带录像', value: DEVICE_NAME_FOR_JIEYU_PDF_VIDEO },
     { label: '鑫图签捺板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
     { label: '益光签捺板', value: DEVICE_NAME_FOR_YIGUANG },
-    { label: '高新兴PDF签捺板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO }
+    { label: '高新兴PDF签捺板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO },
+    { label: '指昂捺印板', value: DEVICE_NAME_FOR_ONLY_ZHIANG_FP }
   ]
 
   var DEVICE_NAME_MAP = {
@@ -127,7 +129,8 @@ $(function() {
     DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO,
+    DEVICE_NAME_FOR_ONLY_ZHIANG_FP
   ]
 
   var DEVICE_WITH_PDF_LISTS = [
@@ -2808,6 +2811,14 @@ $(function() {
             updateDeviceInstance(_deviceInstance)
           })
       }
+    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
+      DEVICE_NAME_MAP = FingerprintScanner.DEVICE_NAME_ENUM
+
+      _deviceName = DEVICE_NAME_MAP.ZHIANG
+
+      _deviceInstance = FingerprintScanner.getFingerprintInstanceByDeviceName(_deviceName, deviceIp, devicePort)
+
+      CONSTANT = _deviceInstance.CONSTANT
     } else _deviceInstance = null
 
     // updateDeviceInstance(_deviceInstance)
