@@ -8,7 +8,11 @@ WEBSOCKET_URL: ''
 API_PREFIX: ''
 # 应用首页，https? 地址 或者 本地文件地址，默认: index.html
 INDEX_FILE_URL: index.html
+# 入口参数
+ENTRY_QUERY_STRING: null
 # 是否使用 协议服务，默认: null
 USE_ELECTRON_SERVE: null
 # 应用更新地址
 DESKTOP_UPDATE_URL: http://127.0.0.1/streaming-media-player-dist/version/latest.yml
+# 窗口配置选项
+BROWSER_WINDOW_OPTIONS: null

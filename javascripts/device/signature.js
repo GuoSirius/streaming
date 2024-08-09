@@ -44,7 +44,10 @@ $(function() {
   var SIGNATURE_KEY = 'signature'
   var FINGERPRINT_KEY = 'fingerprint'
 
-  var SFP_KEY_LISTS = ['base64', 'base64Bmp', 'base64Image']
+  var SFP_TYPE_LISTS = [SFP_KEY, SIGNATURE_KEY, FINGERPRINT_KEY]
+  var SFP_PDF_TYPE_LISTS = [PDF_KEY, SFP_KEY, SIGNATURE_KEY, FINGERPRINT_KEY]
+
+  var SFP_KEY_LISTS = ['blob', 'base64', 'base64Bmp', 'base64Image']
   var PDF_KEY_LISTS = ['pdfUrl', 'pdfBlob', 'pdfBase64']
   var VIDEO_KEY_REGEXP = /^video(\d*)(Url|Blob|Base64)$/
   var VIDEO_URL_KEY_REGEXP = /^video([1-9]\d*)Url$/
@@ -2021,6 +2024,8 @@ $(function() {
       return Promise.reject(new Error('设备尚未初始化，或者尚未实现 ' + method + ' 方法！！！'))
     }
 
+    dealSFPProcess.currentAction = action
+
     var options = void 0
     var enableRecord = needRecord
     var recordPromise = Promise.resolve()
@@ -2073,6 +2078,8 @@ $(function() {
     delete dealSFPResult.reject
     delete dealSFPResult.resolve
 
+    delete dealSFPProcess.currentAction
+
     if (!lodash.isFunction(reject)) reject = lodash.noop
     if (!lodash.isFunction(resolve)) resolve = lodash.noop
 
@@ -2109,6 +2116,72 @@ $(function() {
     }
 
     return sfpResult
+  }
+
+  // 异步 处理 签字、捺印 结果
+  function asyncDealSFPResult(previewUrl, action) {
+    var error = null
+    var promise = null
+
+    if (!deviceInstance || !previewUrl) {
+      error = new Error('设备尚未初始化，或者预览地址不存在！！！')
+
+      dealSFPResult(error, action)
+
+      return Promise.reject(error)
+    }
+
+    var urlKey = 'pdfUrl'
+    var blobKey = 'pdfBlob'
+    var needBase64 = false
+
+    if (SFP_TYPE_LISTS.includes(action)) {
+      urlKey = 'base64'
+      blobKey = 'blob'
+      needBase64 = true
+    }
+
+    if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO || deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      if (needBase64) {
+        promise = CanvasFamily.getImageBlobCanvas(previewUrl).then(function(result) {
+          delete result.canvas
+          delete result.context
+
+          dealSFPResult(result, action)
+
+          return result
+        })
+      } else {
+        promise = deviceInstance.getFileStream(previewUrl).then(function(blob) {
+          var result = {}
+
+          result[urlKey] = previewUrl
+          result[blobKey] = blob
+
+          dealSFPResult(result, action)
+
+          return result
+        })
+      }
+    }
+
+    if (!promise) return Promise.resolve(null)
+
+    promise = promise
+      .then(function(result) {
+        if (action !== PDF_KEY && lodash.isFunction(deviceInstance.deleteHTTPFile)) {
+          deviceInstance.deleteHTTPFile(previewUrl)
+        }
+
+        return result
+      })
+      .catch(function(error) {
+        dealSFPResult(error, action)
+
+        return Promise.reject(error)
+      })
+
+    return promise
   }
 
   // 合并 签字、捺印
@@ -2377,56 +2450,73 @@ $(function() {
 
   // 更新 录制视频
   function updateRecordVideo(recordResult) {
+    if (!deviceInstance) return void dealRecordVideo()
+
     var videoNum = lodash.get(recordResult, 'videoNum')
     var previewURL = lodash.get(recordResult, 'previewURL')
     var httpServerPrefix = lodash.get(recordResult, 'httpServerPrefix')
+
+    if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
+      if (!httpServerPrefix) return void debouncedDealRecordVideo()
+
+      if (videoNum === 'video2') transformURLToBlob(previewURL, 2)
+      else if (videoNum === 'video3') transformURLToBlob(previewURL, 3)
+      else transformURLToBlob(previewURL)
+    }
+
+    debouncedDealRecordVideo()
+  }
+
+  // 转换 URL 到 Blob
+  function transformURLToBlob(previewUrl, serialNumber, needDealRecordVideo) {
+    var action = serialNumber
+
+    if (SFP_PDF_TYPE_LISTS.includes(action)) return asyncDealSFPResult(previewUrl, action)
+
+    serialNumber = Math.max(Number.parseInt(serialNumber, 10) || 0, 0)
+    needDealRecordVideo = needDealRecordVideo === true
+
+    if (!deviceInstance || !previewUrl) {
+      if (needDealRecordVideo) return dealRecordVideo(action)
+      else return null
+    }
 
     if (!lodash.isArray(recordVideoResult.promiseLists)) recordVideoResult.promiseLists = []
 
     var promise = null
     var promiseLists = recordVideoResult.promiseLists
 
-    if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
-      if (deviceInstance && httpServerPrefix) {
-        if (videoNum === 'video2') {
-          recordVideoResult.video2Url = previewURL
+    if (serialNumber < 2) {
+      if (serialNumber === 0) recordVideoResult.videoUrl = previewUrl
 
-          promise = deviceInstance
-            .getFileStream(previewURL)
-            .then(function(blob) {
-              recordVideoResult.video2Blob = blob
+      recordVideoResult.video1Url = previewUrl
 
-              return blob
-            })
-        } else if (videoNum === 'video3') {
-          recordVideoResult.video3Url = previewURL
+      promise = deviceInstance
+        .getFileStream(previewUrl)
+        .then(function(blob) {
+          if (serialNumber === 0) recordVideoResult.videoBlob = blob
 
-          promise = deviceInstance
-            .getFileStream(previewURL)
-            .then(function(blob) {
-              recordVideoResult.video3Blob = blob
+          recordVideoResult.video1Blob = blob
 
-              return blob
-            })
-        } else {
-          recordVideoResult.videoUrl = previewURL
-          recordVideoResult.video1Url = previewURL
+          return blob
+        })
+    } else {
+      recordVideoResult['video' + serialNumber + 'Url'] = previewUrl
 
-          promise = deviceInstance
-            .getFileStream(previewURL)
-            .then(function(blob) {
-              recordVideoResult.videoBlob = blob
-              recordVideoResult.video1Blob = blob
+      promise = deviceInstance
+        .getFileStream(previewUrl)
+        .then(function(blob) {
+          recordVideoResult['video' + serialNumber + 'Blob'] = blob
 
-              return blob
-            })
-        }
-
-        promiseLists.push(promise)
-      }
+          return blob
+        })
     }
 
-    debouncedDealRecordVideo()
+    promiseLists.push(promise)
+
+    if (needDealRecordVideo) return dealRecordVideo(action)
+
+    return promise
   }
 
   // 处理 录制视频
@@ -2564,6 +2654,9 @@ $(function() {
         var operationCode = context.operationCode
 
         var data = result.data
+        var image = result.image
+        var base64 = result.base64
+        var pdfUrl = result.pdfUrl
 
         var isSuccess = errorCode === CONSTANT.SUCCESS_CODE
 
@@ -2604,16 +2697,25 @@ $(function() {
           ) {
             updateRealtimePreviewUrl(result.base64Image)
           } else if (operationCode === CONSTANT.SIGN_NAME) {
-            if (lodash.isPlainObject(result.base64)) dealSFPResult(result, SFP_KEY)
-            else dealSFPResult(result, SIGNATURE_KEY)
+            if (lodash.isPlainObject(base64)) {
+              if (CustomValidator.LINK_URL_REGEXP.test(image)) {
+                transformURLToBlob(image, SFP_KEY, true)
+              } else dealSFPResult(result, SFP_KEY)
+            } else if (CustomValidator.LINK_URL_REGEXP.test(base64)) {
+              transformURLToBlob(base64, dealSFPProcess.currentAction || SIGNATURE_KEY, true)
+            } else dealSFPResult(result, dealSFPProcess.currentAction || SIGNATURE_KEY)
           } else if (operationCode === CONSTANT.READ_FINGERPRINT || operationCode === CONSTANT.READ_FINGERPRINT_EXTENSION) {
-            dealSFPResult(result, FINGERPRINT_KEY)
+            if (CustomValidator.LINK_URL_REGEXP.test(base64)) {
+              transformURLToBlob(base64, FINGERPRINT_KEY, true)
+            } else dealSFPResult(result, FINGERPRINT_KEY)
           } else if (
             operationCode === CONSTANT.SIGN_PDF ||
             operationCode === CONSTANT.SIGN_PDF_EXTENSION ||
             operationCode === CONSTANT.SIGN_PDF_WITH_RECORD
           ) {
-            dealSFPResult(result, PDF_KEY)
+            if (CustomValidator.LINK_URL_REGEXP.test(pdfUrl)) {
+              transformURLToBlob(pdfUrl, PDF_KEY, true)
+            } else dealSFPResult(result, PDF_KEY)
           } else if (operationCode === CONSTANT.START_RECORD) {
             isRecording = isRecording || isSuccess
 
@@ -2625,8 +2727,11 @@ $(function() {
 
             deviceInstance.stopPreview()
 
-            if (isSuccess) deviceInstance.fileToBase64(recordFilename)
-            else {
+            if (isSuccess) {
+              if (CustomValidator.LINK_URL_REGEXP.test(recordFilename)) {
+                transformURLToBlob(recordFilename, void 0, true)
+              } else deviceInstance.fileToBase64(recordFilename)
+            } else {
               isRecording = false
               dealRecordResult(result)
             }
@@ -2675,18 +2780,8 @@ $(function() {
           } else if (action === CONSTANT.SFP_PDF_OK_ACTION) {
             var previewURL = result.previewURL
 
-            if (previewURL) {
-              deviceInstance
-                .getFileStream(previewURL)
-                .then(function(blob) {
-                  result.pdfBlob = blob
-
-                  dealSFPResult(result, PDF_KEY)
-                })
-                .catch(function(error) {
-                  dealSFPResult(error, PDF_KEY)
-                })
-            } else dealSFPResult(result, PDF_KEY)
+            if (previewURL) transformURLToBlob(previewURL, PDF_KEY, true)
+            else dealSFPResult(result, PDF_KEY)
           } else if (action === CONSTANT.RECEIVE_RECORD_ACTION) {
             updateRecordVideo(result)
           } else if (!isSuccess) {

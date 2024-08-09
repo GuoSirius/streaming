@@ -141,10 +141,15 @@ function getAppConfig() {
   const DEFAULT_CONFIG_FILENAME = 'global-config'
   const DEFAULT_CONFIG_YAML = `${DEFAULT_CONFIG_FILENAME}.yaml`
 
+  const entryPath = getEntryPath()
+
+  // 全局 配置
   const resourceConfigFilename = realPath(DEFAULT_CONFIG_YAML)
   const userDataConfigFilename = realUserAppPath(DEFAULT_CONFIG_YAML)
-  const globalConfigFilename = path.resolve(path.join(__dirname, `../config/${DEFAULT_CONFIG_YAML}`))
+
+  // 默认 配置
   const mineConfigFilename = path.resolve(path.join(__dirname, '../config/_mine.yaml'))
+  const globalConfigFilename = path.resolve(path.join(__dirname, `../config/${DEFAULT_CONFIG_YAML}`))
 
   let buildConfigFilename = BUILD_CONFIG || DEFAULT_CONFIG_FILENAME
   buildConfigFilename = path.resolve(path.join(__dirname, `../config/${buildConfigFilename}.yaml`))
@@ -152,14 +157,38 @@ function getAppConfig() {
   let appConfigFilename = APP_CONFIG || DEFAULT_CONFIG_FILENAME
   appConfigFilename = path.resolve(path.join(__dirname, `../config/${appConfigFilename}.yaml`))
 
+  // 应用 配置
+  const entryMineConfigFilename = path.resolve(path.join(entryPath, 'extend/config/_mine.yaml'))
+  const entryGlobalConfigFilename = path.resolve(path.join(entryPath, `extend/config/${DEFAULT_CONFIG_YAML}`))
+
+  let entryAppConfigFilename = APP_CONFIG || DEFAULT_CONFIG_FILENAME
+  entryAppConfigFilename = path.resolve(path.join(entryPath, `extend/config/${entryAppConfigFilename}.yaml`))
+
+  // 加载 配置
   const resourceConfig = loadYAML(resourceConfigFilename, electronLog.error)
   const userDataConfig = loadYAML(userDataConfigFilename, electronLog.error)
+
   const mineConfig = loadYAML(mineConfigFilename, electronLog.error)
   const buildConfig = loadYAML(buildConfigFilename, electronLog.error)
   const appConfig = loadYAML(appConfigFilename, electronLog.error)
   const globalConfig = loadYAML(globalConfigFilename, electronLog.error)
 
-  const applicationConfig = merge({}, globalConfig, appConfig, buildConfig, mineConfig, userDataConfig, resourceConfig)
+  const entryMineConfig = loadYAML(entryMineConfigFilename, electronLog.error)
+  const entryAppConfig = loadYAML(entryAppConfigFilename, electronLog.error)
+  const entryGlobalConfig = loadYAML(entryGlobalConfigFilename, electronLog.error)
+
+  const applicationConfig = merge(
+    {},
+    globalConfig,
+    appConfig,
+    buildConfig,
+    mineConfig,
+    entryGlobalConfig,
+    entryAppConfig,
+    entryMineConfig,
+    userDataConfig,
+    resourceConfig
+  )
 
   return applicationConfig
 }
@@ -292,7 +321,11 @@ function getEntryInformation(filename = 'index.html', needHref = false) {
 
   if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(projectPath, filename))
 
-  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(projectPath, 'index.html'))
+  if (fsExtra.existsSync(realFilename)) {
+    const stats = fsExtra.statSync(realFilename)
+
+    if (!stats.isFile()) realFilename = path.resolve(path.join(realFilename, 'index.html'))
+  } else realFilename = path.resolve(path.join(projectPath, 'index.html'))
 
   const fileUrl = url.pathToFileURL(realFilename)
   const { href } = fileUrl
@@ -300,7 +333,24 @@ function getEntryInformation(filename = 'index.html', needHref = false) {
   if (needHref === true) return href
   else if (needHref === null) return realFilename
 
-  return { href, fileUrl, filename, realFilename }
+  const baseFilename = path.basename(realFilename)
+  const relativeFilename = path.relative(projectPath, realFilename)
+
+  const absolutePath = path.dirname(realFilename)
+  const relativePath = path.dirname(relativeFilename)
+
+  return {
+    href,
+    fileUrl,
+    filename,
+    realFilename,
+    baseFilename,
+    relativeFilename,
+    absolutePath,
+    relativePath,
+    projectPath,
+    entryAppPath
+  }
 }
 
 exports = module.exports = nodeUtils

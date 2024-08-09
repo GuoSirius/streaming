@@ -12,13 +12,10 @@ const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
-const isObjectLike = require('lodash/isObjectLike')
 const isPlainObject = require('lodash/isPlainObject')
 
-const { stringify } = require('qs')
-
 const { electronServe } = require('../vendors/main-vendors')
-const { getProtocolHandler } = require('../preload/electron-path')
+const { isWithProtocol, getProtocolHandler, getEntryInformation, stringifyQueryString } = require('../preload/electron-path')
 
 let hasRegisterSchemesAsPrivileged = false
 
@@ -36,9 +33,21 @@ function handleSessionProtocol(options, useElectronServe = false) {
     // scheme: name,
     hostname: '-',
     file: 'index.html',
-    directory: './',
+    // directory: '.',
     isCorsEnabled: true
   }, options)
+
+  const { file, directory } = options
+
+  if (!directory || !isString(directory)) {
+    if (isWithProtocol(file)) options.directory = '.'
+    else {
+      const { baseFilename, relativePath } = getEntryInformation(file)
+
+      options.file = baseFilename
+      options.directory = relativePath || '.'
+    }
+  }
 
   const loadURL = electronServe(options)
 
@@ -62,6 +71,8 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
       handler,
       scheme: 'app',
       hostname: '-',
+      pathname: 'index.html',
+      // directory: '.'
       privileges: {
         secure: true,
         stream: true,
@@ -97,17 +108,21 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
   const handlerInformationLists = options
     .map(item => {
-      const { scheme, handler, hostname, partition } = item
+      const { file, scheme, handler, hostname, pathname, directory, partition } = item
 
+      delete item.file
       delete item.handler
       delete item.hostname
+      delete item.pathname
+      delete item.directory
       delete item.partition
 
       const protocolHandler = getProtocolHandler(handler)
 
       if (!isFunction(protocolHandler)) return null
 
-      const handlerInformation = { scheme, handler: protocolHandler, hostname, partition }
+      const filename = pathname || file
+      const handlerInformation = { scheme, handler: protocolHandler, hostname, pathname, directory, partition }
 
       protocolHandler.handlerInformation = handlerInformation
 
@@ -129,17 +144,12 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   protocol.registerSchemesAsPrivileged(options)
 
   const firstItem = handlerInformationLists[0] || options[0]
-  const { scheme, hostname = '-' } = firstItem
+  const { scheme, hostname = '-', pathname = 'index.html' } = firstItem
 
   function loadURL(browserWindow, queryString = {}) {
-    if (isObjectLike(queryString)) queryString = stringify(queryString)
-    else if (!isString(queryString)) queryString = ''
+    queryString = stringifyQueryString(queryString, true)
 
-    queryString = trim(queryString, ' ?')
-
-    if (queryString) queryString = `?${queryString}`
-
-    const url = `${scheme}://${hostname}${queryString}`
+    const url = `${scheme}://${hostname}/${pathname}${queryString}`
 
     return browserWindow.loadURL(url)
   }

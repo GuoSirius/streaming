@@ -14,7 +14,14 @@ require('../preload/environment')
 const { isDev, electronDebug } = require('../vendors/main-vendors')
 const electronLog = require('../preload/electron-log')
 const createBrowserWindow = require('../preload/browser-window')
-const { getAppConfig, getEntryInformation, modifyAutoUpdateURL, switchAppCommandLine } = require('../preload/electron-path')
+const {
+  getAppConfig,
+  isWithProtocol,
+  stringifyQueryString,
+  getEntryInformation,
+  modifyAutoUpdateURL,
+  switchAppCommandLine
+} = require('../preload/electron-path')
 
 const autoLaunch = require('./auto-launch')
 const autoUpdate = require('./auto-update')
@@ -24,9 +31,16 @@ const handleSessionProtocol = require('./session-protocol')
 const electronReloader = require('./electron-reloader')
 const electronDevtoolsInstaller = require('./electron-devtools-installer')
 
-const { IS_DEBUG, USE_ELECTRON_SERVE, INDEX_FILE_URL, DESKTOP_UPDATE_URL, BROWSER_WINDOW_OPTIONS } = getAppConfig()
+const {
+  IS_DEBUG,
+  INDEX_FILE_URL,
+  ENTRY_QUERY_STRING,
+  USE_ELECTRON_SERVE,
+  DESKTOP_UPDATE_URL,
+  BROWSER_WINDOW_OPTIONS
+} = getAppConfig()
 
-const allowUseServe = !isNil(USE_ELECTRON_SERVE) && !/^(?:(https?|file):)?\/\//i.test(INDEX_FILE_URL) && false
+const allowUseServe = true // !isNil(USE_ELECTRON_SERVE) && !isWithProtocol(INDEX_FILE_URL) // && false
 
 let loadURL = null
 let mainWindow = null
@@ -63,8 +77,8 @@ function createMainWindow() {
 
   windowConfig.assign(mainWindow)
 
-  if (allowUseServe) loadURL(mainWindow)
-  else mainWindow.loadURL(getEntryInformation(INDEX_FILE_URL, true))
+  if (allowUseServe) loadURL(mainWindow, ENTRY_QUERY_STRING)
+  else mainWindow.loadURL(getEntryInformation(INDEX_FILE_URL, true) + stringifyQueryString(ENTRY_QUERY_STRING, true))
 
   if (!options.fullscreen) mainWindow.setFullScreen(false)
 

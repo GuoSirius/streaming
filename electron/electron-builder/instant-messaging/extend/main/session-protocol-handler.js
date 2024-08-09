@@ -1,10 +1,15 @@
 const electronLog = require('../../../../preload/electron-log')
 
-function sessionProtocolHandler(request) {
-  electronLog.info(request)
-  electronLog.info(request.url)
 
-  return new Response('<h1>hello, world</h1>', {
+function sessionProtocolHandler(request) {
+  const { url } = request
+
+  const { protocol, host, port, hostname, origin, pathname, search, searchParams, hash, href, username, password } = new URL(url)
+
+  electronLog.info(url)
+  electronLog.info({ protocol, host, port, hostname, origin, pathname, search, searchParams, hash, href, username, password })
+
+  return new Response('<h1>hello, world</h1><script src="vendors/jquery.min.js"></script><script src="/vendors==/jquery.min.js"></script>', {
     headers: { 'content-type': 'text/html' }
   })
 }

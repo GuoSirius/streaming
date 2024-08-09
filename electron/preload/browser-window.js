@@ -9,6 +9,8 @@ const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
+const { isWithProtocol } = require('./electron-path')
+
 let remote = null
 let app = electron.app
 let BrowserWindow = electron.BrowserWindow
@@ -107,7 +109,7 @@ function createBrowserWindow(options, winURL = '') {
   browserWindow.setMenuBarVisibility(false)
 
   if (winURL && isString(winURL)) {
-    if (!/^(?:(https?|file|app):)?\/\//i.test(winURL)) {
+    if (!isWithProtocol(winURL)) {
       const originURL = getOriginURL()
 
       if (!winURL.startsWith('/')) winURL = `/${winURL}`

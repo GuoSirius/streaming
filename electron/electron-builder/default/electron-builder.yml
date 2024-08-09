@@ -60,6 +60,8 @@ files:
   - 'electron/electron-builder/default/app/**/*'
   - 'electron/electron-builder/default/extend/**/*'
   - 'electron/electron-builder/default/resources/**/*'
+  - '!electron/electron-builder/default/extend/{config,}${/*}'
+  - 'electron/electron-builder/default/extend/config/{global-config,${env.APP_CONFIG}}.yaml'
 
 # A glob patterns relative to the project directory
 extraFiles:

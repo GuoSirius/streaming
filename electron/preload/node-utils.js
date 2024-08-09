@@ -4,10 +4,12 @@ const fsExtra = require('fs-extra')
 const gracefulFS = require('graceful-fs')
 
 const merge = require('lodash/merge')
+const trim = require('lodash/trim')
 const isString = require('lodash/isString')
 const isFunction = require('lodash/isFunction')
 const isObjectLike = require('lodash/isObjectLike')
 
+const { stringify } = require('qs')
 const { load, dump } = require('js-yaml')
 
 const { makeDirectorySync } = require('../vendors/node-vendors')
@@ -82,6 +84,21 @@ function updateYAML(filename, contentJSON = {}, log = console.log) {
   return true
 }
 
+function isWithProtocol(fileUrl) {
+  return /^\s*(?:(https?|file|[a-z][0-9a-z_-]*]):)?\/\//i.test(fileUrl)
+}
+
+function stringifyQueryString(queryString = {}, isWithQuestionMark = false) {
+  if (isObjectLike(queryString)) queryString = stringify(queryString)
+  else if (!isString(queryString)) queryString = ''
+
+  queryString = trim(queryString, ' ?')
+
+  if (isWithQuestionMark && queryString) queryString = `?${queryString}`
+
+  return queryString
+}
+
 exports = module.exports = ensureDirSync
 
 exports.ensureDirSync = ensureDirSync
@@ -99,3 +116,6 @@ exports.IS_RENDERER = IS_RENDERER
 
 exports.loadYAML = loadYAML
 exports.updateYAML = updateYAML
+
+exports.isWithProtocol = isWithProtocol
+exports.stringifyQueryString = stringifyQueryString
