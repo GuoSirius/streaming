@@ -112,7 +112,8 @@ $(function() {
     DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
-    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO
+    DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO,
+    DEVICE_NAME_FOR_ONLY_ZHIANG_FP
   ]
 
   var DEVICE_INDEPENDENT_SIGNATURE_LISTS = [
@@ -2002,7 +2003,7 @@ $(function() {
 
     if (!deviceInstance) return Promise.reject(new Error('设备尚未初始化，请刷新重试！！！'))
 
-    if (appInstance && !appInstance.canSignature) {
+    if (appInstance && !appInstance.canFingerprint) {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持捺印功能！！！'))
     }
 
@@ -2019,6 +2020,8 @@ $(function() {
       method = 'invokeSignature'
     } else if (action === FINGERPRINT_KEY) {
       method = 'collectFingerprint'
+
+      if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) method = 'startCollectFingerprint'
     } else if (action === SFP_KEY) {
       method = 'invokeSFP'
     }
@@ -2059,6 +2062,16 @@ $(function() {
         deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
         deviceInstance[method](options)
+      } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
+        return deviceInstance[method](options)
+          .then(function(result) {
+            const data = result.data
+
+            return dealSFPResult(data, action)
+          })
+          .finally(function(result) {
+            if (appInstance) appInstance.isSFPing = false
+          })
       }
 
       return new Promise(function(resolve, reject) {
@@ -2812,13 +2825,29 @@ $(function() {
           })
       }
     } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
-      DEVICE_NAME_MAP = FingerprintScanner.DEVICE_NAME_ENUM
+      DEVICE_NAME_MAP = FingerprintScanner.DEVICE_NAME_MAP
 
       _deviceName = DEVICE_NAME_MAP.ZHIANG
 
       _deviceInstance = FingerprintScanner.getFingerprintInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
+
+      _deviceInstance.collectFingerprint()
+        .catch(function(error) {
+          var code = error && error.code
+
+          if (code !== 'ERR_NETWORK') return null
+
+          closeDevice()
+
+          _deviceInstance = null
+
+          return Promise.reject(error)
+        })
+        .then(function(result) {
+          updateDeviceInstance(_deviceInstance)
+        })
     } else _deviceInstance = null
 
     // updateDeviceInstance(_deviceInstance)
