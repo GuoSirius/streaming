@@ -5,12 +5,22 @@ const gracefulFS = require('graceful-fs')
 
 const merge = require('lodash/merge')
 const trim = require('lodash/trim')
+const has = require('lodash/has')
+const mapKeys = require('lodash/mapKeys')
+const mapValues = require('lodash/mapValues')
+const camelCase = require('lodash/camelCase')
+const startsWith = require('lodash/startsWith')
+const isNil = require('lodash/isNil')
+const isArray = require('lodash/isArray')
+const isRegExp = require('lodash/isRegExp')
 const isString = require('lodash/isString')
+const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isObjectLike = require('lodash/isObjectLike')
+const isPlainObject = require('lodash/isPlainObject')
 
-const { stringify } = require('qs')
 const { load, dump } = require('js-yaml')
+const { parse, stringify } = require('qs')
 
 const { makeDirectorySync } = require('../vendors/node-vendors')
 
@@ -26,6 +36,34 @@ const FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
 
 const IS_MAIN = process.type === 'browser'
 const IS_RENDERER = process.type === 'renderer'
+
+const QS_PARSE_OPTIONS = {
+  depth: 5,
+  arrayLimit: 100,
+  parameterLimit: 1000,
+  // delimiter: /[;,]/,
+  comma: true,
+  allowDots: true,
+  allowSparse: true,
+  plainObject: true,
+  parseArrays: true,
+  allowPrototypes: false,
+  ignoreQueryPrefix: true,
+  strictNullHandling: false,
+  interpretNumericEntities: true
+}
+
+const QS_STRINGIFY_OPTIONS = {
+  encode: true,
+  indices: true,
+  // delimiter: /[;,]/,
+  // arrayFormat: 'indices',
+  allowDots: true,
+  skipNulls: true,
+  addQueryPrefix: false,
+  encodeValuesOnly: false,
+  strictNullHandling: false
+}
 
 function ensureDirSync(destPath, needSlash = false) {
   if (!destPath || !isString(destPath)) return false
@@ -89,7 +127,7 @@ function isWithProtocol(fileUrl) {
 }
 
 function stringifyQueryString(queryString = {}, isWithQuestionMark = false) {
-  if (isObjectLike(queryString)) queryString = stringify(queryString)
+  if (isObjectLike(queryString)) queryString = stringify(queryString, QS_STRINGIFY_OPTIONS)
   else if (!isString(queryString)) queryString = ''
 
   queryString = trim(queryString, ' ?')
@@ -97,6 +135,104 @@ function stringifyQueryString(queryString = {}, isWithQuestionMark = false) {
   if (isWithQuestionMark && queryString) queryString = `?${queryString}`
 
   return queryString
+}
+
+function parseQueryString(queryString = {}, needMapKey = null, strictNullHandling = false) {
+  if (isBoolean(strictNullHandling)) strictNullHandling = { strictNullHandling }
+  else if (isRegExp(strictNullHandling)) strictNullHandling = { delimiter: strictNullHandling }
+  else if (!isPlainObject(strictNullHandling)) strictNullHandling = { strictNullHandling: !!strictNullHandling }
+
+  if (isPlainObject(needMapKey)) {
+    strictNullHandling = merge(strictNullHandling, needMapKey)
+    needMapKey = null
+  } else if (isRegExp(needMapKey)) {
+    strictNullHandling = merge(strictNullHandling, { delimiter: needMapKey })
+    needMapKey = null
+  }
+
+  if (isNil(queryString) || isBoolean(queryString)) {
+    needMapKey = queryString
+    queryString = {}
+  }
+
+  if (!isNil(needMapKey) && !isBoolean(needMapKey)) needMapKey = !!needMapKey
+
+  const qsParseOptions = merge({}, QS_PARSE_OPTIONS, strictNullHandling)
+
+  const doubleQueryString = {}
+
+  function keyHandler(item, key, map) {
+    if (needMapKey) return camelCase(key)
+
+    if (/^\w+$|[A-Z]{2,}/.test(key)) {
+      if (item !== void 0) doubleQueryString[key] = item
+
+      if (startsWith(key, '_')) return key
+    }
+
+    let realKey = camelCase(key)
+
+    realKey = has(map, realKey) ? key : realKey
+
+    return realKey
+  }
+
+  function valueHandler(map) {
+    if (isArray(map)) {
+      map.forEach((item, index) => {
+        map[index] = valueHandler(item)
+      })
+    } else if (isPlainObject(map)) {
+      map = mapValues(map, item => valueHandler(item))
+
+      map = mapKeys(map, (item, key) => keyHandler(item, key, map))
+    }
+
+    return map
+  }
+
+  queryString = isArray(queryString) ? queryString : parse(queryString, qsParseOptions)
+
+  if (needMapKey !== false) queryString = valueHandler(queryString)
+
+  queryString = merge(isArray(queryString) ? [] : {}, queryString, doubleQueryString)
+
+  return queryString
+}
+
+function getLinkUrl(linkUrl, params = {}, needEncode = true) {
+  if (isNil(params) || isBoolean(params)) {
+    needEncode = params
+    params = {}
+  }
+
+  if (isBoolean(needEncode)) needEncode = { encode: needEncode }
+  else if (isNil(needEncode)) needEncode = { encodeValuesOnly: true }
+  else if (!isPlainObject(needEncode)) needEncode = {}
+
+  if (!isString(linkUrl)) linkUrl = ''
+
+  // TODO 为了尽量保持原始访问地址，可以考虑屏蔽 trim 处理
+  linkUrl = trim(linkUrl)
+  params = parse(params, QS_PARSE_OPTIONS)
+  needEncode = merge({}, QS_STRINGIFY_OPTIONS, needEncode)
+
+  const [url, hash = ''] = linkUrl.split('#')
+  const [link, search = ''] = url.split('?')
+
+  let linkParams = parse(search, QS_PARSE_OPTIONS)
+
+  linkParams = merge({}, linkParams, params)
+
+  linkParams = stringify(linkParams, needEncode)
+  linkParams = linkParams ? `?${linkParams}` : ''
+
+  const _hash = hash ? `#${hash}` : ''
+
+  linkUrl = `${link}${linkParams}${_hash}`
+  // linkUrl = trim(linkUrl, '?&# ')
+
+  return linkUrl
 }
 
 exports = module.exports = ensureDirSync
@@ -114,8 +250,13 @@ exports.FALSITY_REGEXP = FALSITY_REGEXP
 exports.IS_MAIN = IS_MAIN
 exports.IS_RENDERER = IS_RENDERER
 
+exports.QS_PARSE_OPTIONS = QS_PARSE_OPTIONS
+exports.QS_STRINGIFY_OPTIONS = QS_STRINGIFY_OPTIONS
+
 exports.loadYAML = loadYAML
 exports.updateYAML = updateYAML
 
 exports.isWithProtocol = isWithProtocol
 exports.stringifyQueryString = stringifyQueryString
+exports.parseQueryString = parseQueryString
+exports.getLinkUrl = getLinkUrl

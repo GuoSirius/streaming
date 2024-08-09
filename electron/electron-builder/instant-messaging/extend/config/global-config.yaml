@@ -10,8 +10,12 @@ API_PREFIX: ''
 INDEX_FILE_URL: index.html
 # 入口参数
 ENTRY_QUERY_STRING: null
-# 是否使用 协议服务，默认: false
-USE_ELECTRON_SERVE: false
+# 是否使用 协议服务，默认: null
+USE_ELECTRON_SERVE: null
+# 是否单页应用 SPA ，默认: true
+IS_SINGLE_PAGE_APPLICATION: true
+# 是否 HASH 模式，默认: true
+IS_HASH_MODE: true
 # 应用更新地址
 DESKTOP_UPDATE_URL: http://127.0.0.1/instant-messaging-dist/version/latest.yml
 # 窗口配置选项

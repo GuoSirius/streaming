@@ -177,6 +177,7 @@ function getAppConfig() {
   const entryAppConfig = loadYAML(entryAppConfigFilename, electronLog.error)
   const entryGlobalConfig = loadYAML(entryGlobalConfigFilename, electronLog.error)
 
+  // 合并 配置
   const applicationConfig = merge(
     {},
     globalConfig,

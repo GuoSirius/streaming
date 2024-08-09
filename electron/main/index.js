@@ -15,6 +15,7 @@ const { isDev, electronDebug } = require('../vendors/main-vendors')
 const electronLog = require('../preload/electron-log')
 const createBrowserWindow = require('../preload/browser-window')
 const {
+  getLinkUrl,
   getAppConfig,
   isWithProtocol,
   stringifyQueryString,
@@ -40,13 +41,13 @@ const {
   BROWSER_WINDOW_OPTIONS
 } = getAppConfig()
 
-const allowUseServe = true // !isNil(USE_ELECTRON_SERVE) && !isWithProtocol(INDEX_FILE_URL) // && false
+const allowUseServe = USE_ELECTRON_SERVE === true ? !isWithProtocol(INDEX_FILE_URL) : isNil(USE_ELECTRON_SERVE)
 
 let loadURL = null
 let mainWindow = null
 
 initialize()
-// electronReloader()
+electronReloader()
 
 if (!isDev) {
   modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
@@ -78,6 +79,7 @@ function createMainWindow() {
   windowConfig.assign(mainWindow)
 
   if (allowUseServe) loadURL(mainWindow, ENTRY_QUERY_STRING)
+  else if (isWithProtocol(INDEX_FILE_URL)) mainWindow.loadURL(getLinkUrl(INDEX_FILE_URL, ENTRY_QUERY_STRING))
   else mainWindow.loadURL(getEntryInformation(INDEX_FILE_URL, true) + stringifyQueryString(ENTRY_QUERY_STRING, true))
 
   if (!options.fullscreen) mainWindow.setFullScreen(false)

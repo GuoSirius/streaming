@@ -11,7 +11,7 @@ function sessionProtocolHandler(request) {
   electronLog.info(url)
   electronLog.info({ protocol, host, port, hostname, origin, pathname, search, searchParams, hash, href, username, password })
 
-  return new Response('<h1>hello, world</h1><script src="vendors/jquery.min.js"></script><script src="/vendors==/jquery.min.js"></script>', {
+  return new Response('<h1>hello, world==</h1><script src="vendors/jquery.min.js"></script><script src="/vendors==/jquery.min.js"></script>', {
     headers: { 'content-type': 'text/html' }
   })
 }

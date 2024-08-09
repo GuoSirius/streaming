@@ -4,6 +4,7 @@ const { app, session, protocol } = require('electron')
 
 const merge = require('lodash/merge')
 const trim = require('lodash/trim')
+const omit = require('lodash/omit')
 const uniqBy = require('lodash/uniqBy')
 const castArray = require('lodash/castArray')
 const isNil = require('lodash/isNil')
@@ -15,7 +16,7 @@ const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 const { electronServe } = require('../vendors/main-vendors')
-const { isWithProtocol, getProtocolHandler, getEntryInformation, stringifyQueryString } = require('../preload/electron-path')
+const { getLinkUrl, isWithProtocol, getProtocolHandler, getEntryInformation } = require('../preload/electron-path')
 
 let hasRegisterSchemesAsPrivileged = false
 
@@ -121,10 +122,39 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
       if (!isFunction(protocolHandler)) return null
 
-      const filename = pathname || file
-      const handlerInformation = { scheme, handler: protocolHandler, hostname, pathname, directory, partition }
+      let _hostname = isString(hostname) ? hostname : '-'
+      let _pathname = isString(file) ? file || pathname : pathname
+      let _directory = isString(directory) ? directory : ''
+      let _partition = isString(partition) ? partition : ''
 
-      protocolHandler.handlerInformation = handlerInformation
+      _hostname = trim(_hostname, ' /\\') || '-'
+
+      _pathname = isString(_pathname) ? _pathname : ''
+      _pathname = trim(_pathname) || 'index.html'
+
+      _directory = trim(_directory) || void 0
+      _partition = trim(_partition) || void 0
+
+      if (!_directory || !isString(_directory)) {
+        if (isWithProtocol(_pathname)) _directory = '.'
+        else {
+          const { baseFilename, relativePath } = getEntryInformation(_pathname)
+
+          _pathname = baseFilename
+          _directory = relativePath || '.'
+        }
+      }
+
+      const handlerInformation = {
+        scheme,
+        handler: protocolHandler,
+        hostname: _hostname,
+        pathname: _pathname,
+        directory: _directory,
+        partition: _partition
+      }
+
+      protocolHandler.handlerInformation = omit(handlerInformation, 'handler')
 
       return handlerInformation
     })
@@ -147,12 +177,20 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   const { scheme, hostname = '-', pathname = 'index.html' } = firstItem
 
   function loadURL(browserWindow, queryString = {}) {
-    queryString = stringifyQueryString(queryString, true)
+    let url = pathname
 
-    const url = `${scheme}://${hostname}/${pathname}${queryString}`
+    if (!isWithProtocol(url)) {
+      const _pathname = /^[/\\]/.test(pathname) ? pathname : `/${pathname}`
+
+      url = `${scheme}://${hostname}${_pathname}`
+    }
+
+    url = getLinkUrl(url, queryString)
 
     return browserWindow.loadURL(url)
   }
+
+  loadURL.handlerInformation = firstItem
 
   return loadURL
 }

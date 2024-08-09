@@ -2502,17 +2502,15 @@ $(function() {
     var promise = null
     var promiseLists = recordVideoResult.promiseLists
 
-    if (serialNumber < 2) {
-      if (serialNumber === 0) recordVideoResult.videoUrl = previewUrl
-
-      recordVideoResult.video1Url = previewUrl
+    if (serialNumber === 0) {
+      recordVideoResult.videoUrl = previewUrl
+      recordVideoResult.video1Url = recordVideoResult.video1Url || previewUrl
 
       promise = deviceInstance
         .getFileStream(previewUrl)
         .then(function(blob) {
-          if (serialNumber === 0) recordVideoResult.videoBlob = blob
-
-          recordVideoResult.video1Blob = blob
+          recordVideoResult.videoBlob = blob
+          recordVideoResult.video1Blob = recordVideoResult.video1Blob || blob
 
           return blob
         })
