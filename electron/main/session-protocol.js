@@ -16,7 +16,9 @@ const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 const { electronServe } = require('../vendors/main-vendors')
-const { getLinkUrl, isWithProtocol, getProtocolHandler, getEntryInformation } = require('../preload/electron-path')
+const { getLinkUrl, getProjectPath, isWithProtocol, getProtocolHandler, getEntryInformation } = require('../preload/electron-path')
+
+const HANDLER_INFORMATION_KEY = 'handler-information'
 
 let hasRegisterSchemesAsPrivileged = false
 
@@ -154,7 +156,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
         partition: _partition
       }
 
-      protocolHandler.handlerInformation = omit(handlerInformation, 'handler')
+      protocolHandler[HANDLER_INFORMATION_KEY] = omit(handlerInformation, 'handler')
 
       return handlerInformation
     })
@@ -190,13 +192,36 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
     return browserWindow.loadURL(url)
   }
 
-  loadURL.handlerInformation = firstItem
+  loadURL[HANDLER_INFORMATION_KEY] = firstItem
 
   return loadURL
+}
+
+function getHandlerInformation(sessionProtocolHandler, needRealHandlerInformation = false) {
+  let handlerInformation = sessionProtocolHandler?.[HANDLER_INFORMATION_KEY]
+
+  if (!isPlainObject(handlerInformation)) handlerInformation = {}
+
+  if (needRealHandlerInformation && isEmpty(handlerInformation)) {
+    handlerInformation = { hostname: '-', pathname: 'index.html', directory: '.' }
+  }
+
+  let { directory } = handlerInformation
+
+  if (!isString(directory)) directory = ''
+
+  directory = trim(directory) || '.'
+
+  handlerInformation.directory = directory
+
+  return handlerInformation
 }
 
 exports = module.exports = handleSessionProtocol
 
 exports.handleSessionProtocol = handleSessionProtocol
 
+exports.HANDLER_INFORMATION_KEY = HANDLER_INFORMATION_KEY
+
 exports.registerSchemesAsPrivileged = registerSchemesAsPrivileged
+exports.getHandlerInformation = getHandlerInformation

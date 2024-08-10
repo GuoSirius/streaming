@@ -47,7 +47,7 @@ let loadURL = null
 let mainWindow = null
 
 initialize()
-electronReloader()
+// electronReloader()
 
 if (!isDev) {
   modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
