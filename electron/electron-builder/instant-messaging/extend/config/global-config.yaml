@@ -14,8 +14,8 @@ ENTRY_QUERY_STRING: null
 USE_ELECTRON_SERVE: null
 # 是否单页应用 SPA ，默认: true
 IS_SINGLE_PAGE_APPLICATION: true
-# 是否 HASH 模式，默认: true
-IS_HASH_MODE: true
+# 是否 HISTORY 模式，默认: true
+IS_HISTORY_MODE: true
 # 应用更新地址
 DESKTOP_UPDATE_URL: http://127.0.0.1/instant-messaging-dist/version/latest.yml
 # 窗口配置选项

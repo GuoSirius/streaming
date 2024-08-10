@@ -206,11 +206,13 @@ function getHandlerInformation(sessionProtocolHandler, needRealHandlerInformatio
     handlerInformation = { hostname: '-', pathname: 'index.html', directory: '.' }
   }
 
-  let { directory } = handlerInformation
+  let { directory, partition } = handlerInformation
 
-  if (!isString(directory)) directory = ''
-
+  directory = isString(directory) ? directory : ''
   directory = trim(directory) || '.'
+
+  partition = isString(partition) ? partition : ''
+  partition = trim(partition) || void 0
 
   handlerInformation.directory = directory
 

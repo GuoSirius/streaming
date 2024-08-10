@@ -1,19 +1,23 @@
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
+const fsExtra = require('fs-extra')
+
 const { net } = require('electron')
 
 const electronLog = require('../preload/electron-log')
-const { getProjectPath } = require('../preload/electron-path')
+const { getAppConfig, getProjectPath } = require('../preload/electron-path')
 
 const { getHandlerInformation } = require('./session-protocol')
+
+const { IS_HISTORY_MODE, IS_SINGLE_PAGE_APPLICATION } = getAppConfig()
 
 // https://developer.mozilla.org/en-US/docs/Web/API/URL
 // https://developer.mozilla.org/en-US/docs/Web/API/Request
 // https://developer.mozilla.org/en-US/docs/Web/API/Response
 function sessionProtocolHandler(request) {
   const projectPath = getProjectPath()
-  const { scheme, hostname: handlerHostname, pathname: handlerPathname, directory } = getHandlerInformation(sessionProtocolHandler)
+  const { scheme, hostname: handlerHostname, pathname: handlerPathname, directory, partition } = getHandlerInformation(sessionProtocolHandler)
 
   const { url } = request
 
@@ -31,13 +35,16 @@ function sessionProtocolHandler(request) {
   }
 
   const servePath = path.resolve(projectPath, directory)
-  const serveFilename = path.resolve(path.join(servePath, _pathname))
-  const relativeFilename = path.relative(projectPath, serveFilename)
 
-  const isSafe = !!relativeFilename && !relativeFilename.startsWith('..') && !path.isAbsolute(relativeFilename)
+  let serveFilename = path.resolve(path.join(servePath, _pathname))
+  let relativeFilename = path.relative(projectPath, serveFilename)
 
-  if (!isSafe) {
-    electronLog.info({ servePath, serveFilename, relativeFilename, directory, projectPath, _pathname, isSafe })
+  function handler() {
+    const isSafe = !!relativeFilename && !relativeFilename.startsWith('..') && !path.isAbsolute(relativeFilename)
+
+    if (isSafe) return
+
+    electronLog.info('unsafe', { servePath, serveFilename, relativeFilename, directory, projectPath, _pathname, isSafe })
 
     return new Response(`This is a BAD Request: ${_pathname} !!!`, {
       status: 400,
@@ -45,9 +52,37 @@ function sessionProtocolHandler(request) {
     })
   }
 
+  let response = handler()
+
+  if (response) return response
+
+  if (!fsExtra.existsSync(serveFilename)) {
+    if (IS_HISTORY_MODE && IS_SINGLE_PAGE_APPLICATION) {
+      _pathname = handlerPathname || 'index.html'
+
+      serveFilename = path.resolve(path.join(servePath, _pathname))
+      relativeFilename = path.relative(projectPath, serveFilename)
+
+      response = handler()
+
+      if (response) return response
+    } else {
+      electronLog.info('notFound', { servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
+
+      return new Response(`NOT FOUND: ${_pathname} !!!`, {
+        status: 404,
+        headers: { 'content-type': 'text/html' }
+      })
+    }
+  }
+
   const { href: fileUrl } = pathToFileURL(serveFilename)
 
-  return net.fetch(fileUrl)
+  return net.fetch(fileUrl).catch(error => {
+    electronLog.log('fileUrl', { error, fileUrl, servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
+
+    return Promise.reject(error)
+  })
 }
 
 exports = module.exports = sessionProtocolHandler
