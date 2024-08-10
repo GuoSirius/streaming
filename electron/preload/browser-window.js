@@ -39,10 +39,10 @@ function createBrowserWindow(options, winURL = '') {
 
   options = merge({
     title: 'Electron',
-    width: 800,
-    height: 600,
-    minWidth: 400,
-    minHeight: 300,
+    width: 960,
+    height: 640,
+    minWidth: 480,
+    minHeight: 360,
     show: false,
     center: true,
     movable: true,

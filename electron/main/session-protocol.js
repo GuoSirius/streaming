@@ -147,13 +147,16 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
         }
       }
 
+      const sessionInstance = null // _partition ? session.fromPartition(_partition) : session.defaultSession
+
       const handlerInformation = {
         scheme,
         handler: protocolHandler,
         hostname: _hostname,
         pathname: _pathname,
         directory: _directory,
-        partition: _partition
+        partition: _partition,
+        sessionInstance
       }
 
       protocolHandler[HANDLER_INFORMATION_KEY] = omit(handlerInformation, 'handler')
@@ -164,9 +167,14 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
   app.whenReady().then(() => {
     handlerInformationLists.forEach(item => {
-      const { scheme, handler } = item
+      const { scheme, handler, partition } = item
 
-      protocol.handle(scheme, handler)
+      const sessionInstance = partition ? session.fromPartition(partition) : session.defaultSession
+
+      item.sessionInstance = sessionInstance
+
+      // protocol.handle(scheme, handler)
+      sessionInstance.protocol.handle(scheme, handler)
     })
   })
 
@@ -198,23 +206,50 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 }
 
 function getHandlerInformation(sessionProtocolHandler, needRealHandlerInformation = false) {
+  if (isPlainObject(sessionProtocolHandler)) sessionProtocolHandler[HANDLER_INFORMATION_KEY] = sessionProtocolHandler
+
   let handlerInformation = sessionProtocolHandler?.[HANDLER_INFORMATION_KEY]
 
   if (!isPlainObject(handlerInformation)) handlerInformation = {}
+
+  delete handlerInformation[HANDLER_INFORMATION_KEY]
 
   if (needRealHandlerInformation && isEmpty(handlerInformation)) {
     handlerInformation = { hostname: '-', pathname: 'index.html', directory: '.' }
   }
 
-  let { directory, partition } = handlerInformation
+  let { file, hostname, pathname, directory, partition } = handlerInformation
+
+  hostname = isString(hostname) ? hostname : '-'
+  hostname = trim(hostname, ' /\\') || '-'
+
+  pathname = isString(file) ? file || pathname : pathname
+  pathname = isString(pathname) ? pathname : ''
+  pathname = trim(pathname) || 'index.html'
 
   directory = isString(directory) ? directory : ''
-  directory = trim(directory) || '.'
+  directory = trim(directory) || void 0
 
   partition = isString(partition) ? partition : ''
   partition = trim(partition) || void 0
 
+  if (!directory || !isString(directory)) {
+    if (isWithProtocol(pathname)) directory = '.'
+    else {
+      const { baseFilename, relativePath } = getEntryInformation(pathname)
+
+      pathname = baseFilename
+      directory = relativePath || '.'
+    }
+  }
+
+  const sessionInstance = partition ? session.fromPartition(partition) : session.defaultSession
+
+  handlerInformation.hostname = hostname
+  handlerInformation.pathname = pathname
   handlerInformation.directory = directory
+  handlerInformation.partition = partition
+  handlerInformation.sessionInstance = sessionInstance
 
   return handlerInformation
 }

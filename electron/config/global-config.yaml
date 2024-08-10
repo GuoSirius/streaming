@@ -18,5 +18,7 @@ IS_SINGLE_PAGE_APPLICATION: false
 IS_HISTORY_MODE: false
 # 应用更新地址
 DESKTOP_UPDATE_URL: http://127.0.0.1/streaming-media-player-dist/version/latest.yml
+# 会话分区
+SESSION_PARTITION: null
 # 窗口配置选项
 BROWSER_WINDOW_OPTIONS: null

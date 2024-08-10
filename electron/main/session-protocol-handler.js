@@ -3,7 +3,7 @@ const { pathToFileURL } = require('node:url')
 
 const fsExtra = require('fs-extra')
 
-const { net } = require('electron')
+const { net, session } = require('electron')
 
 const electronLog = require('../preload/electron-log')
 const { getAppConfig, getProjectPath } = require('../preload/electron-path')
@@ -78,7 +78,10 @@ function sessionProtocolHandler(request) {
 
   const { href: fileUrl } = pathToFileURL(serveFilename)
 
-  return net.fetch(fileUrl).catch(error => {
+  const sessionInstance = partition ? session.fromPartition(partition) : session.defaultSession
+  const fetch = sessionInstance?.fetch || net.fetch
+
+  return fetch(fileUrl).catch(error => {
     electronLog.log('fileUrl', { error, fileUrl, servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
 
     return Promise.reject(error)

@@ -38,6 +38,7 @@ const {
   ENTRY_QUERY_STRING,
   USE_ELECTRON_SERVE,
   DESKTOP_UPDATE_URL,
+  SESSION_PARTITION,
   BROWSER_WINDOW_OPTIONS
 } = getAppConfig()
 
@@ -62,7 +63,7 @@ if (isDev || IS_DEBUG) {
 }
 
 if (allowUseServe) {
-  loadURL = handleSessionProtocol({ scheme: name, file: INDEX_FILE_URL }, USE_ELECTRON_SERVE)
+  loadURL = handleSessionProtocol({ scheme: name, file: INDEX_FILE_URL, partition: SESSION_PARTITION }, USE_ELECTRON_SERVE)
 }
 
 initializeApplication()
@@ -72,7 +73,12 @@ function createMainWindow() {
 
   const windowConfig = electronConfig.window()
 
-  const options = merge({ title: name }, windowConfig.options(), BROWSER_WINDOW_OPTIONS)
+  const options = merge(
+    { title: name },
+    BROWSER_WINDOW_OPTIONS,
+    windowConfig.options(),
+    { webPreferences: { partition: SESSION_PARTITION || void 0 } }
+  )
 
   mainWindow = createBrowserWindow(options)
 
