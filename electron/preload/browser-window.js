@@ -159,6 +159,10 @@ function setPermission(session) {
   })
 
   session.setPermissionCheckHandler?.((webContents, permission) => true)
+
+  session.setDevicePermissionHandler?.((webContents, permission, requestOrigin, details) => true)
+
+  session.setUSBProtectedClassesHandler?.(details => [])
 }
 
 function getCurrentWindow(withFocusedWindow = true) {
