@@ -8,6 +8,7 @@ const electron = require('electron')
 const merge = require('lodash/merge')
 const trim = require('lodash/trim')
 const isString = require('lodash/isString')
+const isFunction = require('lodash/isFunction')
 const isObjectLike = require('lodash/isObjectLike')
 
 const slash = require('./slash')
@@ -308,8 +309,37 @@ function getEntryResourcePath(needValid = false) {
   return getEntryPath('resources', needValid)
 }
 
-function getProtocolHandler(handler) {
-  return require('../main/session-protocol-handler')
+function getProtocolHandler(handler, needCheckFile = false) {
+  if (isFunction(handler)) return handler
+
+  const entryExtendPath = getEntryExtendPath()
+
+  let sessionProtocolHandlerFilename = path.resolve(path.join(entryExtendPath, 'main/session-protocol-handler'))
+
+  if (!fsExtra.existsSync(sessionProtocolHandlerFilename)) {
+    sessionProtocolHandlerFilename += '.js'
+
+    if (!fsExtra.existsSync(sessionProtocolHandlerFilename)) return require('../main/session-protocol-handler')
+
+    // TODO 是否真的有必要判断文件类型？？？
+    if (needCheckFile) {
+      const stats = fsExtra.statSync(sessionProtocolHandlerFilename)
+
+      if (!stats.isFile()) return null
+    }
+  }
+
+  let sessionProtocolHandler = null
+
+  try {
+    sessionProtocolHandler = require(sessionProtocolHandlerFilename)
+
+    if (!isFunction(sessionProtocolHandler)) return require('../main/session-protocol-handler')
+  } catch (error) {
+    electronLog.error(sessionProtocolHandlerFilename, error)
+  }
+
+  return sessionProtocolHandler
 }
 
 function getEntryInformation(filename = 'index.html', needHref = false) {

@@ -1,6 +1,5 @@
 const electronLog = require('../../../../preload/electron-log')
 
-
 function sessionProtocolHandler(request) {
   const { url } = request
 
@@ -14,6 +13,6 @@ function sessionProtocolHandler(request) {
   })
 }
 
-exports = module.exports = sessionProtocolHandler
+// exports = module.exports = sessionProtocolHandler
 
 exports.sessionProtocolHandler = sessionProtocolHandler
