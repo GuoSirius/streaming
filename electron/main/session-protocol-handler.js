@@ -8,7 +8,7 @@ const { net, session } = require('electron')
 const electronLog = require('../preload/electron-log')
 const { getAppConfig, getProjectPath } = require('../preload/electron-path')
 
-const { getHandlerInformation } = require('./session-protocol')
+const { getSessionProtocolHandlerInformation } = require('./session-protocol')
 
 const { IS_HISTORY_MODE, IS_SINGLE_PAGE_APPLICATION } = getAppConfig()
 
@@ -17,7 +17,7 @@ const { IS_HISTORY_MODE, IS_SINGLE_PAGE_APPLICATION } = getAppConfig()
 // https://developer.mozilla.org/en-US/docs/Web/API/Response
 function sessionProtocolHandler(request) {
   const projectPath = getProjectPath()
-  const { scheme, hostname: handlerHostname, pathname: handlerPathname, directory, partition } = getHandlerInformation(sessionProtocolHandler)
+  const { scheme, hostname: handlerHostname, pathname: handlerPathname, directory, partition } = getSessionProtocolHandlerInformation(sessionProtocolHandler)
 
   const { url } = request
 

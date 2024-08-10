@@ -16,7 +16,7 @@ const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 const { electronServe } = require('../vendors/main-vendors')
-const { getLinkUrl, getProjectPath, isWithProtocol, getProtocolHandler, getEntryInformation } = require('../preload/electron-path')
+const { getLinkUrl, getProjectPath, isWithProtocol, getEntryInformation, getSessionProtocolHandler } = require('../preload/electron-path')
 
 const HANDLER_INFORMATION_KEY = 'handler-information'
 
@@ -120,9 +120,9 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
       delete item.directory
       delete item.partition
 
-      const protocolHandler = getProtocolHandler(handler)
+      const sessionProtocolHandler = getSessionProtocolHandler(handler)
 
-      if (!isFunction(protocolHandler)) return null
+      if (!isFunction(sessionProtocolHandler)) return null
 
       let _hostname = isString(hostname) ? hostname : '-'
       let _pathname = isString(file) ? file || pathname : pathname
@@ -151,7 +151,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
 
       const handlerInformation = {
         scheme,
-        handler: protocolHandler,
+        handler: sessionProtocolHandler,
         hostname: _hostname,
         pathname: _pathname,
         directory: _directory,
@@ -159,7 +159,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
         sessionInstance
       }
 
-      protocolHandler[HANDLER_INFORMATION_KEY] = omit(handlerInformation, 'handler')
+      sessionProtocolHandler[HANDLER_INFORMATION_KEY] = omit(handlerInformation, 'handler')
 
       return handlerInformation
     })
@@ -205,7 +205,7 @@ function registerSchemesAsPrivileged(options = 'app', handler = null) {
   return loadURL
 }
 
-function getHandlerInformation(sessionProtocolHandler, needRealHandlerInformation = false) {
+function getSessionProtocolHandlerInformation(sessionProtocolHandler, needRealHandlerInformation = false) {
   if (isPlainObject(sessionProtocolHandler)) sessionProtocolHandler[HANDLER_INFORMATION_KEY] = sessionProtocolHandler
 
   let handlerInformation = sessionProtocolHandler?.[HANDLER_INFORMATION_KEY]
@@ -261,4 +261,4 @@ exports.handleSessionProtocol = handleSessionProtocol
 exports.HANDLER_INFORMATION_KEY = HANDLER_INFORMATION_KEY
 
 exports.registerSchemesAsPrivileged = registerSchemesAsPrivileged
-exports.getHandlerInformation = getHandlerInformation
+exports.getSessionProtocolHandlerInformation = getSessionProtocolHandlerInformation

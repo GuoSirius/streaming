@@ -1,4 +1,3 @@
-const url = require('node:url')
 const path = require('node:path')
 
 const fsExtra = require('fs-extra')
@@ -6,8 +5,8 @@ const fsExtra = require('fs-extra')
 const electron = require('electron')
 
 const merge = require('lodash/merge')
-const trim = require('lodash/trim')
 const isString = require('lodash/isString')
+const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isObjectLike = require('lodash/isObjectLike')
 
@@ -16,7 +15,16 @@ const nodeUtils = require('./node-utils')
 const electronLog = require('./electron-log')
 
 const { ipcRenderer } = electron
-const { APP_CONFIG, BUILD_CONFIG, TRUTH_REGEXP, loadYAML, updateYAML, ensureDirSync } = nodeUtils
+const {
+  APP_CONFIG,
+  BUILD_CONFIG,
+  TRUTH_REGEXP,
+  loadYAML,
+  updateYAML,
+  ensureDirSync,
+  getEntryPath,
+  getEntryExtendPath
+} = nodeUtils
 
 let remote = null
 let app = electron.app
@@ -261,127 +269,84 @@ function switchAppCommandLine(needSwitch = true) {
   }
 }
 
-function getProjectPath(subPath = '', needValid = false) {
-  if (!isString(subPath)) {
-    subPath = ''
-
-    if (needValid !== false) return subPath
-  }
-
-  subPath = trim(subPath)
-
-  const filename = path.resolve(path.join(__dirname, `../../${subPath}`))
-
-  if (needValid === true) ensureDirSync(filename)
-
-  return filename
-}
-
-function getEntryPath(subPath = '', needValid = false) {
-  if (!isString(subPath)) {
-    subPath = ''
-
-    if (needValid !== false) return subPath
-  }
-
-  subPath = trim(subPath)
-
-  let filename = getProjectPath('electron/electron-builder', needValid)
-
-  if (BUILD_CONFIG && isString(BUILD_CONFIG)) filename = path.resolve(path.join(filename, BUILD_CONFIG))
-
-  filename = path.resolve(path.join(filename, subPath))
-
-  if (needValid === true) ensureDirSync(filename)
-
-  return filename
-}
-
-function getEntryAppPath(needValid = false) {
-  return getEntryPath('app', needValid)
-}
-
-function getEntryExtendPath(needValid = false) {
-  return getEntryPath('extend', needValid)
-}
-
-function getEntryResourcePath(needValid = false) {
-  return getEntryPath('resources', needValid)
-}
-
-function getProtocolHandler(handler, needCheckFile = false) {
+function getHandler(handler, handlerName = 'protocol-wakeup-handler', handlerPath = 'main', needCheckFile = false) {
   if (isFunction(handler)) return handler
+
+  if (isBoolean(handlerPath)) {
+    needCheckFile = handlerPath
+    handlerPath = 'main'
+  }
+
+  if (isBoolean(handler)) {
+    needCheckFile = handler
+    handler = void 0
+  } else if (isString(handler)) {
+    if (handlerName !== 'protocol-wakeup-handler') handlerPath = handlerName
+
+    handlerName = handler
+    handler = void 0
+  }
+
+  handler = null
 
   const entryExtendPath = getEntryExtendPath()
 
-  let sessionProtocolHandlerFilename = path.resolve(path.join(entryExtendPath, 'main/session-protocol-handler'))
+  const handlerPathName = `${handlerPath}/${handlerName}`
 
-  if (!fsExtra.existsSync(sessionProtocolHandlerFilename)) {
-    sessionProtocolHandlerFilename += '.js'
+  let handlerFilename = path.resolve(path.join(entryExtendPath, handlerPathName))
 
-    if (!fsExtra.existsSync(sessionProtocolHandlerFilename)) return require('../main/session-protocol-handler')
+  if (!fsExtra.existsSync(handlerFilename)) {
+    handlerFilename += '.js'
+
+    if (!fsExtra.existsSync(handlerFilename)) {
+      try {
+        handler = require(`../${handlerPathName}`)
+
+        if (!isFunction(handler)) handler = null
+      } catch (error) {
+        handler = null
+
+        electronLog.error(handlerFilename, error)
+      }
+
+      return handler
+    }
 
     // TODO 是否真的有必要判断文件类型？？？
     if (needCheckFile) {
-      const stats = fsExtra.statSync(sessionProtocolHandlerFilename)
+      const stats = fsExtra.statSync(handlerFilename)
 
       if (!stats.isFile()) return null
     }
   }
 
-  let sessionProtocolHandler = null
-
   try {
-    sessionProtocolHandler = require(sessionProtocolHandlerFilename)
+    handler = require(handlerFilename)
 
-    if (!isFunction(sessionProtocolHandler)) return require('../main/session-protocol-handler')
+    if (!isFunction(handler)) {
+      handler = require(`../${handlerPathName}`)
+
+      if (!isFunction(handler)) handler = null
+    }
   } catch (error) {
-    electronLog.error(sessionProtocolHandlerFilename, error)
+    handler = null
+
+    electronLog.error(handlerFilename, error)
   }
 
-  return sessionProtocolHandler
+  return handler
 }
 
-function getEntryInformation(filename = 'index.html', needHref = false) {
-  if (!filename || !isString(filename)) filename = 'index.html'
+function getProtocolWakeupHandler(handler, needCheckFile = false) {
+  if (!isBoolean(handler) && !isFunction(handler)) handler = void 0
 
-  const projectPath = getProjectPath()
-  const entryAppPath = getEntryAppPath()
+  return getHandler(handler, 'protocol-wakeup-handler', 'main', needCheckFile)
+}
 
-  let realFilename = path.resolve(path.join(entryAppPath, filename))
+function getSessionProtocolHandler(handler, needCheckFile = false) {
+  if (!isBoolean(handler) && !isFunction(handler)) handler = void 0
 
-  if (!fsExtra.existsSync(realFilename)) realFilename = path.resolve(path.join(projectPath, filename))
-
-  if (fsExtra.existsSync(realFilename)) {
-    const stats = fsExtra.statSync(realFilename)
-
-    if (!stats.isFile()) realFilename = path.resolve(path.join(realFilename, 'index.html'))
-  } else realFilename = path.resolve(path.join(projectPath, 'index.html'))
-
-  const fileUrl = url.pathToFileURL(realFilename)
-  const { href } = fileUrl
-
-  if (needHref === true) return href
-  else if (needHref === null) return realFilename
-
-  const baseFilename = path.basename(realFilename)
-  const relativeFilename = path.relative(projectPath, realFilename)
-
-  const absolutePath = path.dirname(realFilename)
-  const relativePath = path.dirname(relativeFilename)
-
-  return {
-    href,
-    fileUrl,
-    filename,
-    realFilename,
-    baseFilename,
-    relativeFilename,
-    absolutePath,
-    relativePath,
-    projectPath,
-    entryAppPath
-  }
+  return getHandler(handler, 'session-protocol-handler', 'main', needCheckFile)
 }
 
 exports = module.exports = nodeUtils
@@ -414,10 +379,6 @@ exports.updateAppConfig = updateAppConfig
 exports.modifyAutoUpdateURL = modifyAutoUpdateURL
 exports.switchAppCommandLine = switchAppCommandLine
 
-exports.getProjectPath = getProjectPath
-exports.getEntryPath = getEntryPath
-exports.getEntryAppPath = getEntryAppPath
-exports.getEntryExtendPath = getEntryExtendPath
-exports.getEntryResourcePath = getEntryResourcePath
-exports.getProtocolHandler = getProtocolHandler
-exports.getEntryInformation = getEntryInformation
+exports.getHandler = getHandler
+exports.getProtocolWakeupHandler = getProtocolWakeupHandler
+exports.getSessionProtocolHandler = getSessionProtocolHandler

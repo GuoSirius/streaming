@@ -5,7 +5,9 @@ const { initialize } = require('@electron/remote/main')
 const electronConfig = require('electron-cfg')
 
 const merge = require('lodash/merge')
+const last = require('lodash/last')
 const isNil = require('lodash/isNil')
+const isFunction = require('lodash/isFunction')
 
 const { name } = require('../../package.json')
 
@@ -21,7 +23,8 @@ const {
   stringifyQueryString,
   getEntryInformation,
   modifyAutoUpdateURL,
-  switchAppCommandLine
+  switchAppCommandLine,
+  getProtocolWakeupHandler
 } = require('../preload/electron-path')
 
 const autoLaunch = require('./auto-launch')
@@ -109,7 +112,7 @@ function initializeApplication() {
   if (!gotTheLock) return app.quit()
 
   // Windows 和 Linux
-  app.on('second-instance', (event, commandLine, workingDirectory) => {
+  app.on('second-instance', (event, argv, workingDirectory, additionalData) => {
     // 用户正在尝试运行第二个实例，我们需要让焦点指向我们的窗口
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore()
@@ -118,8 +121,16 @@ function initializeApplication() {
     }
 
     // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
-    electronLog.info(commandLine, workingDirectory)
-    electronLog.info('Welcome Back', `You arrived from: ${commandLine.pop()}`)
+    const deepLinkUrl = last(argv)
+
+    electronLog.info(deepLinkUrl, argv, workingDirectory)
+    electronLog.info('Welcome Back', `You arrived from: ${deepLinkUrl}`)
+
+    const protocolWakeupHandler = getProtocolWakeupHandler()
+
+    if (isFunction(protocolWakeupHandler)) {
+      protocolWakeupHandler(event, deepLinkUrl, argv, workingDirectory, additionalData)
+    }
   })
 
   app.whenReady().then(() => {
