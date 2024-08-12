@@ -1,4 +1,4 @@
-const { ipcMain } = require('electron')
+const { BrowserWindow } = require('electron')
 
 const merge = require('lodash/merge')
 const isString = require('lodash/isString')
@@ -10,8 +10,10 @@ const { FALSITY_REGEXP, PROROCOL_WAKEUP_NOTIFICATION_EVENT, getAppConfig, parseQ
 
 const { IS_DEBUG } = getAppConfig()
 
-function protocolWakeupHandler(deepLinkUrl, event, argv, workingDirectory, additionalData) {
-  if (!deepLinkUrl || !isString(deepLinkUrl)) return
+function protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData) {
+  electronLog.log(!deepLinkUrl, !isString(deepLinkUrl), !(browserWindow instanceof BrowserWindow))
+
+  if (!deepLinkUrl || !isString(deepLinkUrl) || !(browserWindow instanceof BrowserWindow)) return
 
   let urlInstance = null
 
@@ -48,7 +50,11 @@ function protocolWakeupHandler(deepLinkUrl, event, argv, workingDirectory, addit
   // electronLog.info(deepLinkUrl)
   // electronLog.info({ protocol, host, port, hostname, origin, pathname, search, searchParams, hash, href, username, password })
 
-  ipcMain.send(PROROCOL_WAKEUP_NOTIFICATION_EVENT, queryString)
+  const { webContents } = browserWindow
+
+  electronLog.log('queryString', queryString)
+
+  webContents.send(PROROCOL_WAKEUP_NOTIFICATION_EVENT, queryString)
 }
 
 exports = module.exports = protocolWakeupHandler

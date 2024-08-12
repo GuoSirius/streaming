@@ -68,7 +68,7 @@ IPC_METHOD_LISTS.forEach(methodName => {
 function handleProtocolWakeup(callback) {
   if (!isFunction(callback)) return false
 
-  ipcMain.on(PROROCOL_WAKEUP_NOTIFICATION_EVENT, callback)
+  ipcRenderer.on(PROROCOL_WAKEUP_NOTIFICATION_EVENT, callback)
 
   return true
 }

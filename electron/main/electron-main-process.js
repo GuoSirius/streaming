@@ -118,8 +118,8 @@ function initializeApplication() {
   const deepLinkUrl = process.argv[1]
   const workingDirectory = path.dirname(process.argv[0])
 
-  if (deepLinkUrl && isFunction(protocolWakeupHandler)) {
-    protocolWakeupHandler(deepLinkUrl, null, process.argv, workingDirectory)
+  if (mainWindow && deepLinkUrl && isFunction(protocolWakeupHandler)) {
+    protocolWakeupHandler(mainWindow, deepLinkUrl, null, process.argv, workingDirectory)
   }
 
   if (process.defaultApp) {
@@ -131,11 +131,11 @@ function initializeApplication() {
   // Windows 和 Linux
   app.on('second-instance', (event, argv, workingDirectory, additionalData) => {
     // 用户正在尝试运行第二个实例，我们需要让焦点指向我们的窗口
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
+    if (!mainWindow) return
 
-      mainWindow.focus()
-    }
+    if (mainWindow.isMinimized()) mainWindow.restore()
+
+    mainWindow.focus()
 
     // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
     const deepLinkUrl = last(argv)
@@ -145,8 +145,8 @@ function initializeApplication() {
       electronLog.info('Welcome Back', `You arrived from: ${deepLinkUrl}`)
     }
 
-    if (isFunction(protocolWakeupHandler)) {
-      protocolWakeupHandler(deepLinkUrl, event, argv, workingDirectory, additionalData)
+    if (mainWindow && isFunction(protocolWakeupHandler)) {
+      protocolWakeupHandler(mainWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
     }
   })
 
