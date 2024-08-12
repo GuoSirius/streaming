@@ -8,6 +8,8 @@ require('./environment')
 const electronPath = require('./electron-path')
 const browserWindow = require('./browser-window')
 
+const { getPreloadContextBridge } = electronPath
+
 contextBridge.exposeInMainWorld('electronMainBridge', {
   node: () => process.versions.node,
   chrome: () => process.versions.chrome,
@@ -17,6 +19,7 @@ contextBridge.exposeInMainWorld('electronMainBridge', {
   getVersion: () => app.getVersion(),
   getPath: name => app.getPath(name),
   getAppPath: () => app.getAppPath(),
+  ...getPreloadContextBridge(),
   ...electronPath,
   ...browserWindow
 })

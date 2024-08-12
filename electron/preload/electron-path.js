@@ -9,6 +9,7 @@ const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isObjectLike = require('lodash/isObjectLike')
+const isPlainObject = require('lodash/isPlainObject')
 
 const slash = require('./slash')
 const nodeUtils = require('./node-utils')
@@ -269,8 +270,17 @@ function switchAppCommandLine(needSwitch = true) {
   }
 }
 
-function getHandler(handler, handlerName = 'protocol-wakeup-handler', handlerPath = 'main', needCheckFile = false) {
+function getHandler(
+  handler,
+  handlerName = 'protocol-wakeup-handler',
+  handlerPath = 'main',
+  needCheckFile = false,
+  allowPlainObject = false,
+  allowLoadDefaultRoot = true
+) {
   if (isFunction(handler)) return handler
+
+  if (allowPlainObject && isPlainObject(handler)) return handler
 
   if (isBoolean(handlerPath)) {
     needCheckFile = handlerPath
@@ -298,11 +308,15 @@ function getHandler(handler, handlerName = 'protocol-wakeup-handler', handlerPat
   if (!fsExtra.existsSync(handlerFilename)) {
     handlerFilename += '.js'
 
-    if (!fsExtra.existsSync(handlerFilename)) {
+    if (allowLoadDefaultRoot && !fsExtra.existsSync(handlerFilename)) {
       try {
         handler = require(`../${handlerPathName}`)
 
-        if (!isFunction(handler)) handler = null
+        if (isFunction(handler)) return handler
+
+        if (allowPlainObject && isPlainObject(handler)) return handler
+
+        handler = null
       } catch (error) {
         handler = null
 
@@ -323,11 +337,13 @@ function getHandler(handler, handlerName = 'protocol-wakeup-handler', handlerPat
   try {
     handler = require(handlerFilename)
 
-    if (!isFunction(handler)) {
-      handler = require(`../${handlerPathName}`)
+    if (allowLoadDefaultRoot && !isFunction(handler)) handler = require(`../${handlerPathName}`)
 
-      if (!isFunction(handler)) handler = null
-    }
+    if (isFunction(handler)) return handler
+
+    if (allowPlainObject && isPlainObject(handler)) return handler
+
+    handler = null
   } catch (error) {
     handler = null
 
@@ -335,6 +351,20 @@ function getHandler(handler, handlerName = 'protocol-wakeup-handler', handlerPat
   }
 
   return handler
+}
+
+function getPreloadContextBridge(preloadContextBridge, needCheckFile = false) {
+  if (isPlainObject(preloadContextBridge)) return preloadContextBridge
+
+  if (!isBoolean(preloadContextBridge) && !isFunction(preloadContextBridge)) preloadContextBridge = void 0
+
+  preloadContextBridge = getHandler(preloadContextBridge, 'index', 'preload', needCheckFile, true, false)
+
+  if (isFunction(preloadContextBridge)) preloadContextBridge = preloadContextBridge()
+
+  if (!isPlainObject(preloadContextBridge)) preloadContextBridge = {}
+
+  return preloadContextBridge
 }
 
 function getProtocolWakeupHandler(handler, needCheckFile = false) {
@@ -380,5 +410,6 @@ exports.modifyAutoUpdateURL = modifyAutoUpdateURL
 exports.switchAppCommandLine = switchAppCommandLine
 
 exports.getHandler = getHandler
+exports.getPreloadContextBridge = getPreloadContextBridge
 exports.getProtocolWakeupHandler = getProtocolWakeupHandler
 exports.getSessionProtocolHandler = getSessionProtocolHandler

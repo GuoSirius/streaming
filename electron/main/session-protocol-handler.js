@@ -10,7 +10,7 @@ const { getAppConfig, getProjectPath } = require('../preload/electron-path')
 
 const { getSessionProtocolHandlerInformation } = require('./session-protocol')
 
-const { IS_HISTORY_MODE, IS_SINGLE_PAGE_APPLICATION } = getAppConfig()
+const { IS_DEBUG, IS_HISTORY_MODE, IS_SINGLE_PAGE_APPLICATION } = getAppConfig()
 
 // https://developer.mozilla.org/en-US/docs/Web/API/URL
 // https://developer.mozilla.org/en-US/docs/Web/API/Request
@@ -29,7 +29,7 @@ function sessionProtocolHandler(request) {
   let _pathname = pathname
 
   if (_pathname === '/') {
-    electronLog.info('handlerPathname', { url, pathname, _pathname, handlerPathname })
+    if (IS_DEBUG) electronLog.info('handlerPathname', { url, pathname, _pathname, handlerPathname })
 
     _pathname = handlerPathname || 'index.html'
   }
@@ -67,7 +67,7 @@ function sessionProtocolHandler(request) {
 
       if (response) return response
     } else {
-      electronLog.info('notFound', { servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
+      if (IS_DEBUG) electronLog.info('notFound', { servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
 
       return new Response(`NOT FOUND: ${_pathname} !!!`, {
         status: 404,
@@ -82,7 +82,7 @@ function sessionProtocolHandler(request) {
   const fetch = sessionInstance?.fetch || net.fetch
 
   return fetch(fileUrl).catch(error => {
-    electronLog.log('fileUrl', { error, fileUrl, servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
+    if (IS_DEBUG) electronLog.log('fileUrl', { error, fileUrl, servePath, serveFilename, relativeFilename, directory, projectPath, _pathname })
 
     return Promise.reject(error)
   })
