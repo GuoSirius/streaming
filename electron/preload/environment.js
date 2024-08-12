@@ -3,6 +3,8 @@ const path = require('node:path')
 const dotenv = require('dotenv')
 const dotenvExpand = require('dotenv-expand')
 
+require('./js-utils')
+
 const config = dotenv.config({
   // debug: true,
   // path: path.resolve(process.cwd(), '.env'),

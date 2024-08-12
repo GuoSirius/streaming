@@ -38,6 +38,8 @@ try {
   remote = null
 }
 
+const PROROCOL_WAKEUP_NOTIFICATION_EVENT = 'protocol-wakeup-notification'
+
 const appName = app.getName()
 const appVersion = app.getVersion()
 
@@ -175,17 +177,17 @@ function getAppConfig() {
   entryAppConfigFilename = path.resolve(path.join(entryPath, `extend/config/${entryAppConfigFilename}.yaml`))
 
   // 加载 配置
-  const resourceConfig = loadYAML(resourceConfigFilename, electronLog.error)
-  const userDataConfig = loadYAML(userDataConfigFilename, electronLog.error)
+  const resourceConfig = loadYAML(resourceConfigFilename)
+  const userDataConfig = loadYAML(userDataConfigFilename)
 
-  const mineConfig = loadYAML(mineConfigFilename, electronLog.error)
-  const buildConfig = loadYAML(buildConfigFilename, electronLog.error)
-  const appConfig = loadYAML(appConfigFilename, electronLog.error)
-  const globalConfig = loadYAML(globalConfigFilename, electronLog.error)
+  const mineConfig = loadYAML(mineConfigFilename)
+  const buildConfig = loadYAML(buildConfigFilename)
+  const appConfig = loadYAML(appConfigFilename)
+  const globalConfig = loadYAML(globalConfigFilename)
 
-  const entryMineConfig = loadYAML(entryMineConfigFilename, electronLog.error)
-  const entryAppConfig = loadYAML(entryAppConfigFilename, electronLog.error)
-  const entryGlobalConfig = loadYAML(entryGlobalConfigFilename, electronLog.error)
+  const entryMineConfig = loadYAML(entryMineConfigFilename)
+  const entryAppConfig = loadYAML(entryAppConfigFilename)
+  const entryGlobalConfig = loadYAML(entryGlobalConfigFilename)
 
   // 合并 配置
   const applicationConfig = merge(
@@ -382,6 +384,8 @@ function getSessionProtocolHandler(handler, needCheckFile = false) {
 exports = module.exports = nodeUtils
 
 exports.nodeUtils = nodeUtils
+
+exports.PROROCOL_WAKEUP_NOTIFICATION_EVENT = PROROCOL_WAKEUP_NOTIFICATION_EVENT
 
 exports.appName = appName
 exports.appVersion = appVersion

@@ -2,6 +2,7 @@ const path = require('node:path')
 
 const { app, ipcMain, BrowserWindow } = require('electron')
 const { initialize } = require('@electron/remote/main')
+
 const electronConfig = require('electron-cfg')
 
 const merge = require('lodash/merge')
@@ -52,8 +53,6 @@ let mainWindow = null
 let hasInitialized = false
 
 initialize()
-
-initializeApplication()
 
 function createMainWindow() {
   if (mainWindow) return mainWindow

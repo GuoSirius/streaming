@@ -24,12 +24,18 @@ try {
   remote = null
 }
 
-function getRemote() {
-  return remote
+function getRemote(moduleName) {
+  if (!moduleName || !isString(moduleName)) {
+    return moduleName === true ? remote ?? electron : remote
+  }
+
+  return remote?.[moduleName] ?? getElectron(moduleName)
 }
 
-function getElectron() {
-  return electron
+function getElectron(moduleName) {
+  if (!moduleName || !isString(moduleName)) return electron
+
+  return electron?.[moduleName]
 }
 
 function createBrowserWindow(options, winURL = '') {
