@@ -1,9 +1,9 @@
 electronMainBridge.handleProtocolWakeup(protocolWakeupHandler)
 
 function protocolWakeupHandler(event, ...args) {
-  if (__electronLog) __electronLog.log('hasWakeuped' ,event, ...args)
+  if (typeof __electronLog !== typeof void 0) __electronLog.log('hasWakeuped', ...args)
 }
 
-exports = module.exports = protocolWakeupHandler
+// exports = module.exports = protocolWakeupHandler
 
-exports.protocolWakeupHandler = protocolWakeupHandler
+// exports.protocolWakeupHandler = protocolWakeupHandler
