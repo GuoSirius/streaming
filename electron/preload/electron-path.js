@@ -5,6 +5,7 @@ const fsExtra = require('fs-extra')
 const electron = require('electron')
 
 const merge = require('lodash/merge')
+const once = require('lodash/once')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
@@ -15,7 +16,6 @@ const slash = require('./slash')
 const nodeUtils = require('./node-utils')
 const electronLog = require('./electron-log')
 
-const { ipcRenderer } = electron
 const {
   APP_CONFIG,
   BUILD_CONFIG,
@@ -29,10 +29,14 @@ const {
 
 let remote = null
 let app = electron.app
+let ipcRenderer = electron.ipcRenderer
+let BrowserWindow = electron.BrowserWindow
 
 try {
   remote = require('@electron/remote')
   app = remote?.app || app
+  ipcRenderer = remote?.ipcRenderer || ipcRenderer
+  BrowserWindow = remote?.BrowserWindow || BrowserWindow
 } catch {
   // TODO 正运行在主进程
   remote = null
@@ -381,6 +385,46 @@ function getSessionProtocolHandler(handler, needCheckFile = false) {
   return getHandler(handler, 'session-protocol-handler', 'main', needCheckFile)
 }
 
+function protocolWakeup(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData) {
+  if (!(browserWindow instanceof BrowserWindow)) return false
+
+  const protocolWakeupHandler = getProtocolWakeupHandler()
+
+  if (!isFunction(protocolWakeupHandler)) return false
+
+  const { webContents } = browserWindow
+
+  const isLoading = webContents.isLoading()
+
+  if (!isLoading) {
+    return protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
+  }
+
+  electronLog.log('isLoading', isLoading)
+
+  const oncedHandler = once(protocolWakeupHandler)
+
+  webContents.once('dom-ready', e => {
+    electronLog.log('dom-ready', e)
+
+    oncedHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
+  })
+
+  webContents.once('did-finish-load', e => {
+    electronLog.log('did-finish-load', e)
+
+    oncedHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
+  })
+}
+
+function handleProtocolWakeup(callback) {
+  if (!isFunction(callback)) return false
+
+  ipcRenderer.on(PROROCOL_WAKEUP_NOTIFICATION_EVENT, callback)
+
+  return true
+}
+
 exports = module.exports = nodeUtils
 
 exports.nodeUtils = nodeUtils
@@ -417,3 +461,6 @@ exports.getHandler = getHandler
 exports.getPreloadContextBridge = getPreloadContextBridge
 exports.getProtocolWakeupHandler = getProtocolWakeupHandler
 exports.getSessionProtocolHandler = getSessionProtocolHandler
+
+exports.protocolWakeup = protocolWakeup
+exports.handleProtocolWakeup = handleProtocolWakeup

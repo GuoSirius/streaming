@@ -12,7 +12,7 @@ const electronPath = require('./electron-path')
 const browserWindow = require('./browser-window')
 
 const { getRemote } = browserWindow
-const { PROROCOL_WAKEUP_NOTIFICATION_EVENT, getPreloadContextBridge } = electronPath
+const { handleProtocolWakeup, getPreloadContextBridge } = electronPath
 
 const ipcMain = getRemote('ipcMain')
 
@@ -64,13 +64,5 @@ IPC_METHOD_LISTS.forEach(methodName => {
 
   electronAPI[`ipcm${upperFirst(methodName)}`] = method
 })
-
-function handleProtocolWakeup(callback) {
-  if (!isFunction(callback)) return false
-
-  ipcRenderer.on(PROROCOL_WAKEUP_NOTIFICATION_EVENT, callback)
-
-  return true
-}
 
 contextBridge.exposeInMainWorld('electronMainBridge', electronAPI)

@@ -25,7 +25,7 @@ const {
   getEntryInformation,
   modifyAutoUpdateURL,
   switchAppCommandLine,
-  getProtocolWakeupHandler
+  protocolWakeup
 } = require('../preload/electron-path')
 
 const autoLaunch = require('./auto-launch')
@@ -78,6 +78,11 @@ function createMainWindow() {
 
   if (isDev) mainWindow.webContents.openDevTools()
 
+  const deepLinkUrl = process.argv[1]
+  const workingDirectory = path.dirname(process.argv[0])
+
+  protocolWakeup(mainWindow, deepLinkUrl, null, process.argv, workingDirectory)
+
   return mainWindow
 }
 
@@ -113,15 +118,6 @@ function initializeApplication() {
 
   if (IS_DEBUG) electronLog.log('initializeApplication', process.argv)
 
-  const protocolWakeupHandler = getProtocolWakeupHandler()
-
-  const deepLinkUrl = process.argv[1]
-  const workingDirectory = path.dirname(process.argv[0])
-
-  if (mainWindow && deepLinkUrl && isFunction(protocolWakeupHandler)) {
-    protocolWakeupHandler(mainWindow, deepLinkUrl, null, process.argv, workingDirectory)
-  }
-
   if (process.defaultApp) {
     if (process.argv.length >= 2) {
       app.setAsDefaultProtocolClient(name, process.execPath, [path.resolve(process.argv[1])])
@@ -131,11 +127,11 @@ function initializeApplication() {
   // Windows 和 Linux
   app.on('second-instance', (event, argv, workingDirectory, additionalData) => {
     // 用户正在尝试运行第二个实例，我们需要让焦点指向我们的窗口
-    if (!mainWindow) return
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore()
 
-    if (mainWindow.isMinimized()) mainWindow.restore()
-
-    mainWindow.focus()
+      mainWindow.focus()
+    }
 
     // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
     const deepLinkUrl = last(argv)
@@ -145,9 +141,7 @@ function initializeApplication() {
       electronLog.info('Welcome Back', `You arrived from: ${deepLinkUrl}`)
     }
 
-    if (mainWindow && isFunction(protocolWakeupHandler)) {
-      protocolWakeupHandler(mainWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
-    }
+    protocolWakeup(mainWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
   })
 
   app.whenReady().then(() => {

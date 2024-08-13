@@ -11,9 +11,7 @@ const { FALSITY_REGEXP, PROROCOL_WAKEUP_NOTIFICATION_EVENT, getAppConfig, parseQ
 const { IS_DEBUG } = getAppConfig()
 
 function protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData) {
-  electronLog.log(!deepLinkUrl, !isString(deepLinkUrl), !(browserWindow instanceof BrowserWindow))
-
-  if (!deepLinkUrl || !isString(deepLinkUrl) || !(browserWindow instanceof BrowserWindow)) return
+  if (!deepLinkUrl || !isString(deepLinkUrl) || !(browserWindow instanceof BrowserWindow)) return false
 
   let urlInstance = null
 
@@ -22,7 +20,7 @@ function protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingD
   } catch (error) {
     if (IS_DEBUG) electronLog.error('deepLinkUrl', deepLinkUrl, error)
 
-    return
+    return false
   }
 
   const { protocol, host, port, hostname, origin, pathname, search, searchParams, hash, href, username, password } = urlInstance
@@ -52,9 +50,11 @@ function protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingD
 
   const { webContents } = browserWindow
 
-  electronLog.log('queryString', queryString)
+  if (IS_DEBUG) electronLog.log('queryString', queryString)
 
   webContents.send(PROROCOL_WAKEUP_NOTIFICATION_EVENT, queryString)
+
+  return true
 }
 
 exports = module.exports = protocolWakeupHandler

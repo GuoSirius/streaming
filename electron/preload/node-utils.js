@@ -25,6 +25,22 @@ const RELEASE_TYPE = process.env.RELEASE_TYPE
 const IS_MAIN = process.type === 'browser'
 const IS_RENDERER = process.type === 'renderer'
 
+function getNodeModule(moduleName) {
+  if (!moduleName || !isString(moduleName)) return null
+
+  try {
+    return require(`node:${moduleName}`)
+  } catch (error) {
+    try {
+      return require(moduleName)
+    } catch (error) {
+      return null
+    }
+  }
+
+  return null
+}
+
 function ensureDirSync(destPath, needSlash = false) {
   if (!destPath || !isString(destPath)) return false
 
@@ -175,7 +191,9 @@ exports.RELEASE_TYPE = RELEASE_TYPE
 exports.IS_MAIN = IS_MAIN
 exports.IS_RENDERER = IS_RENDERER
 
+exports.getNodeModule = getNodeModule
 exports.ensureDirSync = ensureDirSync
+
 exports.loadYAML = loadYAML
 exports.updateYAML = updateYAML
 
