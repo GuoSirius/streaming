@@ -43,6 +43,9 @@ function createBrowserWindow(options, winURL = '') {
   else if (isBoolean(options)) options = { fullscreen: options }
   else if (!isPlainObject(options)) options = {}
 
+  // url.fileURLToPath(new URL('../preload/index.mjs', import.meta.url))
+  const preloadFilename = path.join(__dirname, '../preload/index.js')
+
   options = merge({
     title: 'Electron',
     width: 960,
@@ -73,7 +76,7 @@ function createBrowserWindow(options, winURL = '') {
       minimumFontSize: 0,
       zoomFactor: 1,
       autoplayPolicy: 'no-user-gesture-required',
-      preload: path.join(__dirname, '../preload/index.js'),
+      preload: preloadFilename,
       sandbox: false,
       devTools: true,
       nodeIntegration: true,
@@ -138,6 +141,10 @@ function createBrowserWindow(options, winURL = '') {
     const allowCertificate = true
 
     callback(allowCertificate)
+  })
+
+  webContents.on('will-attach-webview', (e, webPreferences, params) => {
+    if (!webPreferences.preload) webPreferences.preload = preloadFilename
   })
 
   browserWindow.once('ready-to-show', () => {

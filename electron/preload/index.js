@@ -1,6 +1,8 @@
 const { ipcRenderer, contextBridge } = require('electron')
 const { app } = require('@electron/remote')
 
+const { exposeElectronAPI } = require('@electron-toolkit/preload')
+
 require('electron-log/preload')
 
 const upperFirst = require('lodash/upperFirst')
@@ -10,6 +12,8 @@ require('./environment')
 
 const electronPath = require('./electron-path')
 const browserWindow = require('./browser-window')
+
+exposeElectronAPI()
 
 const { getRemote } = browserWindow
 const { handleProtocolWakeup, getPreloadContextBridge } = electronPath
@@ -65,4 +69,5 @@ IPC_METHOD_LISTS.forEach(methodName => {
   electronAPI[`ipcm${upperFirst(methodName)}`] = method
 })
 
+contextBridge.exposeInMainWorld('electronAPI', electronAPI)
 contextBridge.exposeInMainWorld('electronMainBridge', electronAPI)

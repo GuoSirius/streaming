@@ -9,6 +9,7 @@ module.exports = {
     asar: true,
     osxSign: {},
     appCategoryType: 'public.app-category.' + name,
+    ignore: [],
     protocols: [
       {
         name: '流媒体播放器',

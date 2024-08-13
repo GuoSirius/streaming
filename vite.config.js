@@ -5,6 +5,9 @@ import { resolve } from 'node:path'
 import { loadEnv, defineConfig } from 'vite'
 
 import topLevelAwait from 'vite-plugin-top-level-await'
+import commonjsExternals from 'vite-plugin-commonjs-externals'
+
+const commonjsPackages = []
 
 // https://cn.vitejs.dev/config/
 export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
@@ -60,13 +63,17 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
     },
     define: {},
     resolve: {},
+    optimizeDeps: {
+      exclude: commonjsPackages
+    },
     plugins: [
       topLevelAwait({
         // The export name of top-level await promise for each chunk module
         promiseExportName: '__tla',
         // The function to generate import names of top-level await promise in each chunk module
         promiseImportName: i => `__tla_${i}`
-      })
+      }),
+      commonjsExternals({ externals: commonjsPackages })
     ]
   }
 
