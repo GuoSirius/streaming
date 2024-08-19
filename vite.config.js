@@ -9,11 +9,54 @@ import commonjsExternals from 'vite-plugin-commonjs-externals'
 
 const commonjsPackages = []
 
+const NODE_MAJOR_VERSION = 'node20'
+const LIBRARY_MAP = {
+  JSVendors: {
+    entry: resolve(__dirname, 'electron/vendors/js-esm-module.js'),
+    name: 'JSVendors',
+    fileName: 'js-vendors',
+  },
+  NodeVendors: {
+    entry: resolve(__dirname, 'electron/vendors/node-esm-module.js'),
+    name: 'NodeVendors',
+    fileName: 'node-vendors',
+    target: NODE_MAJOR_VERSION,
+  },
+  Vendors: {
+    entry: resolve(__dirname, 'electron/vendors/esm-module.js'),
+    name: 'Vendors',
+    fileName: 'vendors',
+    target: NODE_MAJOR_VERSION,
+  },
+  MainVendors: {
+    entry: resolve(__dirname, 'electron/vendors/main-esm-module.js'),
+    name: 'MainVendors',
+    fileName: 'main-vendors',
+    target: NODE_MAJOR_VERSION,
+  },
+  RendererVendors: {
+    entry: resolve(__dirname, 'electron/vendors/renderer-esm-module.js'),
+    name: 'RendererVendors',
+    fileName: 'renderer-vendors',
+    target: NODE_MAJOR_VERSION,
+  },
+  ElectronMainProcess: {
+    entry: resolve(__dirname, 'electron/main/electron-main-process.js'),
+    name: 'ElectronMainProcess',
+    fileName: 'electron-main-process',
+    target: NODE_MAJOR_VERSION,
+  }
+}
+
 // https://cn.vitejs.dev/config/
 export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
   // 根据当前工作目录中的 `mode` 加载 .env 文件
   // 设置第三个参数为 '' 来加载所有环境变量，而不管是否有 `VITE_` 前缀。
   const env = loadEnv(mode, process.cwd(), '')
+
+  const library = LIBRARY_MAP[env.BUILD_LIBRARY_NAME]
+
+  console.log(env, env.BUILD_LIBRARY_NAME, library)
 
   const commonConfig = {
     root: process.cwd(),
@@ -25,9 +68,9 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
     logLevel: 'info',
     clearScreen: true,
     build: {
-      target: 'node20',
-      // target: 'modules', // modules | esnext
-      modulePreload: { polyfill: false },
+      // target: 'node20',
+      target: library?.target || 'modules', // modules | esnext
+      modulePreload: { polyfill: !library },
       outDir: 'dist',
       assetsDir: 'assets', // 相对于 outDir
       assetsInlineLimit: 4096,
@@ -35,10 +78,9 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       // cssTarget: 'modules', // 与 target 一致
       sourcemap: true,
       lib: {
-        entry: resolve(__dirname, 'electron/vendors/node-esm-module.js'),
-        // entry: resolve(__dirname, 'electron/vendors/renderer-esm-module.js'),
-        name: 'NodeVendors',
-        fileName: 'node-vendors',
+        entry: library?.entry,
+        name: library?.name,
+        fileName: library?.fileName,
         formats: ['es', 'cjs', 'umd'], // es | cjs | umd | iife
       },
       ssr: false,
