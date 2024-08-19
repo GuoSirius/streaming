@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 
 import { loadEnv, defineConfig } from 'vite'
 
+import legacy from '@vitejs/plugin-legacy'
 import topLevelAwait from 'vite-plugin-top-level-await'
 import commonjsExternals from 'vite-plugin-commonjs-externals'
 
@@ -109,6 +110,7 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       exclude: commonjsPackages
     },
     plugins: [
+      legacy({ polyfills: !library }),
       topLevelAwait({
         // The export name of top-level await promise for each chunk module
         promiseExportName: '__tla',
