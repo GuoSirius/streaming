@@ -114,7 +114,9 @@
 
               <el-row v-if="canShowVideo" :gutter="12" :style="rowStyle">
                 <el-col v-for="item in videoKeyLists" :key="item" :span="videoSpan">
-                  <div class="device-col-content">视频 {{ item }}</div>
+                  <div class="device-col-content">
+                    <video muted controls playsinline webkit-playsinline :src="videoContent[item]" class="device-col-content-video"></video>
+                  </div>
                 </el-col>
               </el-row>
             </div>
@@ -180,7 +182,7 @@
           <!-- 设备控制 end -->
 
           <!-- 预览视频 start -->
-          <div v-show="isVisibleForPreviewVideo && canPreviewVideo" ref="deviceControlPreviewVideoDialog" class="device-control-dialog">
+          <div v-show="!!isVisibleForPreviewVideo && canPreviewVideo" ref="deviceControlPreviewVideoDialog" class="device-control-dialog">
             <div class="device-control-dialog-header">
               <i
                 class="fa-solid fa-xmark device-control-dialog-header-close"
@@ -345,7 +347,13 @@
         class="device-dialog"
         @open="openDialogForViewVideoHandler()"
         @close="closeDialogForViewVideoHandler()"
-      ></el-dialog>
+      >
+        <div v-if="isVisibleForViewVideo" class="device-view-video-main">
+          <div v-for="item in videoKeyLists" :key="item" class="device-view-video-content">
+            <video muted controls playsinline webkit-playsinline :src="videoContent[item]" class="device-view-video-content-video"></video>
+          </div>
+        </div>
+      </el-dialog>
       <!-- 查看视频 end -->
     </div>
 
