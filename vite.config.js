@@ -57,8 +57,6 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
 
   const library = LIBRARY_MAP[env.BUILD_LIBRARY_NAME]
 
-  console.log(env, env.BUILD_LIBRARY_NAME, library)
-
   const commonConfig = {
     root: process.cwd(),
     base: '/',
