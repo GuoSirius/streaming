@@ -191,6 +191,12 @@ exports = module.exports = getLinkUrl
 
 exports.getLinkUrl = getLinkUrl
 
+exports.jsYamlLoad = load
+exports.jsYamlDump = dump
+
+exports.qsParse = parse
+exports.qsStringify = stringify
+
 exports.NONE_REGEXP = NONE_REGEXP
 exports.TRUTH_REGEXP = TRUTH_REGEXP
 exports.FALSITY_REGEXP = FALSITY_REGEXP

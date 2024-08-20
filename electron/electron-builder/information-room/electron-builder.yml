@@ -48,7 +48,6 @@ files:
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
   - '!.*'
   - '!*.config.*'
-  - '!*.{yml,yaml}'
   - '!*.{yml,yaml,json,lock}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
