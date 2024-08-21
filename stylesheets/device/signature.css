@@ -31,3 +31,29 @@
   height: auto;
   line-height: 1.5;
 }
+
+.device-view-video-main {
+  position: relative;
+  text-align: center;
+  white-space: nowrap;
+  overflow: auto;
+}
+
+.device-view-video-content {
+  display: inline-block;
+  width: 400px;
+  height: 300px;
+  margin: auto 6px;
+  position: relative;
+}
+
+.device-view-video-content-video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}

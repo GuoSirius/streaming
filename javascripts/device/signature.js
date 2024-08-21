@@ -685,6 +685,13 @@ $(function() {
             updateViewerJs()
           })
         },
+        isVisibleForViewVideo: function(val, oldVal) {
+          var canShowVideo = this.canShowVideo
+
+          val = !!val
+
+          this.isVisibleForViewVideo = val && canShowVideo
+        },
         isSFPing: function(val, oldVal) {
           if (!lodash.isBoolean(val)) {
             this.isSFPing = !!val

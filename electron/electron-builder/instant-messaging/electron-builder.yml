@@ -48,7 +48,6 @@ files:
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
   - '!.*'
   - '!*.config.*'
-  - '!*.{yml,yaml}'
   - '!*.{yml,yaml,json,lock}'
   - '!h5splayer/doc${/*}'
   - '!electron/*.{sh,yml}'
@@ -61,7 +60,7 @@ files:
   - 'electron/electron-builder/instant-messaging/app/**/*'
   - 'electron/electron-builder/instant-messaging/extend/**/*'
   - 'electron/electron-builder/instant-messaging/resources/**/*'
-  - '!electron/electron-builder/instant-messaging/extend/{config,}${/*}'
+  - '!electron/electron-builder/instant-messaging/extend/{config}${/*}'
   - 'electron/electron-builder/instant-messaging/extend/config/{global-config,${env.APP_CONFIG}}.yaml'
 
 # A glob patterns relative to the project directory
