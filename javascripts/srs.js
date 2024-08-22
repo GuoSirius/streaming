@@ -317,6 +317,12 @@ $(function() {
           .on('canplay', function(e) {
             // console.log('h5streamVideo canplay')
 
+            if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) {
+              debouncedTrySwitchWithoutAudio.cancel()
+
+              debouncedTrySwitchWithoutAudio = null
+            }
+
             if (!muted && hasAudio) {
               if (h5streamVideoDom) h5streamVideoDom.muted = false
 
@@ -348,6 +354,8 @@ $(function() {
           })
           .on('waiting', function(e) {
             // console.log('h5streamVideo waiting')
+
+            if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) debouncedTrySwitchWithoutAudio()
 
             if (!isPlayback) return
 
@@ -506,8 +514,9 @@ $(function() {
 
       if (autoplay) {
         player = _player
+        needPausePlay = false
 
-        playH5Stream()
+        playH5Stream(void 0, void 0, true)
       }
     } else if (CustomValidator.checkExtension(stream, 'm3u8', isWithHash)) {
       // Start play HLS.
@@ -526,8 +535,9 @@ $(function() {
         // console.log(Hls.Events.MEDIA_ATTACHED, eventName, data)
 
         player = _player
+        needPausePlay = needPausePlay && !autoplay
 
-        if (autoplay) playH5Stream()
+        if (autoplay) playH5Stream(void 0, void 0, true)
       })
 
       _player.loadSource(src)
@@ -548,6 +558,16 @@ $(function() {
     return _player
   }
 
+  function trySwitchWithoutAudio() {
+    if (!hasAudio) return false
+
+    WindowQueryString.openWindowWithSpecifiedData(location.href, { hasAudio: false }, false)
+
+    return true
+  }
+
+  var debouncedTrySwitchWithoutAudio = lodash.debounce(trySwitchWithoutAudio, 5000, { leading: false, trailing: true })
+
   function togglePlay() {
     var paused = !h5streamVideoDom || h5streamVideoDom.paused
 
@@ -559,7 +579,7 @@ $(function() {
     return paused
   }
 
-  function playH5Stream(isForce, needMuted) {
+  function playH5Stream(isForce, needMuted, isAutoPlay) {
     // console.log('playH5Stream============================', isForce, needMuted)
     if (playH5streamPromise) return playH5streamPromise
 
@@ -568,8 +588,11 @@ $(function() {
     dealPlayIcon()
 
     isForce = isForce || !player
+    isAutoPlay = isAutoPlay === true
 
-    var playerPromise = createPlayer(isForce)
+    var playerPromise = Promise.resolve(player)
+
+    if (isForce || !isAutoPlay) playerPromise = createPlayer(isForce)
 
     playH5streamPromise = playerPromise
       .then(function(playerInstance) {
