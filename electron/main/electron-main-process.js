@@ -77,11 +77,12 @@ function createMainWindow() {
   if (!options.fullscreen) mainWindow.setFullScreen(false)
 
   if (isDev) mainWindow.webContents.openDevTools()
+  else {
+    const deepLinkUrl = process.argv[1]
+    const workingDirectory = path.dirname(process.argv[0])
 
-  const deepLinkUrl = process.argv[1]
-  const workingDirectory = path.dirname(process.argv[0])
-
-  protocolWakeup(mainWindow, deepLinkUrl, null, process.argv, workingDirectory)
+    protocolWakeup(mainWindow, deepLinkUrl, null, process.argv, workingDirectory)
+  }
 
   return mainWindow
 }
@@ -133,15 +134,17 @@ function initializeApplication() {
       mainWindow.focus()
     }
 
-    // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
-    const deepLinkUrl = last(argv)
+    if (!isDev) {
+      // 命令行是一个字符串数组，其中最后一个元素是深度链接的URL。
+      const deepLinkUrl = last(argv)
 
-    if (IS_DEBUG) {
-      electronLog.info(deepLinkUrl, argv, workingDirectory)
-      electronLog.info('Welcome Back', `You arrived from: ${deepLinkUrl}`)
+      if (IS_DEBUG) {
+        electronLog.info(deepLinkUrl, argv, workingDirectory)
+        electronLog.info('Welcome Back', `You arrived from: ${deepLinkUrl}`)
+      }
+
+      protocolWakeup(mainWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
     }
-
-    protocolWakeup(mainWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
   })
 
   app.whenReady().then(() => {
@@ -158,7 +161,7 @@ function initializeApplication() {
   app.on('open-url', (event, url) => {
     event.preventDefault()
 
-    electronLog.info('欢迎回来', `导向自: ${url}`)
+    if (IS_DEBUG) electronLog.info('欢迎回来', `导向自: ${url}`)
   })
 
   app.on('window-all-closed', () => {

@@ -22,8 +22,8 @@ const APP_CONFIG = process.env.APP_CONFIG
 const BUILD_CONFIG = process.env.BUILD_CONFIG
 const RELEASE_TYPE = process.env.RELEASE_TYPE
 
-const IS_MAIN = process.type === 'browser'
-const IS_RENDERER = process.type === 'renderer'
+const IS_MAIN = typeof process === 'object' && process.type === 'browser'
+const IS_RENDERER = typeof process === 'undefined' || process.type === 'renderer' || process.type === 'worker'
 
 function getNodeModule(moduleName) {
   if (!moduleName || !isString(moduleName)) return null

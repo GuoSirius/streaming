@@ -42,6 +42,8 @@ try {
   remote = null
 }
 
+const IS_ELECTRON_DEVELOPMENT = +process.env.ELECTRON_IS_DEV === 1 || !app.isPackaged
+
 const PROROCOL_WAKEUP_NOTIFICATION_EVENT = 'protocol-wakeup-notification'
 
 const appName = app.getName()
@@ -428,6 +430,8 @@ function handleProtocolWakeup(callback) {
 exports = module.exports = nodeUtils
 
 exports.nodeUtils = nodeUtils
+
+exports.IS_ELECTRON_DEVELOPMENT = IS_ELECTRON_DEVELOPMENT
 
 exports.PROROCOL_WAKEUP_NOTIFICATION_EVENT = PROROCOL_WAKEUP_NOTIFICATION_EVENT
 

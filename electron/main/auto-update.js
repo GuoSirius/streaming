@@ -2,7 +2,13 @@ const { autoUpdater } = require('electron-updater')
 
 const electronLog = require('../preload/electron-log')
 
-autoUpdater.logger = electronLog
+const { updateElectronLogTransport } = electronLog
+
+const autoUpdateLogger = electronLog.create({ logId: 'electron-updater' })
+
+updateElectronLogTransport(autoUpdateLogger, 'auto-updater')
+
+autoUpdater.logger = autoUpdateLogger
 
 function autoUpdate() {
   autoUpdater.checkForUpdatesAndNotify()
