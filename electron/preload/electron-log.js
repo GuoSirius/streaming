@@ -3,6 +3,7 @@ const path = require('node:path')
 const merge = require('lodash/merge')
 const trim = require('lodash/trim')
 const isEmpty = require('lodash/isEmpty')
+const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
@@ -80,6 +81,18 @@ function updateElectronLogTransport(electronLogInstance, transportOptions = true
   return true
 }
 
+function createElectronLogInstance(logOptions, transportOptions = true) {
+  if (isString(logOptions)) logOptions = { logId: logOptions }
+  else if (isArray(logOptions)) logOptions = { levels: logOptions }
+  else if (!isPlainObject(logOptions)) logOptions = {}
+
+  const electronLogInstance = electronLog.create(logOptions)
+
+  updateElectronLogTransport(electronLogInstance, transportOptions)
+
+  return electronLogInstance
+}
+
 exports = module.exports = electronLog
 
 exports.electronLog = electronLog
@@ -92,3 +105,5 @@ exports.ElectronLogger = Logger
 
 exports.resolveElectronLogPath = resolveElectronLogPath
 exports.updateElectronLogTransport = updateElectronLogTransport
+
+exports.createElectronLogInstance = createElectronLogInstance

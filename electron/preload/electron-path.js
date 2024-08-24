@@ -56,6 +56,8 @@ const contentPath = path.dirname(app.getPath('exe'))
 const resourcePath = path.join(contentPath, 'resources')
 const appPath = path.join(resourcePath, 'app.asar')
 
+const { IS_DEBUG } = getAppConfig()
+
 function getPath(name = 'appData') {
   return app.getPath(name)
 }
@@ -328,7 +330,7 @@ function getHandler(
       } catch (error) {
         handler = null
 
-        electronLog.error(handlerFilename, error)
+        if (IS_DEBUG) electronLog.error(handlerFilename, error)
       }
 
       return handler
@@ -355,7 +357,7 @@ function getHandler(
   } catch (error) {
     handler = null
 
-    electronLog.error(handlerFilename, error)
+    if (IS_DEBUG) electronLog.error(handlerFilename, error)
   }
 
   return handler
@@ -402,18 +404,18 @@ function protocolWakeup(browserWindow, deepLinkUrl, event, argv, workingDirector
     return protocolWakeupHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
   }
 
-  electronLog.log('isLoading', isLoading)
+  if (IS_DEBUG) electronLog.log('isLoading', isLoading)
 
   const oncedHandler = once(protocolWakeupHandler)
 
   webContents.once('dom-ready', e => {
-    electronLog.log('dom-ready', e)
+    if (IS_DEBUG) electronLog.log('dom-ready', e)
 
     oncedHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
   })
 
   webContents.once('did-finish-load', e => {
-    electronLog.log('did-finish-load', e)
+    if (IS_DEBUG) electronLog.log('did-finish-load', e)
 
     oncedHandler(browserWindow, deepLinkUrl, event, argv, workingDirectory, additionalData)
   })

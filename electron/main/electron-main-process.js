@@ -38,6 +38,7 @@ const electronDevtoolsInstaller = require('./electron-devtools-installer')
 
 const {
   IS_DEBUG,
+  ENABLE_APPLICATION_LOG,
   INDEX_FILE_URL,
   ENTRY_QUERY_STRING,
   USE_ELECTRON_SERVE,
@@ -98,7 +99,8 @@ function initializeApplication() {
   // you can assume that another instance of your application is already running with the lock and exit immediately.
   if (!gotTheLock) return void app.quit()
 
-  // electronReloader()
+  // if (isDev) electronReloader()
+
   switchAppCommandLine()
 
   if (allowUseServe) {
@@ -112,7 +114,7 @@ function initializeApplication() {
     autoLaunch(name)
   }
 
-  if (isDev || IS_DEBUG) {
+  if (isDev || IS_DEBUG || ENABLE_APPLICATION_LOG) {
     electronDebug({ isEnabled: true, showDevTools: isDev })
     electronDevtoolsInstaller()
   }

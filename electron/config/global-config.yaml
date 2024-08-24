@@ -1,5 +1,7 @@
 # 是否调试模式，默认: false
 IS_DEBUG: false
+# 是否开启应用日志，默认: false
+ENABLE_APPLICATION_LOG: false
 # 接口基础地址
 BASE_URL: https://10.74.127.128:19020
 # WebSocket 地址
