@@ -65,9 +65,16 @@ function createBrowserWindow(options, winURL = '') {
     disableAutoHideCursor: true,
     paintWhenInitiallyHidden: true, // Setting this to false will cause the ready-to-show event to not fire.
     backgroundColor: '#80ffff',
+    // https://www.electronjs.org/docs/latest/tutorial/window-customization#window-controls-overlay
+    // titleBarOverlay: true,
+    // titleBarOverlay: {
+    //   height: 32, // 高度
+    //   color: '#00000000', // 背景颜色
+    //   symbolColor: 'rgba(0, 0, 0, 1)' // 图标颜色
+    // },
     // titleBarStyle: 'hidden', // hidden hiddenInset customButtonsOnHover
-    // transparent: true,
-    // frame: false,
+    // transparent: true, // On Windows, does not work unless the window is frameless.
+    // frame: false, // Specify false to create a frameless window. Default is true.
     opacity: 1,
     webPreferences: {
       // partition: 'persist:mine-session',
@@ -106,6 +113,17 @@ function createBrowserWindow(options, winURL = '') {
   winURL = options.winURL || winURL
   delete options.winURL
 
+  const { titleBarOverlay } = options
+
+  const titleBarOverlayWidth = 136
+
+  let titleBarOverlayHeight = 32
+
+  if (titleBarOverlay === true) titleBarOverlayHeight = 32
+  else if (isPlainObject(titleBarOverlay)) {
+    titleBarOverlayHeight = Math.max(+titleBarOverlay.height || 0, 0) || titleBarOverlayHeight
+  } else titleBarOverlayHeight = 0
+
   const browserWindow = new BrowserWindow(options)
 
   const { webContents } = browserWindow
@@ -141,6 +159,44 @@ function createBrowserWindow(options, winURL = '') {
     const allowCertificate = true
 
     callback(allowCertificate)
+  })
+
+  webContents.on('did-finish-load', () => {
+    webContents.insertCSS(`
+      .electron-app-draggable-area,
+      .electron-app-draggable-region,
+      .electron-application-draggable-area,
+      .electron-application-draggable-region {
+        -webkit-app-region: drag;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .electron-app-undraggable-area,
+      .electron-app-undraggable-region,
+      .electron-application-undraggable-area,
+      .electron-application-undraggable-region {
+        -webkit-app-region: no-drag;
+        user-select: auto;
+        -webkit-user-select: auto;
+      }
+
+      .electron-title-bar-overlay,
+      .electron-title-bar-overlay-margin,
+      .electron-title-bar-overlay-padding {
+        --title-bar-overlay-width: ${titleBarOverlayWidth}px;
+        --title-bar-overlay-height: ${titleBarOverlayHeight}px;
+      }
+
+      .electron-title-bar-overlay,
+      .electron-title-bar-overlay-padding {
+        padding-right: ${titleBarOverlayWidth}px !important;
+      }
+
+      .electron-title-bar-overlay-margin {
+        margin-right: ${titleBarOverlayWidth}px !important;
+      }
+    `)
   })
 
   webContents.on('will-attach-webview', (e, webPreferences, params) => {
