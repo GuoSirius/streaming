@@ -42,7 +42,7 @@ try {
   remote = null
 }
 
-const IS_ELECTRON_DEVELOPMENT = +process.env.ELECTRON_IS_DEV === 1 || !app.isPackaged
+const IS_ELECTRON_DEVELOPMENT = TRUTH_REGEXP.test(process.env.ELECTRON_IS_DEV) || !app.isPackaged
 
 const PROROCOL_WAKEUP_NOTIFICATION_EVENT = 'protocol-wakeup-notification'
 
@@ -157,7 +157,7 @@ function realUserAppPath(filename, isUserData = true, needSlash = false) {
   return filePath
 }
 
-function getAppConfig() {
+function getAppConfig(needIncludeUserConfig = !IS_ELECTRON_DEVELOPMENT) {
   const DEFAULT_CONFIG_FILENAME = 'global-config'
   const DEFAULT_CONFIG_YAML = `${DEFAULT_CONFIG_FILENAME}.yaml`
 
@@ -185,8 +185,8 @@ function getAppConfig() {
   entryAppConfigFilename = path.resolve(path.join(entryPath, `extend/config/${entryAppConfigFilename}.yaml`))
 
   // 加载 配置
-  const resourceConfig = loadYAML(resourceConfigFilename)
-  const userDataConfig = loadYAML(userDataConfigFilename)
+  const resourceConfig = needIncludeUserConfig ? loadYAML(resourceConfigFilename) : {}
+  const userDataConfig = needIncludeUserConfig ? loadYAML(userDataConfigFilename) : {}
 
   const mineConfig = loadYAML(mineConfigFilename)
   const buildConfig = loadYAML(buildConfigFilename)
@@ -226,6 +226,8 @@ function updateAppConfig(contentJSON = {}) {
   const appConfig = getAppConfig()
 
   contentJSON = merge({}, appConfig, contentJSON)
+
+  if (IS_ELECTRON_DEVELOPMENT) return contentJSON
 
   updateYAML(resourceConfigFilename, contentJSON, electronLog.error)
   updateYAML(userDataConfigFilename, contentJSON, electronLog.error)
