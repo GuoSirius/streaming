@@ -4,6 +4,7 @@ const electron = require('electron')
 const { enable } = require('@electron/remote/main')
 
 const merge = require('lodash/merge')
+const cloneDeep = require('lodash/cloneDeep')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
@@ -119,10 +120,16 @@ function createBrowserWindow(options, winURL = '') {
 
   let titleBarOverlayHeight = 32
 
-  if (titleBarOverlay === true) titleBarOverlayHeight = 32
-  else if (isPlainObject(titleBarOverlay)) {
+  if (isPlainObject(titleBarOverlay)) {
     titleBarOverlayHeight = Math.max(+titleBarOverlay.height || 0, 0) || titleBarOverlayHeight
-  } else titleBarOverlayHeight = 0
+
+    titleBarOverlay.height = titleBarOverlayHeight
+  } else if (titleBarOverlay !== true) {
+    titleBarOverlayHeight = Math.max(+titleBarOverlay || 0, 0)
+
+    if (titleBarOverlayHeight) options.titleBarOverlay = { height: titleBarOverlayHeight, color: '#00000000' }
+    else options.titleBarOverlay = false
+  }
 
   const browserWindow = new BrowserWindow(options)
 
@@ -161,7 +168,23 @@ function createBrowserWindow(options, winURL = '') {
     callback(allowCertificate)
   })
 
-  webContents.on('did-finish-load', () => {
+  webContents.setWindowOpenHandler(details => {
+    return {
+      action: 'allow', // allow deny
+      // By default, child windows are closed when their opener is closed. This can be changed by specifying outlivesOpener: true
+      outlivesOpener: false,
+      // overrideBrowserWindowOptions: cloneDeep(options),
+      createWindow(webContentsViewOptions) {
+        webContentsViewOptions = merge(options, webContentsViewOptions)
+
+        const browserWindow = createBrowserWindow(webContentsViewOptions)
+
+        return browserWindow.webContents
+      }
+    }
+  })
+
+  webContents.on('did-finish-load', e => {
     webContents.insertCSS(`
       .electron-app-draggable-area,
       .electron-app-draggable-region,

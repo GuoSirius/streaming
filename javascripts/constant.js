@@ -13,7 +13,11 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
-  var needConsoleBan = !FALSITY_REGEXP.test(queryString.needConsoleBan) && !window.electronMainBridge && false
+  var needConsoleBan =
+    !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
+    !window.electronMainBridge &&
+    !window.electronAPI &&
+    !/^(localhost|127\.0\.0\.1|10\.74\.127\.(126|128))$/i.test(location.hostname)
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
