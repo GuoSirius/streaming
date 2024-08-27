@@ -65,7 +65,7 @@ function createBrowserWindow(options, winURL = '') {
     acceptFirstMouse: true,
     disableAutoHideCursor: true,
     paintWhenInitiallyHidden: true, // Setting this to false will cause the ready-to-show event to not fire.
-    backgroundColor: '#80ffff',
+    backgroundColor: '#f3f3f3',
     // https://www.electronjs.org/docs/latest/tutorial/window-customization#window-controls-overlay
     // titleBarOverlay: true,
     // titleBarOverlay: {
@@ -114,7 +114,7 @@ function createBrowserWindow(options, winURL = '') {
   winURL = options.winURL || winURL
   delete options.winURL
 
-  const { titleBarOverlay } = options
+  const { show, titleBarOverlay } = options
 
   const titleBarOverlayWidth = 136
 
@@ -175,7 +175,7 @@ function createBrowserWindow(options, winURL = '') {
       outlivesOpener: false,
       // overrideBrowserWindowOptions: cloneDeep(options),
       createWindow(webContentsViewOptions) {
-        webContentsViewOptions = merge(options, webContentsViewOptions)
+        webContentsViewOptions = merge(options, webContentsViewOptions, { show })
 
         const browserWindow = createBrowserWindow(webContentsViewOptions)
 
