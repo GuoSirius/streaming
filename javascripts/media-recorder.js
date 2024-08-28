@@ -18,6 +18,7 @@ $(function() {
 
   var getFilePath = DSW_CONSTANT.getFilePath
   var formatDuration = DSW_CONSTANT.formatDuration
+  var forceSecureLink = DSW_CONSTANT.forceSecureLink
   var calculateDuration = DSW_CONSTANT.calculateDuration
 
   var queryString = WindowQueryString.getQueryString()
@@ -88,9 +89,7 @@ $(function() {
   function initializeMediaRecorder() {
     if (platform.name === IE_NAME) return alert('请使用 Chrome 等主流浏览器！！！')
 
-    if (!/^\s*https:\/\//i.test(location.href) && !/^\s*https?:\/\/(127\.0\.0\.1|localhost)/i.test(location.href)) {
-      location.href = location.href.replace(/^\s*[^:]+/i, 'https')
-    }
+    if (forceSecureLink()) return
 
     startConfetti()
     dealButtonStatus()

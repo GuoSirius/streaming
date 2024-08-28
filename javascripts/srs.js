@@ -55,12 +55,22 @@ $(function() {
   var paramString = stringify(params)
 
   var streamUrl = src
-  var streamSearch = streamUrl.split('?')
   var streamHash = streamUrl.split('#')
 
-  streamUrl = streamSearch[0] + '?' + (streamSearch[1] ? streamSearch[1] + '&' : '') + paramString + '#' + (streamHash[1] || '')
+  streamUrl = streamHash[0]
+  streamHash = streamHash[1] || ''
 
-  streamUrl = lodash.trim(streamUrl, '?#')
+  var streamSearch = streamUrl.split('?')
+
+  streamUrl = streamSearch[0]
+  streamSearch = streamSearch[1] || ''
+
+  streamHash = streamHash ? '#' + streamHash : ''
+  streamSearch = WindowQueryString.getQueryString(streamSearch, params)
+
+  streamUrl = WindowQueryString.getLinkUrl(streamUrl, streamSearch) + streamHash
+
+  streamUrl = lodash.trim(streamUrl, '?&#')
 
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
@@ -315,7 +325,7 @@ $(function() {
             if (player) startFaceTrack(h5streamVideoDom)
           })
           .on('canplay', function(e) {
-            // console.log('h5streamVideo canplay')
+            console.log('h5streamVideo canplay')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) {
               debouncedTrySwitchWithoutAudio.cancel()
@@ -353,7 +363,7 @@ $(function() {
             dealProgressBar(elapsedTotalDuration)
           })
           .on('waiting', function(e) {
-            // console.log('h5streamVideo waiting')
+            console.log('h5streamVideo waiting')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) debouncedTrySwitchWithoutAudio()
 
@@ -465,7 +475,11 @@ $(function() {
   }
 
   function createNativePlayer() {
-    var parsed = SRS.parseUrl(src)
+    var playUrl = src
+
+    playUrl = streamUrl
+
+    var parsed = SRS.parseUrl(playUrl)
 
     var schema = parsed.schema
     var stream = parsed.stream
@@ -482,7 +496,7 @@ $(function() {
     if (CustomValidator.checkExtension(stream, 'mp4', isWithHash)) {
       srsType = 'mp4'
 
-      $h5streamVideo.attr('src', src)
+      $h5streamVideo.attr('src', playUrl)
 
       _player = h5streamVideoDom
     } else if (CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)) {
@@ -500,7 +514,7 @@ $(function() {
 
       _player = mpegts.createPlayer({
         type: srsType,
-        url: src,
+        url: playUrl,
         isLive: isLive,
         cors: true,
         hasVideo: true ,
@@ -540,7 +554,7 @@ $(function() {
         if (autoplay) playH5Stream(void 0, void 0, true)
       })
 
-      _player.loadSource(src)
+      _player.loadSource(playUrl)
 
       _player.attachMedia(h5streamVideoDom)
     } else if (CustomValidator.checkExtension(stream, 'mpd', isWithHash)) {
@@ -550,7 +564,7 @@ $(function() {
 
       _player = dashjs.MediaPlayer().create()
 
-      _player.initialize(h5streamVideoDom, src, autoplay)
+      _player.initialize(h5streamVideoDom, playUrl, autoplay)
     }
 
     if (_player) player = _player

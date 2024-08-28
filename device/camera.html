@@ -51,6 +51,15 @@
                 class="device-realtime-preview-image"
                 @error="realtimePreviewErrorHandler()"
               />
+              <video
+                v-else-if="isStreamMode && !!mediaStream"
+                ref="deviceStreamVideo"
+                muted
+                autoplay
+                playsinline
+                webkit-playsinline
+                class="device-stream-video h5stream-video"
+              ></video>
               <iframe
                 v-else-if="isIframeMode"
                 ref="streamPlayerIframe"
@@ -228,6 +237,8 @@
     <script src="../owner/window-query-string.bundle.js"></script>
     <script src="../owner/element-resize-observer.bundle.js"></script>
 
+    <script src="../owner/face-api.bundle.js"></script>
+
     <script src="../owner/camera/high-speed-camera.bundle.js"></script>
     <script src="../owner/camera/koda-camera-service.bundle.js"></script>
     <script src="../owner/camera/hardware-integration.bundle.js"></script>
@@ -236,6 +247,8 @@
     <script src="../javascripts/storage.js"></script>
     <script src="../javascripts/request.js"></script>
     <script src="../javascripts/postmate-iframe.js"></script>
+
+    <script src="../javascripts/face-tracking.js"></script>
 
     <script src="../javascripts/element-ui.js"></script>
 

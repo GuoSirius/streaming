@@ -8,6 +8,10 @@ $(function() {
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
 
+  var getFilePath = DSW_CONSTANT.getFilePath
+
+  var TRIM_PATH_REGEXP = /\/(device|demo)\/$/i
+
   var queryString = WindowQueryString.getQueryString()
 
   var objectFit = queryString.objectFit
@@ -21,8 +25,19 @@ $(function() {
   else if (objectFit !== 'cover') objectFit = 'fill'
 
   needFaceApi = TRUTH_REGEXP.test(needFaceApi)
-  needTracking = TRUTH_REGEXP.test(needTracking)
+  needTracking = TRUTH_REGEXP.test(needTracking) && !needFaceApi
   keepLatestFace = keepLatestFace != null && !FALSITY_REGEXP.test(keepLatestFace)
+
+  var needFaceAllTrait = queryString.needFaceAllTrait != null && !FALSITY_REGEXP.test(queryString.needFaceAllTrait)
+
+  var useTinyModel = !FALSITY_REGEXP.test(queryString.useTinyModel)
+  var needFaceLandmark = !FALSITY_REGEXP.test(queryString.needFaceLandmark)
+  var needDetectAllFace = !FALSITY_REGEXP.test(queryString.needDetectAllFace)
+
+  var needAgeEstimation = queryString.needAgeEstimation == null ? needFaceAllTrait : !FALSITY_REGEXP.test(queryString.needAgeEstimation)
+  var needFaceDescriptor = queryString.needFaceDescriptor == null ? needFaceAllTrait : !FALSITY_REGEXP.test(queryString.needFaceDescriptor)
+  var needFaceExpression = queryString.needFaceExpression == null ? needFaceAllTrait : !FALSITY_REGEXP.test(queryString.needFaceExpression)
+  var needGenderRecognition = queryString.needGenderRecognition == null ? needFaceAllTrait : !FALSITY_REGEXP.test(queryString.needGenderRecognition)
 
   if (platform.name === IE_NAME) {
     window.startFaceTrack = lodash.noop
@@ -31,8 +46,16 @@ $(function() {
     return
   }
 
-  // var faceApiInstance = new FaceApi.FaceApi('face-model', false)
-  var faceApiInstance = new FaceApi.FaceApi('face-model/vladmandic')
+  var filePath = getFilePath()
+  var baseModelUrl = 'face-model'
+
+  filePath = filePath.replace(TRIM_PATH_REGEXP, '/')
+  baseModelUrl += '/vladmandic'
+
+  baseModelUrl = filePath + baseModelUrl
+
+  // var faceApiInstance = new FaceApi.FaceApi(baseModelUrl, false)
+  var faceApiInstance = new FaceApi.FaceApi(baseModelUrl)
   window.faceApiInstance = faceApiInstance
 
   var $parent = null
@@ -93,14 +116,14 @@ $(function() {
 
     options = lodash.merge({
       input: videoDom,
-      needDetectAllFace: true,
-      useTinyModel: true,
+      useTinyModel: useTinyModel,
+      needFaceLandmark: needFaceLandmark,
+      needDetectAllFace: needDetectAllFace,
       // useTinyFaceDetector: 0.6,
-      needFaceLandmark: true,
-      needFaceDescriptor: false,
-      needFaceExpression: false,
-      needAgeEstimation: false,
-      needGenderRecognition: false
+      needAgeEstimation: needAgeEstimation,
+      needFaceDescriptor: needFaceDescriptor,
+      needFaceExpression: needFaceExpression,
+      needGenderRecognition: needGenderRecognition
     }, options)
 
     console.log('startFaceTrack')
@@ -108,9 +131,11 @@ $(function() {
 
     if (needFaceApi) {
       faceApiInstance.stopTracking()
+
       return faceApiInstance.startRecognize(options)
     } else if (needTracking) {
       faceApiInstance.stopRecognize()
+
       return faceApiInstance.startTracking(options)
     }
 

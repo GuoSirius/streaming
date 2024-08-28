@@ -40,6 +40,10 @@
   transform: translate(-50%, -50%);
 }
 
+.device-content .device-stream-video {
+  background-color: black;
+}
+
 .device-content .el-row {
   height: 100%;
   position: relative;
@@ -258,7 +262,7 @@
   width: 480px;
   height: 360px;
   position: absolute;  /* top: 0;
-          right: 0; */
+            right: 0; */
   top: 42px;
   left: 2px;
   border: 1px solid #0df;

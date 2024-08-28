@@ -9,6 +9,7 @@ $(function() {
 
   var IE_NAME = DSW_CONSTANT.IE_NAME
   var NAMESPACE = DSW_CONSTANT.NAMESPACE
+  var IS_SECURE_LINK = DSW_CONSTANT.IS_SECURE_LINK
   var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
   var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
   var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
@@ -18,6 +19,8 @@ $(function() {
   var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
 
   var DEFAULT_VIEWERJS_OPTIONS = DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS
+
+  var forceSecureLink = DSW_CONSTANT.forceSecureLink
 
   // 私有常量定义 start
   var DEVICE_NAMESPACE = 'camera'
@@ -85,6 +88,13 @@ $(function() {
     DEVICE_NAME_FOR_ZLM_WVP,
     DEVICE_NAME_FOR_H5STREAM
   ]
+
+  var DEVICE_SECURE_LISTS = [DEVICE_NAME_FOR_USB]
+
+  if (IS_SECURE_LINK) {
+    DEVICE_OPTIONS.push({ label: 'USB 摄像头-HTTPS', value: DEVICE_NAME_FOR_USB })
+    DEVICE_NAME_LISTS.push(DEVICE_NAME_FOR_USB)
+  }
   // 私有常量定义 end
 
   var getFilePath = DSW_CONSTANT.getFilePath
@@ -102,7 +112,7 @@ $(function() {
   var deviceName = queryString.deviceName
   var deviceUsage = queryString.deviceUsage
 
-  var device = getDeviceNameAndAlias(deviceName)
+  var device = getDeviceNameAndAlias(deviceName, true)
   var isValidAliasName = device.isValidAliasName
   var isValidDeviceName = device.isValidDeviceName
 
@@ -138,6 +148,8 @@ $(function() {
   var allowSwitchDevice = queryString.allowSwitchDevice != null && !FALSITY_REGEXP.test(queryString.allowSwitchDevice)
   var allowEmptyConfirm = queryString.allowEmptyConfirm != null && !FALSITY_REGEXP.test(queryString.allowEmptyConfirm)
   var needOperationButton = queryString.needOperationButton != null && !FALSITY_REGEXP.test(queryString.needOperationButton)
+
+  var hasAudio = queryString.hasAudio != null && !FALSITY_REGEXP.test(queryString.hasAudio)
 
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
@@ -227,6 +239,7 @@ $(function() {
           photoLists: stagingData.imageLists,
 
           isTakingPhoto: false,
+          mediaStream: null,
           realtimePreviewImage: '',
 
           needPreview: needPreview,
@@ -236,15 +249,30 @@ $(function() {
         }
       },
       computed: {
+        canOperate: function() {
+          var random = this.random
+
+          return !!deviceInstance
+        },
         isImageMode: function() {
           var deviceName = this.deviceName
 
           return DEVICE_IMAGE_LISTS.includes(deviceName)
         },
+        isStreamMode: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_STREAM_LISTS.includes(deviceName)
+        },
         isIframeMode: function() {
           var deviceName = this.deviceName
 
           return DEVICE_IFRAME_LISTS.includes(deviceName)
+        },
+        isSecureMode: function() {
+          var deviceName = this.deviceName
+
+          return DEVICE_SECURE_LISTS.includes(deviceName)
         },
         iframeSrc: function() {
           var deviceName = this.deviceName
@@ -275,11 +303,17 @@ $(function() {
         canTakePhoto: function() {
           var random = this.random
           var photoCount = this.photoCount
+          var mediaStream = this.mediaStream
+          var isStreamMode = this.isStreamMode
           var isIframeMode = this.isIframeMode
           var isTakingPhoto = this.isTakingPhoto
           var realtimePreviewImage = this.realtimePreviewImage
 
-          return (!maxImageCount || maxImageCount > photoCount) && !isTakingPhoto && (isIframeMode || !!(deviceInstance && realtimePreviewImage))
+          return (
+            !isTakingPhoto &&
+            (!maxImageCount || maxImageCount > photoCount) &&
+            (isIframeMode || (isStreamMode && !!mediaStream) || !!(deviceInstance && realtimePreviewImage))
+          )
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
@@ -408,6 +442,7 @@ $(function() {
     var photoLists = appInstance.photoLists
 
     var isTakingPhoto = appInstance.isTakingPhoto
+    var mediaStream = appInstance.mediaStream
     var realtimePreviewImage = appInstance.realtimePreviewImage
 
     var needPreview = appInstance.needPreview
@@ -419,8 +454,11 @@ $(function() {
     var imageSrcKey = appInstance.imageSrcKey
 
     // 计算属性
+    var canOperate = appInstance.canOperate
     var isImageMode = appInstance.isImageMode
+    var isStreamMode = appInstance.isStreamMode
     var isIframeMode = appInstance.isIframeMode
+    var isSecureMode = appInstance.isSecureMode
     var iframeSrc = appInstance.iframeSrc
     var cameraCount = appInstance.cameraCount
     var photoCount = appInstance.photoCount
@@ -438,14 +476,18 @@ $(function() {
       iframeKey: iframeKey,
       photoLists: photoLists,
       isTakingPhoto: isTakingPhoto,
+      mediaStream: mediaStream,
       realtimePreviewImage: realtimePreviewImage,
       needPreview: needPreview,
       allowSwitchDevice: allowSwitchDevice,
       allowEmptyConfirm: allowEmptyConfirm,
       needOperationButton: needOperationButton,
       imageSrcKey: imageSrcKey,
+      canOperate: canOperate,
       isImageMode: isImageMode,
+      isStreamMode: isStreamMode,
       isIframeMode: isIframeMode,
+      isSecureMode: isSecureMode,
       iframeSrc: iframeSrc,
       cameraCount: cameraCount,
       photoCount: photoCount,
@@ -520,14 +562,20 @@ $(function() {
   }
 
   // 获取 设备名称及别名
-  function getDeviceNameAndAlias(name) {
+  function getDeviceNameAndAlias(name, needRedirect) {
     name = lodash.toLower(name)
+    needRedirect = needRedirect === true
 
     var alias = DEVICE_NAME_MAP[name]
 
     var aliasName = alias || name
     var isValidAliasName = DEVICE_NAME_LISTS.includes(aliasName)
     var isValidDeviceName = DEVICE_NAME_LISTS.includes(deviceName)
+
+    if (!IS_SECURE_LINK && needRedirect) {
+      if (!isValidAliasName && DEVICE_SECURE_LISTS.includes(aliasName)) forceSecureLink()
+      if (!isValidDeviceName && DEVICE_SECURE_LISTS.includes(deviceName)) forceSecureLink()
+    }
 
     var validDeviceName = ''
 
@@ -1113,10 +1161,57 @@ $(function() {
     appInstance.realtimePreviewImage = realtimePreviewUrl
   }
 
+  // 更新 视频流
+  function updateVideoStream(mediaStream, isRecursion) {
+    mediaStream = mediaStream instanceof MediaStream ? mediaStream : null
+    isRecursion = isRecursion === true
+
+    if (!appInstance) return
+
+    var $refs = appInstance.$refs
+
+    appInstance.mediaStream = mediaStream
+
+    if (!$refs) return
+
+    var deviceStreamVideo = $refs.deviceStreamVideo
+
+    if (!deviceStreamVideo) {
+      if (!isRecursion && lodash.isFunction(appInstance.$nextTick)) {
+        appInstance.$nextTick(function() {
+          updateVideoStream(mediaStream, true)
+        })
+      }
+
+      return
+    }
+
+    deviceStreamVideo.srcObject = mediaStream
+
+    if (mediaStream) startFaceTrack(deviceStreamVideo)
+  }
+
+  // 获取 视频流
+  function getVideoStream(camera) {
+    camera = getCamera(camera)
+
+    return GetAvailableMedia.getAvailableMedia({ video: camera, audio: hasAudio }, true).then(function(mediaStream) {
+      updateVideoStream(mediaStream)
+
+      return mediaStream
+    })
+  }
+
   // 打开 摄像头
   function openCamera(needSwitchCamera) {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       handshakeCallGet('refresh', true)
+
+      return true
+    }
+
+    if (deviceName === DEVICE_NAME_FOR_USB) {
+      getVideoStream()
 
       return true
     }
@@ -1160,6 +1255,12 @@ $(function() {
   function switchCamera(camera) {
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
       handshakeCallGet('refresh')
+
+      return true
+    }
+
+    if (deviceName === DEVICE_NAME_FOR_USB) {
+      getVideoStream(camera)
 
       return true
     }
@@ -1218,6 +1319,15 @@ $(function() {
       return true
     }
 
+    if (deviceName === DEVICE_NAME_FOR_USB) {
+      if (appInstance) {
+        GetAvailableMedia.stopMediaStreamTrack(appInstance.mediaStream)
+        appInstance.mediaStream = null
+      }
+
+      return true
+    }
+
     if (!deviceInstance) return false
 
     camera = getCamera(camera)
@@ -1255,19 +1365,15 @@ $(function() {
     dealTakePhotoResult.needAppendToPhotoLists = needAppendToPhotoLists
 
     if (DEVICE_IFRAME_LISTS.includes(deviceName)) {
-      if (appInstance) appInstance.isTakingPhoto = true
+      return takePhotoHandler(handshakeCallGet('snapshot'))
+    }
 
-      return handshakeCallGet('snapshot')
-        .then(function(result) {
-          dealTakePhotoResult(result)
+    if (deviceName === DEVICE_NAME_FOR_USB) {
+      var deviceStreamVideo = null
 
-          return result
-        })
-        .finally(function() {
-          if (appInstance) appInstance.isTakingPhoto = false
+      if (appInstance && appInstance.$refs) deviceStreamVideo = appInstance.$refs.deviceStreamVideo
 
-          delete dealTakePhotoResult.needAppendToPhotoLists
-        })
+      return takePhotoHandler(GetAvailableMedia.snapshot(deviceStreamVideo))
     }
 
     if (!deviceInstance) {
@@ -1299,20 +1405,7 @@ $(function() {
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
       if (lodash.isFunction(deviceInstance.getPreviewURL)) {
-        return CanvasFamily.getImageBlobCanvas(realtimePreviewImage)
-          .then(function(result) {
-            delete result.canvas
-            delete result.context
-
-            dealTakePhotoResult(result)
-
-            return result
-          })
-          .finally(function() {
-            if (appInstance) appInstance.isTakingPhoto = false
-
-            delete dealTakePhotoResult.needAppendToPhotoLists
-          })
+        return takePhotoHandler(CanvasFamily.getImageBlobCanvas(realtimePreviewImage))
       } else deviceInstance.takePhoto(cameraIndex)
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM) {
       deviceInstance.takePhoto(cameraIndex)
@@ -1320,17 +1413,7 @@ $(function() {
       cameraIndex = +cameraIndex
       cameraIndex = lodash.isNil(cameraIndex) ? void 0 : cameraIndex
 
-      return deviceInstance.takePhoto(cameraIndex)
-        .then(function(result) {
-          dealTakePhotoResult(result)
-
-          return result
-        })
-        .finally(function() {
-          if (appInstance) appInstance.isTakingPhoto = false
-
-          delete dealTakePhotoResult.needAppendToPhotoLists
-        })
+      return takePhotoHandler(deviceInstance.takePhoto(cameraIndex))
     } else if (deviceName === DEVICE_NAME_FOR_USB_DSW) {
       var takePhotoResult = dealTakePhotoResult(deviceInstance.cameraBase64)
 
@@ -1352,6 +1435,31 @@ $(function() {
         dealTakePhotoResult(new Error('拍照超时！！！'))
       }, 3000)
     })
+  }
+
+  function takePhotoHandler(takePhotoPromise) {
+    if (appInstance) appInstance.isTakingPhoto = true
+
+    if (!takePhotoPromise || !lodash.isFunction(takePhotoPromise.then) || !lodash.isFunction(takePhotoPromise.finally)) {
+      takePhotoPromise = Promise.reject(new Error('请传入合法拍照 承诺！！！'))
+    }
+
+    return takePhotoPromise
+      .then(function(result) {
+        if (result) {
+          delete result.canvas
+          delete result.context
+        }
+
+        dealTakePhotoResult(result)
+
+        return result
+      })
+      .finally(function() {
+        if (appInstance) appInstance.isTakingPhoto = false
+
+        delete dealTakePhotoResult.needAppendToPhotoLists
+      })
   }
 
   // 处理 拍照结果，仅返回 null 或者 真实有效的拍照结果
@@ -1632,6 +1740,16 @@ $(function() {
 
           updateCameraLists(deviceNameLists, true)
         }
+      })
+    } else if (deviceName === DEVICE_NAME_FOR_USB) {
+      GetAvailableMedia.getDeviceLists(true, true).then(function(mediaDeviceInfoLists) {
+        mediaDeviceInfoLists.forEach(function(item) {
+          item.value = item.deviceId
+        })
+
+        deviceNameLists = mediaDeviceInfoLists
+
+        updateCameraLists(deviceNameLists, true)
       })
     } else _deviceInstance = null
 

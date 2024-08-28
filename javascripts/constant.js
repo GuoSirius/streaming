@@ -11,6 +11,8 @@ $(function() {
   var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
   var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
 
+  var IS_SECURE_LINK = /^https:$/i.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
+
   var queryString = WindowQueryString.getQueryString()
 
   var needConsoleBan =
@@ -22,6 +24,7 @@ $(function() {
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
     NAMESPACE: 'device-streaming',
+    IS_SECURE_LINK: IS_SECURE_LINK,
     ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
     SRS_VHOST_PLACEHOLDER: '...vhost...',
@@ -64,6 +67,13 @@ $(function() {
       var filePath = origin + pathname + path
 
       return filePath
+    },
+    forceSecureLink: function() {
+      if (IS_SECURE_LINK) return false
+
+      location.href = location.href.replace(/^\s*[^:]+/i, 'https')
+
+      return true
     },
     formatDuration: function(deltaDatetime, unit) {
       deltaDatetime = deltaDatetime == null ? 0 : deltaDatetime
@@ -166,7 +176,7 @@ $(function() {
   $(document).on('contextmenu', function(e) {
     e.preventDefault()
 
-    console.log('Built on 2024-09-10 18:00:00')
+    console.log('Built on 2024-10-10 18:00:00')
   })
 
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
