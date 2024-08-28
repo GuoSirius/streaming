@@ -42,6 +42,7 @@ const {
   INDEX_FILE_URL,
   ENTRY_QUERY_STRING,
   USE_ELECTRON_SERVE,
+  ALLOW_HTTP_AS_SECURE_PROTOCOL,
   DESKTOP_UPDATE_URL,
   SESSION_PARTITION,
   BROWSER_WINDOW_OPTIONS
@@ -104,8 +105,8 @@ function initializeApplication() {
   switchAppCommandLine()
 
   if (allowUseServe) {
-    loadURL = handleSessionProtocol({ scheme: name, file: INDEX_FILE_URL, partition: SESSION_PARTITION }, USE_ELECTRON_SERVE)
-  }
+    loadURL = handleSessionProtocol({ scheme: name, file: INDEX_FILE_URL, partition: SESSION_PARTITION }, USE_ELECTRON_SERVE, ALLOW_HTTP_AS_SECURE_PROTOCOL)
+  } else if (ALLOW_HTTP_AS_SECURE_PROTOCOL) handleSessionProtocol(null, USE_ELECTRON_SERVE, ALLOW_HTTP_AS_SECURE_PROTOCOL)
 
   if (!isDev) {
     modifyAutoUpdateURL(DESKTOP_UPDATE_URL)

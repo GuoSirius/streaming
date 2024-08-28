@@ -14,6 +14,8 @@ INDEX_FILE_URL: index.html
 ENTRY_QUERY_STRING: null
 # 是否使用 协议服务，默认: false
 USE_ELECTRON_SERVE: false
+# 是否允许 HTTP 作为安全协议，默认: true
+ALLOW_HTTP_AS_SECURE_PROTOCOL: true
 # 是否单页应用 SPA ，默认: false
 IS_SINGLE_PAGE_APPLICATION: false
 # 是否 HISTORY 模式，默认: false

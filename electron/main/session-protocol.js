@@ -22,9 +22,14 @@ const HANDLER_INFORMATION_KEY = 'handler-information'
 
 let hasRegisterSchemesAsPrivileged = false
 
-function handleSessionProtocol(options, useElectronServe = false) {
-  if (useElectronServe !== true) {
-    return registerSchemesAsPrivileged(options, useElectronServe)
+function handleSessionProtocol(options, useElectronServe = false, allowedSecureProtocolLists = []) {
+  if (isArray(useElectronServe)) {
+    allowedSecureProtocolLists = useElectronServe
+    useElectronServe = false
+  }
+
+  if (isNil(options) || useElectronServe !== true) {
+    return registerSchemesAsPrivileged(options, useElectronServe, allowedSecureProtocolLists)
   }
 
   if (isString(options)) options = { scheme: options }
@@ -57,7 +62,7 @@ function handleSessionProtocol(options, useElectronServe = false) {
   return loadURL
 }
 
-function registerSchemesAsPrivileged(options = 'app', handler = null) {
+function registerSchemesAsPrivileged(options = 'app', handler = null, allowedSecureProtocolLists = []) {
   if (hasRegisterSchemesAsPrivileged) return null
 
   if (isNil(options)) options = []

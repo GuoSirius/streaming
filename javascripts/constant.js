@@ -12,19 +12,20 @@ $(function() {
   var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
 
   var IS_SECURE_LINK = /^https:$/i.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
+  var IS_ELECTRON_APPLICATION = !!(window.electronAPI || window.electronMainBridge)
 
   var queryString = WindowQueryString.getQueryString()
 
   var needConsoleBan =
+    !IS_ELECTRON_APPLICATION &&
     !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
-    !window.electronMainBridge &&
-    !window.electronAPI &&
     !/^(localhost|127\.0\.0\.1|10\.74\.127\.(126|128))$/i.test(location.hostname)
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
     NAMESPACE: 'device-streaming',
     IS_SECURE_LINK: IS_SECURE_LINK,
+    IS_ELECTRON_APPLICATION: IS_ELECTRON_APPLICATION,
     ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
     SRS_VHOST_PLACEHOLDER: '...vhost...',
@@ -68,8 +69,10 @@ $(function() {
 
       return filePath
     },
-    forceSecureLink: function() {
-      if (IS_SECURE_LINK) return false
+    forceSecureLink: function(needIgnoreElectron) {
+      needIgnoreElectron = needIgnoreElectron === true
+
+      if (IS_SECURE_LINK || (!needIgnoreElectron && IS_ELECTRON_APPLICATION)) return false
 
       location.href = location.href.replace(/^\s*[^:]+/i, 'https')
 
