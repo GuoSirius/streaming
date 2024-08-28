@@ -1190,6 +1190,7 @@ $(function() {
     deviceStreamVideo.srcObject = mediaStream
 
     if (mediaStream) startFaceTrack(deviceStreamVideo)
+    else stopFaceTrack()
   }
 
   // 获取 视频流
@@ -1261,6 +1262,7 @@ $(function() {
     }
 
     if (deviceName === DEVICE_NAME_FOR_USB) {
+      closeCamera(camera)
       getVideoStream(camera)
 
       return true
@@ -1321,10 +1323,9 @@ $(function() {
     }
 
     if (deviceName === DEVICE_NAME_FOR_USB) {
-      if (appInstance) {
-        GetAvailableMedia.stopMediaStreamTrack(appInstance.mediaStream)
-        appInstance.mediaStream = null
-      }
+      if (appInstance) GetAvailableMedia.stopMediaStreamTrack(appInstance.mediaStream)
+
+      updateVideoStream()
 
       return true
     }
