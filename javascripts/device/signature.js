@@ -89,6 +89,7 @@ $(function() {
   var DEVICE_NAME_FOR_YIGUANG = 'yiguang' // 益光签捺板，最初用于广州笔录
   var DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO = 'gosuncn-pdf-video' // 高新兴PDF签捺板，带录像，最初用于广州笔录
   var DEVICE_NAME_FOR_ONLY_ZHIANG_FP = 'only-zhiang-fp' // 指昂捺印板
+  var DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP = 'only-zkteco-fp' // 中控捺印板
 
   var DEFAULT_DEVICE_NAME = DEVICE_NAME_FOR_HANVON
 
@@ -99,11 +100,13 @@ $(function() {
     { label: '鑫图签捺板-带录像', value: DEVICE_NAME_FOR_XINTU_VIDEO },
     { label: '益光签捺板', value: DEVICE_NAME_FOR_YIGUANG },
     { label: '高新兴PDF签捺板-带录像', value: DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO },
-    { label: '指昂捺印板', value: DEVICE_NAME_FOR_ONLY_ZHIANG_FP }
+    { label: '指昂捺印板', value: DEVICE_NAME_FOR_ONLY_ZHIANG_FP },
+    { label: '中控捺印板', value: DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP }
   ]
 
   var DEVICE_NAME_MAP = {
-    'only-hanvon-signature': DEVICE_NAME_FOR_ONLY_HANVON
+    'only-hanvon-signature': DEVICE_NAME_FOR_ONLY_HANVON,
+    'only-zhongkong-fp': DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP
   }
 
   var DEVICE_NAME_LISTS = [
@@ -113,7 +116,8 @@ $(function() {
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
     DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO,
-    DEVICE_NAME_FOR_ONLY_ZHIANG_FP
+    DEVICE_NAME_FOR_ONLY_ZHIANG_FP,
+    DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP
   ]
 
   var DEVICE_INDEPENDENT_SIGNATURE_LISTS = [
@@ -131,7 +135,8 @@ $(function() {
     DEVICE_NAME_FOR_XINTU_VIDEO,
     DEVICE_NAME_FOR_YIGUANG,
     DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO,
-    DEVICE_NAME_FOR_ONLY_ZHIANG_FP
+    DEVICE_NAME_FOR_ONLY_ZHIANG_FP,
+    DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP
   ]
 
   var DEVICE_WITH_PDF_LISTS = [

@@ -1194,7 +1194,7 @@ $(function() {
             readCard()
           })
 
-        _deviceInstance.on(CONSTANT.VCE_READ_CARD, function(result) {
+        _deviceInstance.on(CONSTANT.READ_CARD_EVENT, function(result) {
           var data = result.data
 
           dealReadCardResult(data)
