@@ -65,9 +65,24 @@ function handleSessionProtocol(options, useElectronServe = false, allowedSecureP
 function registerSchemesAsPrivileged(options = 'app', handler = null, allowedSecureProtocolLists = []) {
   if (hasRegisterSchemesAsPrivileged) return null
 
+  let handlerMap = {}
+
+  if (isArray(handler)) {
+    allowedSecureProtocolLists = handler
+    handler = null
+  } else if (isPlainObject(handler)) {
+    handlerMap = handler
+    handler = null
+  }
+
+  if (allowedSecureProtocolLists === true) allowedSecureProtocolLists = ['http']
+  else if (isNil(allowedSecureProtocolLists) || allowedSecureProtocolLists === false) allowedSecureProtocolLists = []
+  else allowedSecureProtocolLists = castArray(allowedSecureProtocolLists)
+
   if (isNil(options)) options = []
 
   options = castArray(options)
+  options = options.concat(allowedSecureProtocolLists)
 
   options = options.map(item => {
     if (isString(item)) item = { scheme: item }
@@ -125,7 +140,11 @@ function registerSchemesAsPrivileged(options = 'app', handler = null, allowedSec
       delete item.directory
       delete item.partition
 
-      const sessionProtocolHandler = getSessionProtocolHandler(handler)
+      if (/^(https?|file)$/i.test(scheme)) return null
+
+      let sessionProtocolHandler = handlerMap[scheme] ?? handler
+
+      sessionProtocolHandler = getSessionProtocolHandler(sessionProtocolHandler)
 
       if (!isFunction(sessionProtocolHandler)) return null
 
