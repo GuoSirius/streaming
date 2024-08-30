@@ -1929,8 +1929,6 @@ $(function() {
     ) {
       deviceInstance.use()
       deviceInstance.disconnect()
-    } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      stopRecord()
     }
 
     dealSFPResult(new Error('设备或者服务已关闭，请开启后刷新重试！！！'))
@@ -1965,13 +1963,15 @@ $(function() {
     if (deviceName === DEVICE_NAME_FOR_HANVON || deviceName === DEVICE_NAME_FOR_ONLY_HANVON) {
       deviceInstance.releaseDevice()
     } else if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
-      // deviceInstance[method]()
+      stopRecord()
     } else if (deviceName === DEVICE_NAME_FOR_XINTU_VIDEO) {
-      // deviceInstance[method]()
+      stopRecord()
     } else if (deviceName === DEVICE_NAME_FOR_YIGUANG) {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
-      // deviceInstance[method]()
+      stopRecord()
+    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
+      deviceInstance.stopCollectFingerprint()
     }
 
     return true
@@ -3162,6 +3162,8 @@ $(function() {
   // TODO 以下方法有待考虑是否真的需要暴露给用户使用
   DSW_HANDSHAKE_MODEL.openDevice = openDevice
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
+  DSW_HANDSHAKE_MODEL.openSFPBoard = openSFPBoard
+  DSW_HANDSHAKE_MODEL.closeSFPBoard = closeSFPBoard
   DSW_HANDSHAKE_MODEL.startRecord = startRecord
   DSW_HANDSHAKE_MODEL.stopRecord = stopRecord
   DSW_HANDSHAKE_MODEL.mergeSFP = mergeSFP
