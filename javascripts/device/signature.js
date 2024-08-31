@@ -852,8 +852,8 @@ $(function() {
         signatureHandler: function(needRecord) {
           invokeSignature(needRecord)
         },
-        fingerprintHandler: function(needRecord) {
-          collectFingerprint(needRecord)
+        fingerprintHandler: function(needRecord, needContinueRead) {
+          collectFingerprint(needRecord, needContinueRead)
         },
         signPDFHandler: function(needRecord) {
           var pdfUrl = this.pdfUrl
@@ -1970,7 +1970,7 @@ $(function() {
       // deviceInstance[method]()
     } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
       stopRecord()
-    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
+    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP || deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) {
       deviceInstance.stopCollectFingerprint()
     }
 
@@ -2008,7 +2008,7 @@ $(function() {
   }
 
   // 采集 指纹
-  function collectFingerprint(needRecord) {
+  function collectFingerprint(needRecord, needContinueRead) {
     if (!DEVICE_INDEPENDENT_FINGERPRINT_LISTS.includes(deviceName)) {
       return Promise.reject(new Error('该设备不支持独立捺印功能！！！'))
     }
@@ -2019,11 +2019,11 @@ $(function() {
       return Promise.reject(new Error('设备正忙，或者尚未初始化，再或者设备不支持捺印功能！！！'))
     }
 
-    return dealSFPProcess(FINGERPRINT_KEY, needRecord)
+    return dealSFPProcess(FINGERPRINT_KEY, needRecord, needContinueRead)
   }
 
   // 处理 签字、捺印 流程
-  function dealSFPProcess(action, needRecord) {
+  function dealSFPProcess(action, needRecord, needContinueRead) {
     needRecord = needRecord === true
 
     var method = ''
@@ -2033,7 +2033,9 @@ $(function() {
     } else if (action === FINGERPRINT_KEY) {
       method = 'collectFingerprint'
 
-      if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) method = 'startCollectFingerprint'
+      if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP || deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) {
+        method = 'startCollectFingerprint'
+      }
     } else if (action === SFP_KEY) {
       method = 'invokeSFP'
     }
@@ -2051,7 +2053,7 @@ $(function() {
     // TODO 是否真的需要自动开启录制，有待考虑，实践出真知
     // if (appInstance) enableRecord = enableRecord || appInstance.enableRecord
 
-    if (enableRecord) recordPromise = startRecord()
+    if (enableRecord && DEVICE_WITH_VIDEO_LISTS.includes(deviceName)) recordPromise = startRecord()
 
     return recordPromise.then(function(result) {
       if (appInstance) appInstance.isSFPing = true
@@ -2074,8 +2076,10 @@ $(function() {
         deviceInstance[method](options)
       } else if (deviceName === DEVICE_NAME_FOR_GOSUNCN_PDF_VIDEO) {
         deviceInstance[method](options)
-      } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
-        return deviceInstance[method](options)
+      } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP || deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) {
+        options = {}
+
+        return deviceInstance[method](options, needContinueRead)
           .then(function(result) {
             const data = result.data
 
@@ -2650,6 +2654,7 @@ $(function() {
     var DEVICE_NAME_MAP = {}
 
     var isRecording = false
+    var requestPromise = null
 
     if (
       deviceName === DEVICE_NAME_FOR_HANVON ||
@@ -2834,16 +2839,27 @@ $(function() {
             updateDeviceInstance(_deviceInstance)
           })
       }
-    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) {
+    } else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP || deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) {
       DEVICE_NAME_MAP = FingerprintScanner.DEVICE_NAME_MAP
 
       _deviceName = DEVICE_NAME_MAP.ZHIANG
+
+      if (deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) _deviceName = DEVICE_NAME_MAP.ZHONGKONG
 
       _deviceInstance = FingerprintScanner.getFingerprintInstanceByDeviceName(_deviceName, deviceIp, devicePort)
 
       CONSTANT = _deviceInstance.CONSTANT
 
-      _deviceInstance.collectFingerprint()
+      if (deviceName === DEVICE_NAME_FOR_ONLY_ZHIANG_FP) requestPromise = _deviceInstance.getFingerprintImage()
+      else if (deviceName === DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP) requestPromise = _deviceInstance.getSystemInformation()
+
+      _deviceInstance.on(CONSTANT.COLLECT_FINGERPRINT_EVENT, function(result) {
+        var data = result.data
+
+        dealSFPResult(data, FINGERPRINT_KEY)
+      })
+
+      requestPromise
         .catch(function(error) {
           var code = error && error.code
 

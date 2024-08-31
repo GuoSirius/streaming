@@ -235,8 +235,9 @@
               size="small"
               :disabled="!canFingerprint"
               @click.exact="fingerprintHandler()"
-              @click.alt.exact="fingerprintHandler(false)"
+              @click.alt.exact="fingerprintHandler(false, true)"
               @click.ctrl.exact="fingerprintHandler(true)"
+              @click.alt.ctrl.exact="fingerprintHandler(true, true)"
             >仅捺印</el-button>
 
             <el-button
