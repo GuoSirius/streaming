@@ -31,6 +31,7 @@ $(function() {
   var apiPath = queryString.apiPath
 
   var eip = queryString.eip
+  var path = queryString.path
   var token = queryString.token
   var encrypt = !FALSITY_REGEXP.test(queryString.encrypt)
   var candidate = queryString.candidate
@@ -46,6 +47,7 @@ $(function() {
     // api: apiPath,
     play: apiPath,
     eip: eip,
+    path: path,
     token: token,
     encrypt: encrypt,
     candidate: candidate,
