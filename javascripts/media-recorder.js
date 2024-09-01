@@ -34,9 +34,11 @@ $(function() {
 
   if (lodash.isPlainObject(video)) mediaOptions.video = video
   else if (FALSITY_REGEXP.test(video)) mediaOptions.video = false
+  else if (!TRUTH_REGEXP.test(video) && lodash.isString(video)) mediaOptions.video = { deviceId: video }
 
   if (lodash.isPlainObject(audio)) mediaOptions.audio = audio
   else if (FALSITY_REGEXP.test(audio)) mediaOptions.audio = false
+  else if (!TRUTH_REGEXP.test(audio) && lodash.isString(audio)) mediaOptions.audio = { deviceId: audio }
 
   var uploadUrl = queryString.uploadUrl || '/media-recorder-api/videoUpload'
   var uploadData = queryString.uploadData
