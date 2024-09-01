@@ -11,6 +11,8 @@ $(function() {
   var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
   var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
 
+  var TRIM_SUB_PATH_REGEXP = /\/(device|demo|advanced)\/$/i
+
   var IS_SECURE_LINK = /^https:$/i.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
   var IS_ELECTRON_APPLICATION = !!(window.electronAPI || window.electronMainBridge)
 
@@ -25,6 +27,7 @@ $(function() {
     IE_NAME: 'IE',
     NAMESPACE: 'device-streaming',
     IS_SECURE_LINK: IS_SECURE_LINK,
+    TRIM_SUB_PATH_REGEXP: TRIM_SUB_PATH_REGEXP,
     IS_ELECTRON_APPLICATION: IS_ELECTRON_APPLICATION,
     ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
     ZLM_WVP_API_PREFIX: '/api',
@@ -55,7 +58,14 @@ $(function() {
 
       return { width: width, height: height }
     },
-    getFilePath: function(path) {
+    getFilePath: function(path, needRootPath) {
+      if (typeof path === 'boolean') {
+        needRootPath = path
+        path = void 0
+      }
+
+      needRootPath = needRootPath === true
+
       var origin = location.origin
       var pathname = location.pathname
 
@@ -66,6 +76,8 @@ $(function() {
       pathname = pathname.replace(/\/[^/]*$/i, '/')
 
       var filePath = origin + pathname + path
+
+      if (needRootPath) filePath = filePath.replace(TRIM_SUB_PATH_REGEXP, '/')
 
       return filePath
     },

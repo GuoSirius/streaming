@@ -10,8 +10,6 @@ $(function() {
 
   var getFilePath = DSW_CONSTANT.getFilePath
 
-  var TRIM_PATH_REGEXP = /\/(device|demo)\/$/i
-
   var queryString = WindowQueryString.getQueryString()
 
   var objectFit = queryString.objectFit
@@ -28,6 +26,7 @@ $(function() {
   needTracking = TRUTH_REGEXP.test(needTracking) && !needFaceApi
   keepLatestFace = keepLatestFace != null && !FALSITY_REGEXP.test(keepLatestFace)
 
+  var useVladmandic = !FALSITY_REGEXP.test(useVladmandic)
   var needFaceAllTrait = queryString.needFaceAllTrait != null && !FALSITY_REGEXP.test(queryString.needFaceAllTrait)
 
   var useTinyModel = !FALSITY_REGEXP.test(queryString.useTinyModel)
@@ -46,16 +45,14 @@ $(function() {
     return
   }
 
-  var filePath = getFilePath()
+  var filePath = getFilePath(true)
   var baseModelUrl = 'face-model'
 
-  filePath = filePath.replace(TRIM_PATH_REGEXP, '/')
-  baseModelUrl += '/vladmandic'
+  if (useVladmandic) baseModelUrl += '/vladmandic'
 
   baseModelUrl = filePath + baseModelUrl
 
-  // var faceApiInstance = new FaceApi.FaceApi(baseModelUrl, false)
-  var faceApiInstance = new FaceApi.FaceApi(baseModelUrl)
+  var faceApiInstance = new FaceApi.FaceApi(baseModelUrl, useVladmandic)
   window.faceApiInstance = faceApiInstance
 
   var $parent = null
