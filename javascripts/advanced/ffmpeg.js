@@ -1,6 +1,8 @@
 $(function() {
   var parse = Vendors.Qs.parse
+  var nanoid = Vendors.nanoid
   var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
 
   var erdUltraFast = ElementResizeObserver.erdUltraFast
 
@@ -10,6 +12,21 @@ $(function() {
 
   var getFilePath = DSW_CONSTANT.getFilePath
   var forceSecureLink = DSW_CONSTANT.forceSecureLink
+
+  // 私有常量定义 start
+  var SUCCESS_CODE = 0
+  var TIMEOUT_CODE = 1
+
+  var NONE_AUDIO_DEVICE_ID = 'none-audio-device-id-' + nanoid()
+  var DEFAULT_AUDIO_SOURCE_LISTS = [{ label: '无音频源', deviceId: NONE_AUDIO_DEVICE_ID, value: NONE_AUDIO_DEVICE_ID }]
+
+  var NONE_VIDEO_DEVICE_ID = 'none-video-device-id-' + nanoid()
+  var DESKTOP_VIDEO_DEVICE_ID = 'desktop-video-device-id-' + nanoid()
+  var DEFAULT_VIDEO_SOURCE_LISTS = [
+    { label: '无视频源', deviceId: NONE_VIDEO_DEVICE_ID, value: NONE_VIDEO_DEVICE_ID },
+    { label: '桌面视频源', deviceId: DESKTOP_VIDEO_DEVICE_ID, value: DESKTOP_VIDEO_DEVICE_ID }
+  ]
+  // 私有常量定义 end
 
   var queryString = WindowQueryString.getQueryString()
 
@@ -36,106 +53,213 @@ $(function() {
 
   var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
+  var FFmpeg = FFmpegWASM.FFmpeg
+  var toBlobURL = FFmpegUtil.toBlobURL
+  var fetchFile = FFmpegUtil.fetchFile
+
   var handshake = null
   var appInstance = null
   var ffmpegInstance = null
   var viewerJsInstance = null
+
+  var initializeFFMPEGPromise = null
 
   initialize()
 
   function initialize() {
     if (platform.name === IE_NAME) return alert('请使用 Chrome 等主流浏览器！！！')
 
+    if (forceSecureLink()) return
+
     initializeFFMPEG()
     initializeApplication()
+
+    screenfull.on('change', function(e) {
+      if (appInstance) appInstance.isFullscreen = !!screenfull.isFullscreen
+    })
+
+    if (fullscreen) fullScreen()
+
+    WindowQueryString.registerBeforeUnload(function(e) {
+      terminateTask()
+    }, false)
   }
 
   // 初始化 应用
-  function initializeApplication() {}
+  function initializeApplication() {
+    if (appInstance instanceof Vue) return appInstance
+
+    appInstance = new Vue({
+      el: '#app',
+      data: function() {
+        return {
+          random: Date.now(),
+          isFullscreen: false,
+
+          formModel: {
+            videoDeviceId: '',
+            audioDeviceId: '',
+            command: '',
+            inputLists: [{ filename: '', url: '' }],
+            outputFilename: ''
+          },
+
+          logLists: [],
+          progressLists: [],
+
+          videoSourceLists: [],
+          audioSourceLists: []
+        }
+      },
+      computed: {
+        canOperate: function() {
+          var random = this.random
+
+          return ffmpegInstance instanceof FFmpeg
+        },
+        fullscreenText: function() {
+          var isFullscreen = this.isFullscreen
+
+          return isFullscreen ? '退出全屏' : '开启全屏'
+        }
+      }
+    })
+
+    if (isDebugging) window.appInstance = appInstance
+
+    return appInstance
+  }
 
   // 初始化 FFMPEG
   function initializeFFMPEG() {
-    var FFmpeg = FFmpegWASM.FFmpeg
-    var toBlobURL = FFmpegUtil.toBlobURL
+    if (initializeFFMPEGPromise) return initializeFFMPEGPromise
 
-    if (ffmpegInstance instanceof FFmpeg) return Promise.resolve(ffmpegInstance)
+    initializeFFMPEGPromise = new Promise(function(resolve, reject) {
+      if (ffmpegInstance instanceof FFmpeg) return resolve(ffmpegInstance)
 
-    var baseURL = getFilePath(true)
+      var _ffmpegInstance = null
 
-    var coreURL = '/ffmpeg-core.js'
-    var wasmURL = '/ffmpeg-core.wasm'
-    var workerURL = void 0
+      var baseURL = getFilePath(true)
 
-    baseURL += 'vendors/@ffmpeg/core'
+      var coreURL = '/ffmpeg-core.js'
+      var wasmURL = '/ffmpeg-core.wasm'
+      var workerURL = void 0
 
-    if (useMultiThread) {
-      baseURL += '-mt'
-      workerURL = baseURL + '/ffmpeg-core.worker.js'
-    }
+      baseURL += 'vendors/@ffmpeg/core'
 
-    coreURL = baseURL + coreURL
-    wasmURL = baseURL + wasmURL
+      if (useMultiThread) {
+        baseURL += '-mt'
+        workerURL = baseURL + '/ffmpeg-core.worker.js'
+      }
 
-    if (!(ffmpegInstance instanceof FFmpeg)) {
-      ffmpegInstance = new FFmpeg()
+      coreURL = baseURL + coreURL
+      wasmURL = baseURL + wasmURL
 
-      ffmpegInstance.on('log', function(event) {
-        console.log('log', event)
+      var loadConfigLists = [coreURL, wasmURL, workerURL]
+      var loadConfigPromise = Promise.resolve(loadConfigLists)
+
+      // toBlobURL is used to bypass CORS issue, urls with the same domain can be used directly.
+      if (needBypassCORS) {
+        loadConfigLists = [toBlobURL(coreURL, 'text/javascript'), toBlobURL(wasmURL, 'application/wasm')]
+
+        if (workerURL) loadConfigLists.push(toBlobURL(workerURL, 'text/javascript'))
+
+        loadConfigPromise = Promise.all(loadConfigLists)
+      }
+
+      loadConfigPromise = loadConfigPromise.then(function(result) {
+        coreURL = result[0]
+        wasmURL = result[1]
+        workerURL = result[2]
+
+        var loadConfig = { coreURL: coreURL, wasmURL: wasmURL }
+
+        if (workerURL) loadConfig.workerURL = workerURL
+
+        return loadConfig
       })
 
-      ffmpegInstance.on('progress', function(event) {
-        console.log('progress', event)
+      _ffmpegInstance = new FFmpeg()
+
+      _ffmpegInstance.on('log', function(event) {
+        if (consolelog) console.log('log', event)
+
+        updateLogLists(event)
       })
-    }
 
-    var loadConfigLists = [coreURL, wasmURL, workerURL]
-    var loadConfigPromise = Promise.resolve(loadConfigLists)
+      _ffmpegInstance.on('progress', function(event) {
+        if (consolelog) console.log('progress', event)
 
-    // toBlobURL is used to bypass CORS issue, urls with the same domain can be used directly.
-    if (needBypassCORS) {
-      var promiseLists = [toBlobURL(coreURL, 'text/javascript'), toBlobURL(wasmURL, 'application/wasm')]
+        updateProgressLists(event)
+      })
 
-      if (workerURL) promiseLists.push(toBlobURL(workerURL, 'text/javascript'))
+      loadConfigPromise = loadConfigPromise
+        .then(function(result) {
+          return _ffmpegInstance.load(result)
+        })
+        .then(function(isFirst) {
+          _ffmpegInstance.isFirst = isFirst
 
-      loadConfigPromise = Promise.all(promiseLists)
-    }
+          updateFFMPEGInstance(_ffmpegInstance)
 
-    loadConfigPromise = loadConfigPromise.then(function(result) {
-      coreURL = result[0]
-      wasmURL = result[1]
-      workerURL = result[2]
+          return _ffmpegInstance
+        })
+        .catch(function(error) {
+          _ffmpegInstance = null
 
-      var loadConfig = { coreURL: coreURL, wasmURL: wasmURL }
+          updateFFMPEGInstance(_ffmpegInstance)
 
-      if (workerURL) loadConfig.workerURL = workerURL
+          return Promise.reject(error)
+        })
 
-      return loadConfig
+      resolve(loadConfigPromise)
     })
 
-    return loadConfigPromise
-      .then(function(result) {
-        return ffmpegInstance.load(result)
-      })
-      .then(function(isFirst) {
-        ffmpegInstance.isFirst = isFirst
+    return initializeFFMPEGPromise
+  }
 
-        return ffmpegInstance
-      })
-      .catch(function(error) {
-        ffmpegInstance = null
+  // 更新 FFMPEG 实例
+  function updateFFMPEGInstance(clientInstance) {
+    if (clientInstance === void 0) clientInstance = ffmpegInstance
+    else if (!lodash.isObjectLike(clientInstance)) clientInstance = null
 
-        return Promise.reject(error)
-      })
+    ffmpegInstance = clientInstance
+
+    if (appInstance) appInstance.random = Date.now()
+
+    if (isDebugging) window.ffmpegInstance = ffmpegInstance
   }
 
   // 转码
   async function transcode(command, inputFilename, outputFilename) {
-    var fetchFile = FFmpegUtil.fetchFile
+    const _ffmpegInstance = await initializeFFMPEG()
 
-    await ffmpegInstance.writeFile('input.webm', await fetchFile())
-    await ffmpegInstance.exec(['-i', 'input.webm', 'output.mp4'])
-    const data = await ffmpegInstance.readFile('output.mp4')
+    const isSuccess = await _ffmpegInstance.writeFile('input.webm', await fetchFile())
 
-    return data
+    const errorCode = await _ffmpegInstance.exec(['-i', 'input.webm', 'output.mp4'])
+
+    // Uint8Array | string
+    const result = await _ffmpegInstance.readFile('output.mp4')
+
+    return result
+  }
+
+  // 终止 任务
+  function terminateTask() {
+    initializeFFMPEGPromise = null
+
+    if (ffmpegInstance instanceof FFmpeg) ffmpegInstance.terminate()
+
+    updateFFMPEGInstance(null)
+  }
+
+  // 更新 日志 列表
+  function updateLogLists(event, app) {
+    app = appInstance || app
+  }
+
+  // 更新 进度 列表
+  function updateProgressLists(event, app) {
+    app = appInstance || app
   }
 })
