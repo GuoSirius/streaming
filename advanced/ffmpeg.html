@@ -41,167 +41,83 @@
 
   <body>
     <div v-cloak ref="app" id="app">
-      <el-container class="device-container">
+      <el-container class="device-container container">
+        <el-aside width="520px" class="device-aside aside">
+          <el-form
+            ref="form"
+            :model="formModel"
+            :rules="formRules"
+            size="small"
+            status-icon
+            label-width="auto"
+            class="form"
+          >
+            <el-form-item label="视频类型" prop="type">
+              <el-select v-model="formModel.type" placeholder="请选择视频类型">
+                <el-option label="MP4文件" value="video/mp4"></el-option>
+                <el-option label="HTTP-FLV" value="video/flv"></el-option>
+                <el-option label="HTTP-FLV-265" value="video/flv-265"></el-option>
+                <el-option label="HTTP-X-FLV" value="video/x-flv"></el-option>
+                <el-option label="HTTP-X-FLV-265" value="video/x-flv-265"></el-option>
+                <el-option label="WebRTC-FLV" value="video/webrtc-flv"></el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="主画面" prop="main">
+              <el-input v-model.trim="formModel.main" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="左下角" prop="leftBottom">
+              <el-input v-model.trim="formModel.leftBottom" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="右下角" prop="rightBottom">
+              <el-input v-model.trim="formModel.rightBottom" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="人脸识别" prop="faceTracking">
+              <el-radio-group v-model="formModel.faceTracking">
+                <el-radio label="none">关闭</el-radio>
+                <el-radio label="tracking">人脸追踪</el-radio>
+                <el-radio label="recogniting">人脸识别</el-radio>
+              </el-radio-group>
+            </el-form-item>
+
+            <el-form-item label="开启音频" prop="hasAudio">
+              <el-switch v-model="formModel.hasAudio"></el-switch>
+            </el-form-item>
+
+            <el-form-item label="显示进度条" prop="controls">
+              <el-switch v-model="formModel.controls"></el-switch>
+            </el-form-item>
+
+            <el-form-item label="自动播放" prop="autoplay">
+              <el-select v-model="formModel.autoplay" placeholder="请选择播放类型">
+                <el-option label="ANY" value="any"></el-option>
+                <el-option label="自动播放" value="true"></el-option>
+                <el-option label="手动触发" value="false"></el-option>
+              </el-select>
+            </el-form-item>
+
+            <el-form-item label="媒体地址">
+              <el-input type="textarea" v-model="liveUrl" readonly :autosize="{ minRows: 2, maxRows: 5 }"></el-input>
+            </el-form-item>
+          </el-form>
+
+          <div class="form-action">
+            <el-button type="primary" size="small" @click="executeHandler()">执行任务</el-button>
+          </div>
+        </el-aside>
+
         <el-container>
           <el-main class="device-main">
             <div class="device-content">
-              <img
-                v-if="isImageMode && !!realtimePreviewImage"
-                :src="realtimePreviewImage"
-                alt="实时预览图"
-                class="device-realtime-preview-image"
-                @error="realtimePreviewErrorHandler()"
-              />
-              <video
-                v-else-if="isStreamMode && !!mediaStream"
-                ref="deviceStreamVideo"
-                muted
-                autoplay
-                playsinline
-                webkit-playsinline
-                class="device-stream-video h5stream-video"
-              ></video>
-              <iframe
-                v-else-if="isIframeMode"
-                ref="streamPlayerIframe"
-                id="streamPlayerIframe"
-                :key="iframeKey"
-                :src="iframeSrc"
-                class="postmate-iframe"
-                width="100%"
-                height="100%"
-                frameborder="no"
-                scrolling="no"
-                allowfullscreen
-                mozallowfullscreen
-                webkitallowfullscreen
-              ></iframe>
-              <el-empty v-else description="当前设备不可用" class="empty"></el-empty>
+              <el-empty description="暂无任务" class="empty"></el-empty>
             </div>
-
-            <!-- 设备控制 start -->
-            <div id="deviceControlAction" class="device-control-action">
-              <el-select
-                v-model="deviceName"
-                value-key="value"
-                size="mini"
-                filterable
-                :clearable="false"
-                :disabled="!allowSwitchDevice"
-                automatic-dropdown
-                default-first-option
-                :popper-append-to-body="false"
-                placeholder="请选择设备"
-              >
-                <el-option
-                  v-for="item in DEVICE_OPTIONS"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                  :disabled="item.disabled"
-                ></el-option>
-              </el-select>
-
-              <el-select
-                v-if="!!cameraCount"
-                v-model="cameraIndex"
-                value-key="value"
-                size="mini"
-                filterable
-                :clearable="false"
-                automatic-dropdown
-                default-first-option
-                :popper-append-to-body="false"
-                placeholder="请选择摄像头"
-              >
-                <el-option
-                  v-for="item in cameraLists"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                  :disabled="item.disabled"
-                ></el-option>
-              </el-select>
-
-              <button
-                id="deviceControlFullscreen"
-                class="device-control-button"
-                :title="fullscreenText"
-                @click.stop="fullscreenHandler()"
-              >
-                <i id="deviceControlFullscreenIcon" class="fa" :class="[isFullscreen ? 'fa-minimize' : 'fa-arrows-alt']"></i>
-              </button>
-
-              <button
-                id="deviceControlRefresh"
-                class="device-control-button"
-                title="刷新页面"
-                @click.exact="refreshHandler()"
-                @click.alt.exact="refreshHandler(void 0, true)"
-                @click.ctrl.exact="refreshHandler(true)"
-                @click.alt.ctrl.exact="refreshHandler(true, true)"
-              >
-                <i class="fa fa-refresh"></i>
-              </button>
-
-              <!-- <button id="deviceControlOpen" class="device-control-button" title="打开设备" @click.stop="openDeviceHandler()">
-                <i class="fa-solid fa-computer"></i>
-              </button>
-
-              <button
-                id="deviceControlClose"
-                class="device-control-button"
-                title="关闭设备"
-                @click.exact.stop="closeDeviceHandler()"
-                @click.ctrl.exact.stop="closeDeviceHandler(true)"
-              >
-                <i class="fa-solid fa-power-off"></i>
-              </button> -->
-            </div>
-            <!-- 设备控制 end -->
           </el-main>
 
-          <el-aside v-if="needPreview" width="300px" class="device-aside">
-            <div class="device-preview-box">
-              <ul ref="devicePreviewLists" class="device-preview-lists">
-                <li v-for="(item, index) in photoLists" class="device-preview-item">
-                  <div class="device-preview-content">
-                    <img
-                      :src="item.base64Image || item[imageSrcKey]"
-                      :alt="'预览图' + (item[imageSrcKey] + '')"
-                      class="device-preview-image"
-                    />
-
-                    <i class="device-preview-delete fa fa-close" @click.stop="deleteImageHandler(item, index)"></i>
-                  </div>
-                </li>
-              </ul>
-            </div>
-          </el-aside>
+          <el-footer height="360px" class="device-footer">footer</el-footer>
         </el-container>
-
-        <el-footer v-if="needOperationButton" height="60px" class="device-footer">
-          <el-button
-            type="danger"
-            size="small"
-            @click.exact="refreshHandler()"
-            @click.alt.exact="refreshHandler(void 0, true)"
-            @click.ctrl.exact="refreshHandler(true)"
-            @click.alt.ctrl.exact="refreshHandler(true, true)"
-          >刷新</el-button>
-
-          <el-button type="warning" size="small" @click="cancelHandler()">取消</el-button>
-
-          <el-button
-            type="success"
-            size="small"
-            :disabled="!canConfirm"
-            @click.exact="confirmHandler()"
-            @click.ctrl.exact="confirmHandler(true)"
-          >确认</el-button>
-
-          <el-button type="primary" size="small" :disabled="!canTakePhoto" @click="takePhotoHandler()">拍照</el-button>
-        </el-footer>
       </el-container>
     </div>
 

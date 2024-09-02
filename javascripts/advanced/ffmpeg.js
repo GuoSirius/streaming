@@ -117,6 +117,8 @@ $(function() {
             outputFilename: ''
           },
 
+          formRules: {},
+
           logLists: [],
           progressLists: [],
 
@@ -135,6 +137,9 @@ $(function() {
 
           return isFullscreen ? '退出全屏' : '开启全屏'
         }
+      },
+      methods: {
+        executeHandler: function() {}
       }
     })
 
