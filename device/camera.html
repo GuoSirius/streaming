@@ -54,7 +54,7 @@
               <video
                 v-else-if="isStreamMode && !!mediaStream"
                 ref="deviceStreamVideo"
-                muted
+                :muted="isMuted"
                 autoplay
                 playsinline
                 webkit-playsinline
@@ -141,6 +141,16 @@
                 @click.alt.ctrl.exact="refreshHandler(true, true)"
               >
                 <i class="fa fa-refresh"></i>
+              </button>
+
+              <button
+                v-if="hasAudio && isStreamMode"
+                id="deviceControlMuted"
+                class="device-control-button"
+                :title="mutedText"
+                @click.stop="mutedHandler()"
+              >
+                <i id="deviceControlMutedIcon" class="fa" :class="[isMuted ? 'fa-volume-xmark' : 'fa-volume-high']"></i>
               </button>
 
               <!-- <button id="deviceControlOpen" class="device-control-button" title="打开设备" @click.stop="openDeviceHandler()">

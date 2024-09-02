@@ -17,6 +17,7 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
+  // https://github.com/ossrs/srs/tree/develop/trunk/research/players
   var src = queryString.playSrc || queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
   var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
 

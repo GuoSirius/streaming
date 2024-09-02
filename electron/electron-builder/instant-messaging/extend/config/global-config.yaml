@@ -16,6 +16,10 @@ ENTRY_QUERY_STRING: null
 USE_ELECTRON_SERVE: null
 # 是否允许 HTTP 作为安全协议，默认: false
 ALLOW_HTTP_AS_SECURE_PROTOCOL: false
+# 是否允许开机自启，默认: true
+ALLOW_AUTO_LAUNCH: true
+# 是否以守护进程模式运行，默认: false
+IS_DAEMON_PROCESS_MODE: false
 # 是否单页应用 SPA ，默认: true
 IS_SINGLE_PAGE_APPLICATION: true
 # 是否 HISTORY 模式，默认: true

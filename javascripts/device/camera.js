@@ -23,6 +23,15 @@ $(function() {
 
   var forceSecureLink = DSW_CONSTANT.forceSecureLink
 
+  var DESKTOP_DEVICE_ID_REGEXP = /\s*desktop(?:\s*-+\s*(.*?))?\s*$/i
+
+  var DEFAULT_VIDEO_DEVICE_ID = 'default-video-device-id-' + nanoid()
+  var DESKTOP_VIDEO_DEVICE_ID = 'desktop-video-device-id-' + nanoid()
+  var DEFAULT_VIDEO_SOURCE_LISTS = [
+    { label: '默认视频源', deviceId: DEFAULT_VIDEO_DEVICE_ID, value: DEFAULT_VIDEO_DEVICE_ID },
+    { label: '桌面视频源', deviceId: DESKTOP_VIDEO_DEVICE_ID, value: DESKTOP_VIDEO_DEVICE_ID }
+  ]
+
   // 私有常量定义 start
   var DEVICE_NAMESPACE = 'camera'
   var DEVICE_NAME_KEY = 'device-name'
@@ -232,6 +241,7 @@ $(function() {
           random: Date.now(),
           deviceName: updateDeviceName(),
           isFullscreen: false,
+          isMuted: true,
 
           cameraLists: [],
           cameraIndex: deviceInformation.cameraIndex,
@@ -316,6 +326,14 @@ $(function() {
             (isIframeMode || (isStreamMode && !!mediaStream) || !!(deviceInstance && realtimePreviewImage))
           )
         },
+        hasAudio: function() {
+          return hasAudio
+        },
+        mutedText: function() {
+          var isMuted = this.isMuted
+
+          return isMuted ? '关闭静音' : '开启静音'
+        },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
 
@@ -325,6 +343,11 @@ $(function() {
       watch: {
         deviceName: function(val, oldVal) {
           updateDeviceName(val)
+        },
+        isMuted: function(val, oldVal) {
+          val = !!val
+
+          this.isMuted = val
         },
         needPreview: function(val, oldVal) {
           val = !!val
@@ -340,7 +363,7 @@ $(function() {
         cameraIndex: function(val, oldVal) {
           // if (oldVal != null) closeCamera(oldVal)
 
-          switchCamera(val)
+          debouncedSwitchCamera(val)
 
           updateDeviceInformation({ cameraIndex: val })
         },
@@ -407,6 +430,11 @@ $(function() {
         fullscreenHandler: function() {
           fullScreen()
         },
+        mutedHandler: function() {
+          var isMuted = this.isMuted
+
+          this.isMuted = !isMuted
+        },
         openDeviceHandler: function(needDeleteStagingData, useQueryString) {
           openDevice(needDeleteStagingData, useQueryString)
         },
@@ -435,6 +463,7 @@ $(function() {
     // 应用数据 $data
     var deviceName = appInstance.deviceName
     var isFullscreen = appInstance.isFullscreen
+    var isMuted = appInstance.isMuted
 
     var cameraLists = appInstance.cameraLists
     var cameraIndex = appInstance.cameraIndex
@@ -465,6 +494,8 @@ $(function() {
     var photoCount = appInstance.photoCount
     var canConfirm = appInstance.canConfirm
     var canTakePhoto = appInstance.canTakePhoto
+    var hasAudio = appInstance.hasAudio
+    var mutedText = appInstance.mutedText
     var fullscreenText = appInstance.fullscreenText
 
     // 应用状态
@@ -472,6 +503,7 @@ $(function() {
       deviceUsage: deviceUsage,
       deviceName: deviceName,
       isFullscreen: isFullscreen,
+      isMuted: isMuted,
       cameraLists: cameraLists,
       cameraIndex: cameraIndex,
       iframeKey: iframeKey,
@@ -494,6 +526,8 @@ $(function() {
       photoCount: photoCount,
       canConfirm: canConfirm,
       canTakePhoto: canTakePhoto,
+      hasAudio: hasAudio,
+      mutedText: mutedText,
       fullscreenText: fullscreenText
     }
 
@@ -1109,7 +1143,21 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) camera = cameraLists[cameraIndex] || cameraLists[0]
+    if (!camera) {
+      if (deviceName === DEVICE_NAME_FOR_USB) {
+        var matches = String(cameraIndex).match(DESKTOP_DEVICE_ID_REGEXP)
+
+        if (matches) {
+          camera = cameraLists.find(function(item) {
+            return item.value === DESKTOP_VIDEO_DEVICE_ID
+          })
+
+          if (cameraIndex !== DESKTOP_VIDEO_DEVICE_ID) camera.deviceId = matches[1] || camera.deviceId
+        }
+      }
+
+      camera = camera || cameraLists[cameraIndex] || cameraLists[0]
+    }
 
     if (camera) cameraIndex = camera.value
 
@@ -1118,7 +1166,7 @@ $(function() {
 
     if (needSwitchCamera !== true) return
 
-    switchCamera()
+    debouncedSwitchCamera()
   }
 
   var debouncedUpdateCameraLists = lodash.debounce(updateCameraLists, 300, { leading: false, trailing: true })
@@ -1144,7 +1192,21 @@ $(function() {
       return item.value === cameraIndex
     })
 
-    if (!camera) camera = cameraLists[cameraIndex] || camera
+    if (!camera) {
+      if (deviceName === DEVICE_NAME_FOR_USB) {
+        var matches = String(cameraIndex).match(DESKTOP_DEVICE_ID_REGEXP)
+
+        if (matches) {
+          camera = cameraLists.find(function(item) {
+            return item.value === DESKTOP_VIDEO_DEVICE_ID
+          })
+
+          if (cameraIndex !== DESKTOP_VIDEO_DEVICE_ID) camera.deviceId = matches[1] || camera.deviceId
+        }
+      }
+
+      camera = camera || cameraLists[cameraIndex] || cameraLists[0]
+    }
 
     if (!needDefault) return camera
 
@@ -1197,7 +1259,19 @@ $(function() {
   function getVideoStream(camera) {
     camera = getCamera(camera)
 
-    return GetAvailableMedia.getAvailableMedia({ video: camera, audio: hasAudio }, true).then(function(mediaStream) {
+    var noDesktop = true
+
+    if (camera) {
+      if (camera.value === DEFAULT_VIDEO_DEVICE_ID) camera = true
+      else if (camera.value === DESKTOP_VIDEO_DEVICE_ID) {
+        noDesktop = false
+
+        if (camera.deviceId === DESKTOP_VIDEO_DEVICE_ID) camera = true
+        else camera = { deviceId: camera.deviceId }
+      }
+    }
+
+    return GetAvailableMedia.getAvailableMedia({ video: camera, audio: hasAudio }, noDesktop).then(function(mediaStream) {
       updateVideoStream(mediaStream)
 
       return mediaStream
@@ -1248,7 +1322,7 @@ $(function() {
 
     if (needSwitchCamera === false) return true
 
-    switchCamera()
+    debouncedSwitchCamera()
 
     return true
   }
@@ -1749,7 +1823,7 @@ $(function() {
           item.value = item.deviceId
         })
 
-        deviceNameLists = mediaDeviceInfoLists
+        deviceNameLists = DEFAULT_VIDEO_SOURCE_LISTS.concat(mediaDeviceInfoLists)
 
         updateCameraLists(deviceNameLists, true)
       })
@@ -1819,6 +1893,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.closeDevice = closeDevice
   DSW_HANDSHAKE_MODEL.openCamera = openCamera
   DSW_HANDSHAKE_MODEL.switchCamera = switchCamera
+  DSW_HANDSHAKE_MODEL.debouncedSwitchCamera = debouncedSwitchCamera
   DSW_HANDSHAKE_MODEL.closeCamera = closeCamera
   // postmate-iframe end
 })

@@ -18,12 +18,20 @@ $(function() {
   var TIMEOUT_CODE = 1
 
   var NONE_AUDIO_DEVICE_ID = 'none-audio-device-id-' + nanoid()
-  var DEFAULT_AUDIO_SOURCE_LISTS = [{ label: '无音频源', deviceId: NONE_AUDIO_DEVICE_ID, value: NONE_AUDIO_DEVICE_ID }]
+  var DEFAULT_AUDIO_DEVICE_ID = 'default-audio-device-id-' + nanoid()
+  var DEFAULT_AUDIO_SOURCE_LISTS = [
+    { label: '无音频源', deviceId: NONE_AUDIO_DEVICE_ID, value: NONE_AUDIO_DEVICE_ID },
+    { label: '默认音频源', deviceId: DEFAULT_AUDIO_DEVICE_ID, value: DEFAULT_AUDIO_DEVICE_ID },
+  ]
+
+  var DESKTOP_DEVICE_ID_REGEXP = /\s*desktop(?:\s*-+\s*(.*?))?\s*$/i
 
   var NONE_VIDEO_DEVICE_ID = 'none-video-device-id-' + nanoid()
+  var DEFAULT_VIDEO_DEVICE_ID = 'default-video-device-id-' + nanoid()
   var DESKTOP_VIDEO_DEVICE_ID = 'desktop-video-device-id-' + nanoid()
   var DEFAULT_VIDEO_SOURCE_LISTS = [
     { label: '无视频源', deviceId: NONE_VIDEO_DEVICE_ID, value: NONE_VIDEO_DEVICE_ID },
+    { label: '默认视频源', deviceId: DEFAULT_VIDEO_DEVICE_ID, value: DEFAULT_VIDEO_DEVICE_ID },
     { label: '桌面视频源', deviceId: DESKTOP_VIDEO_DEVICE_ID, value: DESKTOP_VIDEO_DEVICE_ID }
   ]
   // 私有常量定义 end
@@ -63,6 +71,11 @@ $(function() {
   var viewerJsInstance = null
 
   var initializeFFMPEGPromise = null
+
+  var $document = $(document)
+  var $app = $('#app')
+
+  var appDom = $app.get(0)
 
   initialize()
 
@@ -262,4 +275,31 @@ $(function() {
   function updateProgressLists(event, app) {
     app = appInstance || app
   }
+
+  // 刷新
+  function refresh() {
+    window.location.reload()
+  }
+
+  // 全屏
+  function fullScreen() {
+    var _appDom = appDom
+
+    if (appInstance && appInstance.$el) _appDom = appInstance.$el
+
+    _appDom = document.documentElement || document.body || _appDom
+
+    if (!screenfull.isEnabled || !_appDom) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else screenfull.request(_appDom)
+  }
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.refresh = refresh
+  DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  DSW_HANDSHAKE_MODEL.transcode = transcode
+  DSW_HANDSHAKE_MODEL.terminateTask = terminateTask
+  // TODO 以下方法有待考虑是否真的需要暴露给用户使用
+  // postmate-iframe end
 })

@@ -43,6 +43,7 @@ const {
   ENTRY_QUERY_STRING,
   USE_ELECTRON_SERVE,
   ALLOW_HTTP_AS_SECURE_PROTOCOL,
+  ALLOW_AUTO_LAUNCH,
   DESKTOP_UPDATE_URL,
   SESSION_PARTITION,
   BROWSER_WINDOW_OPTIONS
@@ -112,7 +113,8 @@ function initializeApplication() {
     modifyAutoUpdateURL(DESKTOP_UPDATE_URL)
 
     autoUpdate()
-    autoLaunch(name)
+
+    if (ALLOW_AUTO_LAUNCH) autoLaunch(name)
   }
 
   if (isDev || IS_DEBUG || ENABLE_APPLICATION_LOG) {
