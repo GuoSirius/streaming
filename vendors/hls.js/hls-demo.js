@@ -246,9 +246,10 @@
 	    skipFunctionalTests: true
 	  },
 	  startDelimiterOverlappingBetweenPESPackets: {
-	    url: 'https://hlsjs-test-streams-wistia.s3.amazonaws.com/start-delimiter.m3u8',
+	    url: 'https://wistia.github.io/hlsjs-test-streams/assets/start-delimiter.m3u8',
 	    description: "A stream with the start delimiter overlapping between PES packets.\n       Related to https://github.com/video-dev/hls.js/issues/3834, where Apple Silicon chips throw decoding errors if\n       NAL units are not starting right at the beginning of the PES packet when using hardware accelerated decoding.",
-	    abr: false
+	    abr: false,
+	    skipFunctionalTests: true
 	  }
 	};
 
@@ -1194,6 +1195,20 @@
 	  document.body.removeChild(textArea);
 	}
 
+	function _toPrimitive(t, r) {
+	  if ("object" != typeof t || !t) return t;
+	  var e = t[Symbol.toPrimitive];
+	  if (void 0 !== e) {
+	    var i = e.call(t, r || "default");
+	    if ("object" != typeof i) return i;
+	    throw new TypeError("@@toPrimitive must return a primitive value.");
+	  }
+	  return ("string" === r ? String : Number)(t);
+	}
+	function _toPropertyKey(t) {
+	  var i = _toPrimitive(t, "string");
+	  return "symbol" == typeof i ? i : String(i);
+	}
 	function _defineProperties(target, props) {
 	  for (var i = 0; i < props.length; i++) {
 	    var descriptor = props[i];
@@ -1224,20 +1239,6 @@
 	    return target;
 	  };
 	  return _extends.apply(this, arguments);
-	}
-	function _toPrimitive(input, hint) {
-	  if (typeof input !== "object" || input === null) return input;
-	  var prim = input[Symbol.toPrimitive];
-	  if (prim !== undefined) {
-	    var res = prim.call(input, hint || "default");
-	    if (typeof res !== "object") return res;
-	    throw new TypeError("@@toPrimitive must return a primitive value.");
-	  }
-	  return (hint === "string" ? String : Number)(input);
-	}
-	function _toPropertyKey(arg) {
-	  var key = _toPrimitive(arg, "string");
-	  return typeof key === "symbol" ? key : String(key);
 	}
 
 	var Chart$1 = {exports: {}};
@@ -23901,7 +23902,7 @@
 	        cue = cues.item(_i);
 	      }
 	      if (!cue) {
-	        return "continue";
+	        return 1; // continue
 	      }
 	      var start = cue.startTime;
 	      var end = cue.endTime;
@@ -23921,8 +23922,7 @@
 	      });
 	    };
 	    for (var _i = 0; _i < length; _i++) {
-	      var _ret = _loop();
-	      if (_ret === "continue") continue;
+	      if (_loop()) continue;
 	    }
 	    this.updateOnRepaint();
 	  };
@@ -24408,6 +24408,17 @@
 	    return;
 	  }
 	  url = $('#streamURL').val();
+
+	  // Check if the URL is valid to avoid XSS issue.
+	  if (url) {
+	    try {
+	      new URL(url);
+	    } catch (error) {
+	      $('#streamURL').val('');
+	      alert('Invalid URL');
+	      return false;
+	    }
+	  }
 	  setupGlobals();
 	  hideCanvas();
 	  if (hls) {

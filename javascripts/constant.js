@@ -81,10 +81,10 @@ $(function() {
 
       return filePath
     },
-    forceSecureLink: function(needIgnoreElectron) {
-      needIgnoreElectron = needIgnoreElectron === true
+    forceSecureLink: function(needCheckElectron) {
+      needCheckElectron = needCheckElectron !== false
 
-      if (IS_SECURE_LINK || (!needIgnoreElectron && IS_ELECTRON_APPLICATION)) return false
+      if (IS_SECURE_LINK || (needCheckElectron && IS_ELECTRON_APPLICATION)) return false
 
       location.href = location.href.replace(/^\s*[^:]+/i, 'https')
 

@@ -328,7 +328,7 @@ $(function() {
             if (player) startFaceTrack(h5streamVideoDom)
           })
           .on('canplay', function(e) {
-            console.log('h5streamVideo canplay')
+            // console.log('h5streamVideo canplay')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) {
               debouncedTrySwitchWithoutAudio.cancel()
@@ -366,7 +366,7 @@ $(function() {
             dealProgressBar(elapsedTotalDuration)
           })
           .on('waiting', function(e) {
-            console.log('h5streamVideo waiting')
+            // console.log('h5streamVideo waiting')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) debouncedTrySwitchWithoutAudio()
 
@@ -502,39 +502,6 @@ $(function() {
       $h5streamVideo.attr('src', playUrl)
 
       _player = h5streamVideoDom
-    } else if (CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)) {
-      // Start play HTTP-FLV or HTTP-TS.
-      if (!mpegts.getFeatureList().mseLivePlayback) {
-        alert('当前浏览器不支持播放该视频格式')
-
-        return
-      }
-
-      if (CustomValidator.checkExtension(stream, 'flv', isWithHash)) {
-        if (/^\s*wss?:?\s*$/i.test(schema)) srsType = 'mse' // MPEG2-TS/FLV over WebSocket
-        else srsType = 'flv' // HTTP FLV
-      } else srsType = 'mpegts' // MPEG2-TS over HTTP
-
-      _player = mpegts.createPlayer({
-        type: srsType,
-        url: playUrl,
-        isLive: isLive,
-        cors: true,
-        hasVideo: true ,
-        hasAudio: hasAudio
-      })
-
-      _player.attachMediaElement(h5streamVideoDom)
-
-      _player.load()
-      // _player.play()
-
-      if (autoplay) {
-        player = _player
-        needPausePlay = false
-
-        playH5Stream(void 0, void 0, true)
-      }
     } else if (CustomValidator.checkExtension(stream, 'm3u8', isWithHash)) {
       // Start play HLS.
       // https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
@@ -568,6 +535,79 @@ $(function() {
       _player = dashjs.MediaPlayer().create()
 
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
+    } else {
+      var isFLV = CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)
+      var isFakeFLV = /^\s*https?:/.test(playUrl) // http://localhost:8080/live?app=live&stream=livestream
+
+      isFLV = isFLV || isFakeFLV
+
+      if (!isFLV) return
+
+      // Start play HTTP-FLV or HTTP-TS.
+      if (!mpegts.getFeatureList().mseLivePlayback) {
+        alert('当前浏览器不支持播放该视频格式')
+
+        return
+      }
+
+      if (CustomValidator.checkExtension(stream, 'ts', isWithHash)) srsType = 'mpegts' // MPEG2-TS over HTTP
+      else {
+        if (/^\s*wss?:?\s*$/i.test(schema)) srsType = 'mse' // MPEG2-TS/FLV over WebSocket
+        else srsType = 'flv' // HTTP FLV
+      }
+
+      // https://github.com/xqq/mpegts.js/blob/master/docs/api.md
+      _player = mpegts.createPlayer({
+        type: srsType,
+        url: playUrl,
+        isLive: isLive,
+        cors: true,
+        withCredentials: false,
+        // 20240903 交由播放器自动抉择可能会更快开始播放，有待持续验证、优化
+        // hasVideo: true ,
+        // hasAudio: hasAudio
+      }, {
+        enableWorker: false,
+        enableWorkerForMSE: false,
+        // Enable IO stash buffer.
+        // Set to false if you need realtime (minimal latency) for live stream playback,
+        // but may stalled if there's network jittering.
+        enableStashBuffer: false,
+        stashInitialSize: void 0, // Default is 384KB. Indicate a suitable size can improve video load/seek time.
+        isLive: isLive, // Same to isLive in MediaDataSource, ignored if has been set in MediaDataSource structure.
+        liveBufferLatencyChasing: isLive, // isLive should also be set to true
+        liveBufferLatencyChasingOnPaused: isLive, // Effective only if isLive: true and liveBufferLatencyChasing: true
+        liveBufferLatencyMaxLatency: 1.5, // Effective only if isLive: true and liveBufferLatencyChasing: true
+        liveBufferLatencyMinRemain: 0.5, // Effective only if isLive: true and liveBufferLatencyChasing: true
+        liveSync: isLive, // isLive should also be set to true
+        liveSyncMaxLatency: 1.2, // Effective only if isLive: true and liveSync: true
+        liveSyncTargetLatency: 0.8, // Effective only if isLive: true and liveSync: true
+        liveSyncPlaybackRate: 1.2, // Effective only if isLive: true and liveSync: true
+        lazyLoad: true, // Abort the http connection if there's enough data for playback.
+        lazyLoadMaxDuration: 60 * 3,
+        lazyLoadRecoverDuration: 30,
+        deferLoadAfterSourceOpen: true,
+        autoCleanupSourceBuffer: false,
+        autoCleanupMaxBackwardDuration: 60 * 3,
+        autoCleanupMinBackwardDuration: 60 * 2,
+        fixAudioTimestampGap: true,
+        accurateSeek: false,
+        rangeLoadZeroStart: false,
+        reuseRedirectedURL: false,
+        referrerPolicy: 'no-referrer-when-downgrade'
+      })
+
+      _player.attachMediaElement(h5streamVideoDom)
+
+      _player.load()
+      // _player.play()
+
+      if (autoplay) {
+        player = _player
+        needPausePlay = false
+
+        playH5Stream(void 0, void 0, true)
+      }
     }
 
     if (_player) player = _player
@@ -576,14 +616,14 @@ $(function() {
   }
 
   function trySwitchWithoutAudio() {
-    if (!hasAudio) return false
+    if (!hasAudio !== 20240903) return false
 
     WindowQueryString.openWindowWithSpecifiedData(location.href, { hasAudio: false }, false)
 
     return true
   }
 
-  var debouncedTrySwitchWithoutAudio = lodash.debounce(trySwitchWithoutAudio, 5000, { leading: false, trailing: true })
+  var debouncedTrySwitchWithoutAudio = lodash.debounce(trySwitchWithoutAudio, 8000, { leading: false, trailing: true })
 
   function togglePlay() {
     var paused = !h5streamVideoDom || h5streamVideoDom.paused

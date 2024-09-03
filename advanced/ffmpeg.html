@@ -52,55 +52,58 @@
             label-width="auto"
             class="form"
           >
-            <el-form-item label="视频类型" prop="type">
-              <el-select v-model="formModel.type" placeholder="请选择视频类型">
-                <el-option label="MP4文件" value="video/mp4"></el-option>
-                <el-option label="HTTP-FLV" value="video/flv"></el-option>
-                <el-option label="HTTP-FLV-265" value="video/flv-265"></el-option>
-                <el-option label="HTTP-X-FLV" value="video/x-flv"></el-option>
-                <el-option label="HTTP-X-FLV-265" value="video/x-flv-265"></el-option>
-                <el-option label="WebRTC-FLV" value="video/webrtc-flv"></el-option>
+            <el-form-item label="视频源" prop="videoDeviceId">
+              <el-select
+                v-model="formModel.videoDeviceId"
+                value-key="value"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                popper-append-to-body
+                placeholder="请选择视频源"
+              >
+                <el-option
+                  v-for="item in videoSourceLists"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                ></el-option>
               </el-select>
             </el-form-item>
 
-            <el-form-item label="主画面" prop="main">
-              <el-input v-model.trim="formModel.main" clearable></el-input>
-            </el-form-item>
-
-            <el-form-item label="左下角" prop="leftBottom">
-              <el-input v-model.trim="formModel.leftBottom" clearable></el-input>
-            </el-form-item>
-
-            <el-form-item label="右下角" prop="rightBottom">
-              <el-input v-model.trim="formModel.rightBottom" clearable></el-input>
-            </el-form-item>
-
-            <el-form-item label="人脸识别" prop="faceTracking">
-              <el-radio-group v-model="formModel.faceTracking">
-                <el-radio label="none">关闭</el-radio>
-                <el-radio label="tracking">人脸追踪</el-radio>
-                <el-radio label="recogniting">人脸识别</el-radio>
-              </el-radio-group>
-            </el-form-item>
-
-            <el-form-item label="开启音频" prop="hasAudio">
-              <el-switch v-model="formModel.hasAudio"></el-switch>
-            </el-form-item>
-
-            <el-form-item label="显示进度条" prop="controls">
-              <el-switch v-model="formModel.controls"></el-switch>
-            </el-form-item>
-
-            <el-form-item label="自动播放" prop="autoplay">
-              <el-select v-model="formModel.autoplay" placeholder="请选择播放类型">
-                <el-option label="ANY" value="any"></el-option>
-                <el-option label="自动播放" value="true"></el-option>
-                <el-option label="手动触发" value="false"></el-option>
+            <el-form-item label="音频源" prop="audioDeviceId">
+              <el-select
+                v-model="formModel.audioDeviceId"
+                value-key="value"
+                filterable
+                :clearable="false"
+                automatic-dropdown
+                default-first-option
+                popper-append-to-body
+                placeholder="请选择音频源"
+              >
+                <el-option
+                  v-for="item in audioSourceLists"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                  :disabled="item.disabled"
+                ></el-option>
               </el-select>
             </el-form-item>
 
-            <el-form-item label="媒体地址">
-              <el-input type="textarea" v-model="liveUrl" readonly :autosize="{ minRows: 2, maxRows: 5 }"></el-input>
+            <el-form-item label="输出文件名" prop="outputFilename">
+              <el-input v-model.trim="formModel.outputFilename" clearable></el-input>
+            </el-form-item>
+
+            <el-form-item label="FFMPEG 命令" prop="ffmpegCommand">
+              <el-input type="textarea" v-model="formModel.ffmpegCommand" resize="vertical" :autosize="{ minRows: 2, maxRows: 16 }" placeholder="一个命令段(参数)单独占一行 或者用 \n 分割"></el-input>
+            </el-form-item>
+
+            <el-form-item label="FFMPEG COMMAND" label-width="100px" label-position="top">
+              <el-input type="textarea" :value="finalFFMPEGCommand" readonly disabled resize="vertical" :autosize="{ minRows: 3, maxRows: 16 }" placeholder="最终的 FFMPEG 可执行命令"></el-input>
             </el-form-item>
           </el-form>
 
@@ -116,7 +119,19 @@
             </div>
           </el-main>
 
-          <el-footer height="360px" class="device-footer">footer</el-footer>
+          <el-footer height="360px" class="device-footer">
+            <el-container>
+              <el-header>footer-header</el-header>
+
+              <el-main>
+                <el-row :gutter="12">
+                  <el-col :span="16">Log</el-col>
+
+                  <el-col :span="8">Progress</el-col>
+                </el-row>
+              </el-main>
+            </el-container>
+          </el-footer>
         </el-container>
       </el-container>
     </div>

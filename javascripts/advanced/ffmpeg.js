@@ -17,6 +17,8 @@ $(function() {
   var SUCCESS_CODE = 0
   var TIMEOUT_CODE = 1
 
+  var COMMAND_SPLIT_REGEXP = /\s+\\+[rn]\s+|\r+|\n+/
+
   var NONE_AUDIO_DEVICE_ID = 'none-audio-device-id-' + nanoid()
   var DEFAULT_AUDIO_DEVICE_ID = 'default-audio-device-id-' + nanoid()
   var DEFAULT_AUDIO_SOURCE_LISTS = [
@@ -112,9 +114,9 @@ $(function() {
           formModel: {
             videoDeviceId: '',
             audioDeviceId: '',
-            command: '',
-            inputLists: [{ filename: '', url: '' }],
-            outputFilename: ''
+            ffmpegCommand: '',
+            inputLists: [{ filename: nanoid(), url: '' }],
+            outputFilename: nanoid()
           },
 
           formRules: {},
@@ -123,7 +125,9 @@ $(function() {
           progressLists: [],
 
           videoSourceLists: [],
-          audioSourceLists: []
+          audioSourceLists: [],
+
+          enableAutoScroll: true
         }
       },
       computed: {
@@ -131,6 +135,9 @@ $(function() {
           var random = this.random
 
           return ffmpegInstance instanceof FFmpeg
+        },
+        finalFFMPEGCommand: function () {
+          return this.formModel.ffmpegCommand
         },
         fullscreenText: function() {
           var isFullscreen = this.isFullscreen
