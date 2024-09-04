@@ -46,6 +46,7 @@
             <div class="device-content">
               <img
                 v-if="isImageMode && !!realtimePreviewImage"
+                ref="deviceRealtimePreviewImage"
                 :src="realtimePreviewImage"
                 alt="实时预览图"
                 class="device-realtime-preview-image"

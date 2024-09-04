@@ -93,6 +93,50 @@ $(function() {
     })
   })
 
+  function updateFaceTrack(vueApp, refKey = 'null-none', isRecursion) {
+    if (lodash.isBoolean(refKey)) {
+      isRecursion = refKey
+      refKey = 'null-none'
+    }
+
+    isRecursion = isRecursion === true
+
+    if (!vueApp) {
+      stopFaceTrack()
+
+      return false
+    }
+
+    var $refs = vueApp.$refs
+
+    if (!$refs) {
+      stopFaceTrack()
+
+      return false
+    }
+
+    var videoImageElement = $refs[refKey]
+
+    if (!videoImageElement) {
+      if (!isRecursion && lodash.isFunction(vueApp.$nextTick)) {
+        vueApp.$nextTick(function() {
+          updateFaceTrack(vueApp, refKey, true)
+        })
+      } else stopFaceTrack()
+
+      return null
+    }
+
+    if (videoImageElement) startFaceTrack(videoImageElement)
+    else stopFaceTrack()
+
+    return true
+  }
+
+  function canTrack(element) {
+    return element instanceof HTMLVideoElement || element instanceof HTMLImageElement
+  }
+
   function startFaceTrack(options) {
     console.log('prepareToStopFaceTrack')
     stopFaceTrack()
@@ -101,7 +145,7 @@ $(function() {
 
     options = $(options).get(0)
 
-    if (options instanceof HTMLVideoElement) {
+    if (canTrack(options)) {
       input = options
       options = {}
     } else if (options) {
@@ -157,7 +201,7 @@ $(function() {
     $faceVideo = $(faceVideo)
     videoDom = $faceVideo.get(0)
 
-    if (!(videoDom instanceof HTMLVideoElement)) return false
+    if (!canTrack(videoDom)) return false
 
     $parent = $faceVideo.parent()
     parentDom = $parent.get(0)
@@ -219,6 +263,7 @@ $(function() {
     $canvas.remove()
   }
 
+  window.updateFaceTrack = updateFaceTrack
   window.startFaceTrack = startFaceTrack
   window.stopFaceTrack = stopFaceTrack
 })

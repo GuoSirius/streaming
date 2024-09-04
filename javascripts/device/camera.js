@@ -367,6 +367,12 @@ $(function() {
 
           updateDeviceInformation({ cameraIndex: val })
         },
+        realtimePreviewImage: function(val, oldVal) {
+          var isImageMode = this.isImageMode
+
+          if (!isImageMode || !val) updateFaceTrack(this, true)
+          else if (!oldVal) updateFaceTrack(this, 'deviceRealtimePreviewImage')
+        },
         photoLists: {
           deep: true,
           immediate: true,
