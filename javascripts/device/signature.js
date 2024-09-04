@@ -972,7 +972,7 @@ $(function() {
   function getApplicationStatus(needStatus) {
     needStatus = needStatus === true
 
-    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+    if (!appInstance) return needStatus ? { deviceName: deviceName, deviceUsage: deviceUsage } : null
 
     // 应用数据 $data
     var deviceName = appInstance.deviceName
@@ -1056,8 +1056,8 @@ $(function() {
     var recordType = appInstance.recordType
 
     var applicationStatus = {
-      deviceUsage: deviceUsage,
       deviceName: deviceName,
+      deviceUsage: deviceUsage,
       isFullscreen: isFullscreen,
       isSFPing: isSFPing,
       isMerging: isMerging,
@@ -1319,6 +1319,7 @@ $(function() {
     var fingerprintContent = sfpInformation.fingerprintContent
 
     var result = {
+      deviceName: deviceName,
       deviceUsage: deviceUsage,
       sfpInformation: sfpInformation,
       pdfInformation: pdfInformation,
@@ -1439,6 +1440,7 @@ $(function() {
     } else sfpPDFInformation = {}
 
     if (!lodash.isEmpty(sfpPDFInformation)) {
+      sfpPDFInformation.deviceName = deviceName
       sfpPDFInformation.deviceUsage = deviceUsage
 
       return sfpPDFInformation
@@ -1513,6 +1515,7 @@ $(function() {
     }
 
     if (!lodash.isEmpty(sfpInformation)) {
+      sfpInformation.deviceName = deviceName
       sfpInformation.deviceUsage = deviceUsage
 
       return sfpInformation
@@ -1553,6 +1556,7 @@ $(function() {
     }
 
     if (!lodash.isEmpty(pdfInformation)) {
+      pdfInformation.deviceName = deviceName
       pdfInformation.deviceUsage = deviceUsage
 
       return pdfInformation
@@ -1598,6 +1602,7 @@ $(function() {
     videoInformation = _videoInformation
 
     if (!lodash.isEmpty(videoInformation)) {
+      videoInformation.deviceName = deviceName
       videoInformation.deviceUsage = deviceUsage
 
       return videoInformation
@@ -2126,6 +2131,7 @@ $(function() {
       return sfpResult
     }
 
+    sfpResult.deviceName = deviceName
     sfpResult.deviceUsage = deviceUsage
 
     resolve(sfpResult)
@@ -2468,6 +2474,7 @@ $(function() {
       return recordResult
     }
 
+    recordResult.deviceName = deviceName
     recordResult.deviceUsage = deviceUsage
 
     resolve(recordResult)

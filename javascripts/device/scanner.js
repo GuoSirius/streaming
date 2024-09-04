@@ -384,7 +384,7 @@ $(function() {
   function getApplicationStatus(needStatus) {
     needStatus = needStatus === true
 
-    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+    if (!appInstance) return needStatus ? { deviceName: deviceName, deviceUsage: deviceUsage } : null
 
     // 应用数据 $data
     var deviceName = appInstance.deviceName
@@ -418,8 +418,8 @@ $(function() {
 
     // 应用状态
     var applicationStatus = {
-      deviceUsage: deviceUsage,
       deviceName: deviceName,
+      deviceUsage: deviceUsage,
       isFullscreen: isFullscreen,
       isScanning: isScanning,
       isScanFailure: isScanFailure,
@@ -607,6 +607,7 @@ $(function() {
     scanInformation = fixScanInformation(scanInformation)
 
     var result = {
+      deviceName: deviceName,
       deviceUsage: deviceUsage,
       scanInformation: scanInformation
     }
@@ -808,6 +809,7 @@ $(function() {
     } else scanResult = {}
 
     if (!lodash.isEmpty(scanResult)) {
+      scanResult.deviceName = deviceName
       scanResult.deviceUsage = deviceUsage
 
       return scanResult
@@ -852,6 +854,7 @@ $(function() {
     scanInformation.latestScannedLists = latestScannedLists
 
     if (!lodash.isEmpty(scanInformation)) {
+      scanInformation.deviceName = deviceName
       scanInformation.deviceUsage = deviceUsage
 
       return scanInformation
@@ -1148,6 +1151,7 @@ $(function() {
       return
     }
 
+    scanResult.deviceName = deviceName
     scanResult.deviceUsage = deviceUsage
 
     updateScannedCount()

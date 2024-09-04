@@ -19,7 +19,9 @@ $(function() {
 
   // https://github.com/ossrs/srs/tree/develop/trunk/research/players
   var src = queryString.playSrc || queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
+
   var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
+  var enableStashBuffer = queryString.enableStashBuffer != null && !FALSITY_REGEXP.test(queryString.enableStashBuffer)
 
   var url = queryString.url
   var schema = queryString.schema
@@ -328,7 +330,7 @@ $(function() {
             if (player) startFaceTrack(h5streamVideoDom)
           })
           .on('canplay', function(e) {
-            // console.log('h5streamVideo canplay')
+            console.log('h5streamVideo canplay')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) {
               debouncedTrySwitchWithoutAudio.cancel()
@@ -366,7 +368,7 @@ $(function() {
             dealProgressBar(elapsedTotalDuration)
           })
           .on('waiting', function(e) {
-            // console.log('h5streamVideo waiting')
+            console.log('h5streamVideo waiting')
 
             if (lodash.isFunction(debouncedTrySwitchWithoutAudio)) debouncedTrySwitchWithoutAudio()
 
@@ -480,7 +482,7 @@ $(function() {
   function createNativePlayer() {
     var playUrl = src
 
-    playUrl = streamUrl
+    // playUrl = streamUrl
 
     var parsed = SRS.parseUrl(playUrl)
 
@@ -502,6 +504,10 @@ $(function() {
       $h5streamVideo.attr('src', playUrl)
 
       _player = h5streamVideoDom
+
+      needPausePlay = needPausePlay && !autoplay
+
+      playH5Stream(void 0, void 0, true)
     } else if (CustomValidator.checkExtension(stream, 'm3u8', isWithHash)) {
       // Start play HLS.
       // https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
@@ -534,7 +540,22 @@ $(function() {
 
       _player = dashjs.MediaPlayer().create()
 
+      needPausePlay = needPausePlay && !autoplay
+
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
+    } else if (SRS.WEBRTC_PROTOCOL_REGEXP.test(schema)) {
+      srsType = 'webrtc'
+
+      _player = new SRS.SRSPlayer(playUrl)
+
+      _player.play(h5streamVideoDom).then(function(result) {
+        // console.log(srsType, result)
+
+        player = _player
+        needPausePlay = needPausePlay && !autoplay
+
+        playH5Stream(void 0, void 0, true)
+      })
     } else {
       var isFLV = CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)
       var isFakeFLV = /^\s*https?:/.test(playUrl) // http://localhost:8080/live?app=live&stream=livestream
@@ -572,7 +593,7 @@ $(function() {
         // Enable IO stash buffer.
         // Set to false if you need realtime (minimal latency) for live stream playback,
         // but may stalled if there's network jittering.
-        enableStashBuffer: false,
+        enableStashBuffer: enableStashBuffer,
         stashInitialSize: void 0, // Default is 384KB. Indicate a suitable size can improve video load/seek time.
         isLive: isLive, // Same to isLive in MediaDataSource, ignored if has been set in MediaDataSource structure.
         liveBufferLatencyChasing: isLive, // isLive should also be set to true
@@ -669,7 +690,7 @@ $(function() {
         }
 
         try {
-          if (lodash.isFunction(player.play)) player.play()
+          if (lodash.isFunction(player.play) && !(player instanceof SRS.SRSPlayer)) player.play()
         } catch(error) {
           // TODO 播放异常
         }

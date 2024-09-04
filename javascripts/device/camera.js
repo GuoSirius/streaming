@@ -458,7 +458,7 @@ $(function() {
   function getApplicationStatus(needStatus) {
     needStatus = needStatus === true
 
-    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+    if (!appInstance) return needStatus ? { deviceName: deviceName, deviceUsage: deviceUsage } : null
 
     // 应用数据 $data
     var deviceName = appInstance.deviceName
@@ -500,8 +500,8 @@ $(function() {
 
     // 应用状态
     var applicationStatus = {
-      deviceUsage: deviceUsage,
       deviceName: deviceName,
+      deviceUsage: deviceUsage,
       isFullscreen: isFullscreen,
       isMuted: isMuted,
       cameraLists: cameraLists,
@@ -707,6 +707,7 @@ $(function() {
     })
 
     var result = {
+      deviceName: deviceName,
       deviceUsage: deviceUsage,
       imageLists: imageLists,
       imageSrcLists: imageSrcLists,
@@ -786,6 +787,7 @@ $(function() {
     needFixImage = needFixImage == null ? needFixImageItem : !!needFixImage
 
     if (isValidImageItem(imageItem, isRecursion)) {
+      imageItem.deviceName = deviceName
       imageItem.deviceUsage = deviceUsage
 
       if (!needFixImage || isRecursion) return imageItem
@@ -824,7 +826,7 @@ $(function() {
       return fixImageItem(imageItem, needFixImage, needNull, true)
     }
 
-    var _imageItem = { deviceUsage: deviceUsage }
+    var _imageItem = { deviceName: deviceName, deviceUsage: deviceUsage }
 
     if (CustomValidator.LINK_URL_REGEXP.test(imageItem)) {
       _imageItem[imageSrcKey] = imageItem
@@ -1571,6 +1573,7 @@ $(function() {
       return takePhotoResult
     }
 
+    takePhotoResult.deviceName = deviceName
     takePhotoResult.deviceUsage = deviceUsage
 
     resolve(takePhotoResult)

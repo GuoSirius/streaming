@@ -353,7 +353,7 @@ $(function() {
   function getApplicationStatus(needStatus) {
     needStatus = needStatus === true
 
-    if (!appInstance) return needStatus ? { deviceUsage: deviceUsage } : null
+    if (!appInstance) return needStatus ? { deviceName: deviceName, deviceUsage: deviceUsage } : null
 
     // 应用数据 $data
     var deviceName = appInstance.deviceName
@@ -384,8 +384,8 @@ $(function() {
 
     // 应用状态
     var applicationStatus = {
-      deviceUsage: deviceUsage,
       deviceName: deviceName,
+      deviceUsage: deviceUsage,
       isFullscreen: isFullscreen,
       cardType: cardType,
       cardTypeLists: cardTypeLists,
@@ -569,6 +569,7 @@ $(function() {
     cardInformation = fixCardInformation(cardInformation)
 
     var result = {
+      deviceName: deviceName,
       deviceUsage: deviceUsage,
       cardInformation: cardInformation
     }
@@ -616,6 +617,7 @@ $(function() {
     }
 
     if (!lodash.isEmpty(cardInformation)) {
+      cardInformation.deviceName = deviceName,
       cardInformation.deviceUsage = deviceUsage
 
       return cardInformation
@@ -1069,6 +1071,7 @@ $(function() {
       return
     }
 
+    readCardResult.deviceName = deviceName
     readCardResult.deviceUsage = deviceUsage
 
     var age = void 0
