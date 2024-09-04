@@ -484,6 +484,8 @@ $(function() {
 
     // playUrl = streamUrl
 
+    // console.log('playUrl', playUrl)
+
     var parsed = SRS.parseUrl(playUrl)
 
     var schema = parsed.schema
@@ -543,7 +545,7 @@ $(function() {
       needPausePlay = needPausePlay && !autoplay
 
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
-    } else if (SRS.WEBRTC_PROTOCOL_REGEXP.test(schema)) {
+    } else if (CustomValidator.WEBRTC_PROTOCOL_REGEXP.test(schema)) {
       srsType = 'webrtc'
 
       _player = new SRS.SRSPlayer(playUrl)
