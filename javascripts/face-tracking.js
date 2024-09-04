@@ -127,8 +127,12 @@ $(function() {
       return null
     }
 
-    if (videoImageElement) startFaceTrack(videoImageElement)
-    else stopFaceTrack()
+    if (videoImageElement) {
+      var $videoImageElement = $(videoImageElement)
+
+      if ($videoImageElement.is(':visible')) startFaceTrack(videoImageElement)
+      else stopFaceTrack()
+    } else stopFaceTrack()
 
     return true
   }
