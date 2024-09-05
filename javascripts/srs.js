@@ -20,8 +20,6 @@ $(function() {
   // https://github.com/ossrs/srs/tree/develop/trunk/research/players
   var src = queryString.playSrc || queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
 
-  var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
-
   var isWithHash = !FALSITY_REGEXP.test(queryString.isWithHash)
   var useOriginalSrc = !FALSITY_REGEXP.test(queryString.useOriginalSrc)
   var enableStashBuffer = queryString.enableStashBuffer != null && !FALSITY_REGEXP.test(queryString.enableStashBuffer)
@@ -110,7 +108,8 @@ $(function() {
   var isPlayback = isValidDatetime
   var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
 
-  var isLive = !isPlayback
+  var isLive = queryString.isLive == null ? !isPlayback : !FALSITY_REGEXP.test(queryString.isLive)
+
   var srsType = ''
 
   var player = null
@@ -488,7 +487,9 @@ $(function() {
     $h5streamVideo = $('#h5streamVideo')
     h5streamVideoDom = $h5streamVideo.get(0)
 
-    useWebRTC = useWebRTC || SRS.VALID_WHEP_REGEXP.test(playUrl) || CustomValidator.WEBRTC_PROTOCOL_REGEXP.test(schema)
+    if (isLive) {
+      useWebRTC = useWebRTC || SRS.VALID_WHEP_REGEXP.test(playUrl) || CustomValidator.WEBRTC_PROTOCOL_REGEXP.test(schema)
+    }
 
     // Use H5 native to play mp4.
     if (CustomValidator.checkExtension(stream, 'mp4', isWithHash)) {
@@ -536,8 +537,9 @@ $(function() {
       needPausePlay = needPausePlay && !autoplay
 
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
-    } else if (useWebRTC) {
-      // http://localhost:1985/rtc/v1/whip/?app=live&stream=livestream
+    } else if (isLive && useWebRTC) {
+      // [web]rtc://localhost:1985/live/livestream[.flv]?[schema=[web]rtc]
+      // https://localhost:1990/rtc/v1/whip/?app=live&stream=livestream
       srsType = 'webrtc'
 
       _player = new SRS.SRSPlayer(playUrl)
@@ -551,8 +553,10 @@ $(function() {
         playH5Stream(void 0, void 0, true)
       })
     } else {
+      // http://localhost:8080/live/livestream.(flv|ts)
       var isFLV = CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)
-      var isFakeFLV = CustomValidator.HTTP_PROTOCOL_REGEXP.test(playUrl) // http://localhost:8080/live?app=live&stream=livestream
+      // http://localhost:8080/live?app=live&stream=livestream
+      var isFakeFLV = CustomValidator.HTTP_PROTOCOL_REGEXP.test(playUrl)
 
       isFLV = isFLV || isFakeFLV
 
