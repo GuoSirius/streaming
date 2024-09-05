@@ -21,6 +21,9 @@ $(function() {
   var src = queryString.playSrc || queryString.src || '' || 'webrtc://r.ossrs.net/live/livestream'
 
   var needPublish = queryString.needPublish != null && !FALSITY_REGEXP.test(queryString.needPublish)
+
+  var isWithHash = !FALSITY_REGEXP.test(queryString.isWithHash)
+  var useOriginalSrc = !FALSITY_REGEXP.test(queryString.useOriginalSrc)
   var enableStashBuffer = queryString.enableStashBuffer != null && !FALSITY_REGEXP.test(queryString.enableStashBuffer)
 
   var url = queryString.url
@@ -77,13 +80,13 @@ $(function() {
 
   streamUrl = lodash.trim(streamUrl, '?&#')
 
+  var playUrl = useOriginalSrc ? src : streamUrl
+
   var startDatetime = queryString.startDatetime || ''
   var endDatetime = queryString.endDatetime || ''
 
-  var isWithHash = !FALSITY_REGEXP.test(queryString.isWithHash)
-
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
-  var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
+  var useWebRTC = queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC)
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
 
@@ -325,8 +328,6 @@ $(function() {
               updateElapsedSpeedDuration(h5streamVideoDom, $gsH5streamSelectSpeed.val(), false)
             }
 
-            if (!useWebRTC) return
-
             if (player) startFaceTrack(h5streamVideoDom)
           })
           .on('canplay', function(e) {
@@ -391,9 +392,6 @@ $(function() {
           })
           .on('ended', function(e) {
             // console.log('h5streamVideo ended')
-
-            if (!useWebRTC) return
-
             isPlaying = false
 
             stopH5Stream()
@@ -401,9 +399,6 @@ $(function() {
           })
           .on('error', function(e) {
             // console.log('h5streamVideo error')
-
-            if (!useWebRTC) return
-
             isPlaying = false
 
             stopH5Stream()
@@ -456,7 +451,7 @@ $(function() {
         $h5streamVideo.prop('srcObject', player.stream)
 
         var playerPromise = player
-          .play(streamUrl)
+          .play(playUrl)
           .then(function(session) {
             // console.log('session', session)
 
@@ -480,12 +475,6 @@ $(function() {
   }
 
   function createNativePlayer() {
-    var playUrl = src
-
-    // playUrl = streamUrl
-
-    // console.log('playUrl', playUrl)
-
     var parsed = SRS.parseUrl(playUrl)
 
     var schema = parsed.schema
@@ -498,6 +487,8 @@ $(function() {
 
     $h5streamVideo = $('#h5streamVideo')
     h5streamVideoDom = $h5streamVideo.get(0)
+
+    useWebRTC = useWebRTC || SRS.VALID_WHEP_REGEXP.test(playUrl) || CustomValidator.WEBRTC_PROTOCOL_REGEXP.test(schema)
 
     // Use H5 native to play mp4.
     if (CustomValidator.checkExtension(stream, 'mp4', isWithHash)) {
@@ -545,7 +536,8 @@ $(function() {
       needPausePlay = needPausePlay && !autoplay
 
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
-    } else if (CustomValidator.WEBRTC_PROTOCOL_REGEXP.test(schema)) {
+    } else if (useWebRTC) {
+      // http://localhost:1985/rtc/v1/whip/?app=live&stream=livestream
       srsType = 'webrtc'
 
       _player = new SRS.SRSPlayer(playUrl)
@@ -560,7 +552,7 @@ $(function() {
       })
     } else {
       var isFLV = CustomValidator.checkExtension(stream, /^(?:flv|ts)$/i, isWithHash)
-      var isFakeFLV = /^\s*https?:/.test(playUrl) // http://localhost:8080/live?app=live&stream=livestream
+      var isFakeFLV = CustomValidator.HTTP_PROTOCOL_REGEXP.test(playUrl) // http://localhost:8080/live?app=live&stream=livestream
 
       isFLV = isFLV || isFakeFLV
 
