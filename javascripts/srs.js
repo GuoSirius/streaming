@@ -539,7 +539,7 @@ $(function() {
       _player.initialize(h5streamVideoDom, playUrl, autoplay)
     } else if (isLive && useWebRTC) {
       // [web]rtc://localhost:1985/live/livestream[.flv]?[schema=[web]rtc]
-      // https://localhost:1990/rtc/v1/whip/?app=live&stream=livestream
+      // http://localhost:1985/rtc/v1/whip/?app=live&stream=livestream
       srsType = 'webrtc'
 
       _player = new SRS.SRSPlayer(playUrl)
