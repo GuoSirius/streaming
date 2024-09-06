@@ -246,7 +246,7 @@ $(function() {
   // 更新 FFMPEG 实例
   function updateFFMPEGInstance(clientInstance) {
     if (clientInstance === void 0) clientInstance = ffmpegInstance
-    else if (!lodash.isObjectLike(clientInstance)) clientInstance = null
+    else if (!(clientInstance instanceof FFmpeg)) clientInstance = null
 
     ffmpegInstance = clientInstance
 
@@ -259,9 +259,13 @@ $(function() {
   async function transcode(command, inputFilename, outputFilename) {
     const _ffmpegInstance = await initializeFFMPEG()
 
-    const isSuccess = await _ffmpegInstance.writeFile('input.webm', await fetchFile())
+    // const isSuccess = await _ffmpegInstance.writeFile('input.webm', await fetchFile())
+    if (inputFilename) {
+      const isSuccess = await _ffmpegInstance.writeFile('input.webm', fetchFile(inputFilename))
+    }
 
-    const errorCode = await _ffmpegInstance.exec(['-i', 'input.webm', 'output.mp4'])
+    // const errorCode = await _ffmpegInstance.exec(['-i', 'input.webm', 'output.mp4'])
+    const errorCode = await _ffmpegInstance.exec(command)
 
     // Uint8Array | string
     const result = await _ffmpegInstance.readFile('output.mp4')
