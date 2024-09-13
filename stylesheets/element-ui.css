@@ -20,6 +20,19 @@
   width: 100%;
 }
 
+.no-margin.el-row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.no-margin.el-row > .el-col:first-child {
+  padding-left: 0 !important;
+}
+
+.no-margin.el-row > .el-col:last-child {
+  padding-right: 0 !important;
+}
+
 .el-dialog {
   margin: 0 !important;
   top: 50%;
