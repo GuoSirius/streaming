@@ -97,11 +97,11 @@ $(function() {
   var startDatetime = queryString.startDatetime || ''
   var playDatetime = queryString.playDatetime || ''
   var endDatetime = queryString.endDatetime || ''
-  var useLocalProgress = (!FALSITY_REGEXP.test(queryString.useLocalProgress) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useLocalProgress))
+  var useLocalProgress = appStream ? TRUTH_REGEXP.test(queryString.useLocalProgress) : !FALSITY_REGEXP.test(queryString.useLocalProgress)
 
   var hasAudio = !FALSITY_REGEXP.test(queryString.hasAudio)
   // var useWebRTC = !FALSITY_REGEXP.test(queryString.useWebRTC)
-  var useWebRTC = (!FALSITY_REGEXP.test(queryString.useWebRTC) && !appStream) || (!!appStream && TRUTH_REGEXP.test(queryString.useWebRTC))
+  var useWebRTC = appStream ? TRUTH_REGEXP.test(queryString.useWebRTC) : !FALSITY_REGEXP.test(queryString.useWebRTC)
   var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
   var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
   var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
