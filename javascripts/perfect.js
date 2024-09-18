@@ -787,7 +787,7 @@ $(function() {
       autoWasm: true,
       isResize: true,
       isFullResize: false,
-      forceNoOffscreen: true,
+      // forceNoOffscreen: true, // deprecated
       wcsUseVideoRender: true,
       timeout: 10,
       loadingTimeout: 10,
@@ -805,6 +805,7 @@ $(function() {
       showBandwidth: true,
       controlAutoHide: true,
       useWebFullScreen: false,
+      autoUseSystemFullScreen: true,
       openWebglAlignment: false,
       wasmDecodeErrorReplay: true,
       wasmDecodeAudioSyncVideo: true,
