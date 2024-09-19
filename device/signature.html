@@ -253,6 +253,14 @@
             <el-button type="primary" size="small" :disabled="!canMerge" @click="mergeSFPHandler()">合并签字捺印</el-button>
 
             <el-button type="primary" size="small" @click="textSignatureHandler()">文本签字</el-button>
+
+            <el-button
+              type="danger"
+              size="small"
+              :disabled="!hasSFPVideoContent"
+              @click.exact="resethHandler()"
+              @click.ctrl.exact="resethHandler(true)"
+            >重置</el-button>
           </template>
 
           <el-button

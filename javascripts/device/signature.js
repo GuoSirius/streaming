@@ -428,6 +428,24 @@ $(function() {
 
           return hasSFPContent || hasSignatureContent || hasFingerprintContent
         },
+        hasSFPVideoContent: function() {
+          var hasVideoContent = this.hasVideoContent
+          var hasSignatureStampInformation = this.hasSignatureStampInformation
+
+          return hasVideoContent || hasSignatureStampInformation
+        },
+        hasPDFVideoContent: function() {
+          var hasPDFContent = this.hasPDFContent
+          var hasVideoContent = this.hasVideoContent
+
+          return hasPDFContent || hasVideoContent
+        },
+        hasSFPPDFContent: function() {
+          var hasSFPVideoContent = this.hasSFPVideoContent
+          var hasPDFVideoContent = this.hasPDFVideoContent
+
+          return hasSFPVideoContent || hasPDFVideoContent
+        },
         pdfInformation: function() {
           var pdfContent = this.pdfContent
           var videoContent = this.videoContent
@@ -846,6 +864,17 @@ $(function() {
       },
       methods: {
         commandHandler: function() {},
+        resethHandler: function(needFullRecovery) {
+          this.$confirm('你确定要重置签字、捺印以及相关视频吗？', {
+            center: true,
+            showClose: false,
+            lockScroll: true,
+            roundButton: false,
+            distinguishCancelAndClose: true
+          }).then(function(action) {
+            setSFPInformation({}, needFullRecovery)
+          })
+        },
         sfpHandler: function(needRecord) {
           invokeSFP(needRecord)
         },
@@ -1021,6 +1050,9 @@ $(function() {
     var hasPDFContent = appInstance.hasPDFContent
     var hasFullSFP = appInstance.hasFullSFP
     var hasSignatureStampInformation = appInstance.hasSignatureStampInformation
+    var hasSFPVideoContent = appInstance.hasSFPVideoContent
+    var hasPDFVideoContent = appInstance.hasPDFVideoContent
+    var hasSFPPDFContent = appInstance.hasSFPPDFContent
     var pdfInformation = appInstance.pdfInformation
     var sfpInformation = appInstance.sfpInformation
     var sfpFinalInformation = appInstance.sfpFinalInformation
@@ -1095,6 +1127,9 @@ $(function() {
       hasPDFContent: hasPDFContent,
       hasFullSFP: hasFullSFP,
       hasSignatureStampInformation: hasSignatureStampInformation,
+      hasSFPVideoContent: hasSFPVideoContent,
+      hasPDFVideoContent: hasPDFVideoContent,
+      hasSFPPDFContent: hasSFPPDFContent,
       pdfInformation: pdfInformation,
       sfpInformation: sfpInformation,
       sfpFinalInformation: sfpFinalInformation,
@@ -1318,6 +1353,19 @@ $(function() {
     var signatureContent = sfpInformation.signatureContent
     var fingerprintContent = sfpInformation.fingerprintContent
 
+    var predictedContent = {}
+
+    if (sfpContent.base64) {
+      predictedContent = sfpContent
+      predictedContent.predictedKey = 'sfpContent'
+    } else if (fingerprintContent.base64) {
+      predictedContent = fingerprintContent
+      predictedContent.predictedKey = 'fingerprintContent'
+    } else if (signatureContent.base64) {
+      predictedContent = signatureContent
+      predictedContent.predictedKey = 'signatureContent'
+    }
+
     var result = {
       deviceName: deviceName,
       deviceUsage: deviceUsage,
@@ -1325,6 +1373,7 @@ $(function() {
       pdfInformation: pdfInformation,
       pdfContent: pdfContent,
       videoContent: videoContent,
+      predictedContent: predictedContent,
       sfpContent: sfpContent,
       signatureContent: signatureContent,
       fingerprintContent: fingerprintContent
@@ -1405,7 +1454,7 @@ $(function() {
     })
   }
 
-  // 修正 签捺、PDF信息 null {} {sfpInformation}
+  // 修正 签捺、PDF信息 null {} {sfpInformation, pdfInformation}
   function fixSFPPDFInformation(sfpInformation, pdfInformation, needSFPPDFInformation) {
     needSFPPDFInformation = needSFPPDFInformation !== false
 
