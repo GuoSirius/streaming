@@ -865,7 +865,8 @@ $(function() {
       methods: {
         commandHandler: function() {},
         resethHandler: function(needFullRecovery) {
-          this.$confirm('你确定要重置签字、捺印以及相关视频吗？', {
+          this.$confirm('你确定要重置签字、捺印以及相关视频吗？', '温馨提示', {
+            type: 'success',
             center: true,
             showClose: false,
             lockScroll: true,
