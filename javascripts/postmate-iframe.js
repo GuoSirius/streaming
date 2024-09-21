@@ -4,6 +4,10 @@ $(function() {
 
   var noop = lodash.noop
 
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+
   var PLAYER_URL = 'index.html'
 
   var ENTRY = 'executeMethod'
@@ -43,6 +47,8 @@ $(function() {
   }
 
   var queryString = WindowQueryString.getQueryString()
+
+  var usePostMe = queryString.usePostMe != null && !FALSITY_REGEXP.test(queryString.usePostMe)
 
   var handshake = null
   var handshakeModel = null

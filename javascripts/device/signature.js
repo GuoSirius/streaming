@@ -708,6 +708,13 @@ $(function() {
             updateViewerJs()
           })
         },
+        isVisibleForTextSignature: function(val, oldVal) {
+          var isSFPing = this.isSFPing
+
+          val = !!val
+
+          this.isVisibleForTextSignature = val && !isSFPing
+        },
         isVisibleForViewVideo: function(val, oldVal) {
           var canShowVideo = this.canShowVideo
 
@@ -903,7 +910,9 @@ $(function() {
           mergeSFP()
         },
         textSignatureHandler: function() {
-          this.isVisibleForTextSignature = true
+          var isSFPing = this.isSFPing
+
+          this.isVisibleForTextSignature = !isSFPing
         },
         previewVideoHandler: function() {
           var canPreviewVideo = this.canPreviewVideo
@@ -2181,13 +2190,20 @@ $(function() {
       return sfpResult
     }
 
+    sfpResult.action = action
     sfpResult.deviceName = deviceName
     sfpResult.deviceUsage = deviceUsage
 
     resolve(sfpResult)
 
     if (isPDF) handshakeModelEmit(SFP_PDF_EVENT, sfpResult)
-    else handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
+    else {
+      if (action === SIGNATURE_KEY) handshakeModelEmit(SIGNATURE_EVENT, sfpResult)
+      else if (action === FINGERPRINT_KEY) handshakeModelEmit(FINGERPRINT_EVENT, sfpResult)
+      else if (action === SFP_KEY) handshakeModelEmit(SIGNATURE_FINGERPRINT_EVENT, sfpResult)
+
+      handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
+    }
 
     if (!appInstance) return sfpResult
 
@@ -2357,18 +2373,30 @@ $(function() {
 
   // 生成 文本签字
   function generateTextSignature(text, options) {
+    if (appInstance) {
+      if (appInstance.isSFPing) return Promise.reject(new Error('设备正忙，请耐心等待当前操作完成！！！'))
+      else appInstance.isSFPing = true
+    }
+
     if (options == null || lodash.isBoolean(options)) options = { fontSize: getFontSize(options) }
 
-    return CanvasFamily.textToCanvas(text, options).then(function(result) {
-      delete result.canvas
-      delete result.context
+    return CanvasFamily
+      .textToCanvas(text, options)
+      .then(function(result) {
+        delete result.canvas
+        delete result.context
 
-      result = fixSFPInformation(result)
+        result = fixSFPInformation(result)
 
-      dealSFPResult(result, SIGNATURE_KEY)
+        dealSFPResult(result, SIGNATURE_KEY)
 
-      return result
-    })
+        return result
+      })
+      .catch(function(error) {
+        dealSFPResult(error, SIGNATURE_KEY)
+
+        return Promise.reject(error)
+      })
   }
 
   // 获取 字体大小
