@@ -326,7 +326,16 @@
                 :style="{ fontSize: item.value + 'px' }"
               ></el-option>
             </el-select>
+
+            <el-color-picker v-model="formModel.textColor" show-alpha :predefine="TEXT_COLOR_LISTS"></el-color-picker>
+            <!-- <compact-picker v-model="formModel.textColor" :palette="TEXT_COLOR_LISTS"></compact-picker> -->
+            <!-- <sketch-picker v-model="formModel.textColor" :preset-colors="TEXT_COLOR_LISTS"></sketch-picker> -->
+            <!-- <chrome-picker v-model="formModel.textColor"></chrome-picker> -->
           </el-form-item>
+
+          <!-- <el-form-item label="文本颜色" prop="textColor">
+            <el-color-picker v-model="formModel.textColor" show-alpha :predefine="TEXT_COLOR_LISTS"></el-color-picker>
+          </el-form-item> -->
 
           <!-- <el-form-item label="签名信息" prop="username" class="device-form-signature">
             <el-input ref="usernameRef" v-model.trim="formModel.username" autofocus clearable placeholder="两个空格一个字符，三个空格一个汉字"></el-input>
@@ -387,6 +396,8 @@
     <script src="../vendors/element-ui/index.js"></script>
     <script src="../vendors/viewerjs/viewer.min.js"></script>
     <script src="../vendors/merge-images/index.umd.js"></script>
+    <script src="../vendors/vue-color/vue-color.min.js"></script>
+    <script src="../vendors/tinycolor/tinycolor-min.js"></script>
 
     <script src="../owner/post-me.bundle.js"></script>
     <script src="../owner/p-limit.bundle.js"></script>

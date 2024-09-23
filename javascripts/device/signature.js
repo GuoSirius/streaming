@@ -48,8 +48,8 @@ $(function() {
   var SFP_PDF_TYPE_LISTS = [PDF_KEY, SFP_KEY, SIGNATURE_KEY, FINGERPRINT_KEY]
 
   var SFP_KEY_LISTS = ['blob', 'base64', 'base64Bmp', 'base64Image']
-  var PDF_KEY_LISTS = ['pdfUrl', 'pdfBlob', 'pdfBase64']
-  var VIDEO_KEY_REGEXP = /^video(\d*)(Url|Blob|Base64)$/
+  var PDF_KEY_LISTS = ['pdfUrl', 'pdfFile', 'pdfBlob', 'pdfBase64']
+  var VIDEO_KEY_REGEXP = /^video(\d*)(Url|File|Blob|Base64)$/
   var VIDEO_URL_KEY_REGEXP = /^video([1-9]\d*)Url$/
 
   var VIDEO_KEY_MAP = {
@@ -58,6 +58,9 @@ $(function() {
   }
 
   var VIDEO_INDEX_LISTS = ['', '0', '1']
+
+  var DEFAULT_TEXT_COLOR = '#000'
+  var TEXT_COLOR_LISTS = ['#000', '#f00']
 
   // 12 14 16 18 20 24 28 30 32 36 40 48
   var DEFAULT_FONT_SIZE = 24
@@ -331,7 +334,8 @@ $(function() {
 
           formModel: {
             username: '',
-            fontSize: getFontSize()
+            fontSize: getFontSize(),
+            textColor: getTextColor()
           },
 
           formRules: {
@@ -619,10 +623,15 @@ $(function() {
           var formModel = this.formModel
 
           var fontSize = formModel && formModel.fontSize
+          var textColor = formModel && formModel.textColor
 
           fontSize = getFontSize(fontSize)
+          textColor = getTextColor(textColor)
 
-          return { '--signature-font-size': fontSize + 'px' } && {}
+          return {
+            '--signature-font-size': fontSize + 'px',
+            '--signature-text-color': textColor,
+          }
         },
         rowHeight: function() {
           var canShowVideo = this.canShowVideo
@@ -766,6 +775,22 @@ $(function() {
             updateDeviceInformation({ fontSize: val })
           }
         },
+        'formModel.textColor': {
+          immediate: true,
+          handler: function(val, oldVal) {
+            var formModel = this.formModel
+
+            if (!isValidTextColor(val)) {
+              val = getTextColor()
+
+              lodash.set(formModel, 'textColor', val)
+
+              return
+            }
+
+            updateDeviceInformation({ textColor: val })
+          }
+        },
         pdfContent: {
           deep: true,
           immediate: true,
@@ -861,9 +886,15 @@ $(function() {
           }
         }
       },
+      components: {
+        ChromePicker: VueColor.Chrome,
+        SketchPicker: VueColor.Sketch,
+        CompactPicker: VueColor.Compact
+      },
       created: function() {
         this.DEVICE_OPTIONS = DEVICE_OPTIONS
         this.FONT_SIZE_LISTS = FONT_SIZE_LISTS
+        this.TEXT_COLOR_LISTS = TEXT_COLOR_LISTS
       },
       mounted: function() {
         initializeViewerJs(void 0, this)
@@ -968,10 +999,12 @@ $(function() {
         },
         closeDialogHandler: function() {
           var fontSize = getFontSize()
+          var textColor = getTextColor()
 
           this.formModel = {
             username: '',
-            fontSize: fontSize
+            fontSize: fontSize,
+            textColor: textColor
           }
         },
         cancelDialogHandler: function() {
@@ -1290,11 +1323,13 @@ $(function() {
 
     return promise.then(function(result) {
       var fontSize = getFontSize()
+      var textColor = getTextColor()
 
       var deviceInformation = getDeviceInformation(useQueryString)
 
       deviceInformation = lodash.merge({}, deviceInformation, {
         fontSize: fontSize,
+        textColor: textColor,
         deviceName: deviceName,
         _cache: Date.now()
       })
@@ -1594,6 +1629,7 @@ $(function() {
     var videoContent = pdfInformation.videoContent
 
     var pdfUrl = pdfInformation.pdfUrl || pdfInformation.previewURL || ''
+    var pdfFile = pdfInformation.pdfFile || null
     var pdfBlob = pdfInformation.pdfBlob || pdfInformation.blob || null
     var pdfBase64 = pdfInformation.pdfBase64 || pdfInformation.signedPDFBase64 || ''
 
@@ -1609,8 +1645,12 @@ $(function() {
       } else pdfInformation = {}
     } else {
       // TODO pdfUrl pdfBlob pdfBase64
-      if (pdfUrl || pdfBlob || pdfBase64) {
-        pdfInformation = { pdfUrl: pdfUrl, pdfBlob: pdfBlob, pdfBase64: pdfBase64 }
+      if (pdfUrl || pdfFile instanceof File || pdfBlob instanceof Blob || pdfBase64) {
+        if (pdfFile instanceof File) {
+          if (!(pdfBlob instanceof Blob)) pdfBlob = new Blob([pdfFile])
+        } else if (pdfBlob instanceof Blob) pdfFile = new File([pdfBlob], nanoid() + '.pdf')
+
+        pdfInformation = { pdfUrl: pdfUrl, pdfFile: pdfFile, pdfBlob: pdfBlob, pdfBase64: pdfBase64 }
       } else pdfInformation = {}
     }
 
@@ -1632,7 +1672,7 @@ $(function() {
 
     var _videoInformation = {}
 
-    // TODO videoUrl video0Url video1Url ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
+    // TODO videoUrl video0Url video1Url ... videoFile video0File video1File ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
     lodash.forEach(videoInformation, function(item, key) {
       var _key = VIDEO_KEY_MAP[key] || key
 
@@ -1644,6 +1684,18 @@ $(function() {
       var type = matches[2]
 
       var aliasKey = 'video' + index + type
+
+      var blob = null
+      var file = null
+
+      if (type === 'Blob' || type === 'File') {
+        blob = _videoInformation['video' + index + 'Blob'] || videoInformation['video' + index + 'Blob'] || blob
+        file = _videoInformation['video' + index + 'File'] || videoInformation['video' + index + 'File'] || file
+
+        if (file instanceof File) {
+          if (!(blob instanceof Blob)) blob = new Blob([file])
+        } else if (blob instanceof Blob) file = new File([blob], nanoid() + '.mp4')
+      }
 
       if (VIDEO_INDEX_LISTS.includes(index)) {
         VIDEO_INDEX_LISTS.forEach(function(i) {
@@ -1811,12 +1863,17 @@ $(function() {
     needIncludeCache = needIncludeCache === true || !isValidAliasName
 
     var fontSize = getFontSize(queryString.fontSize)
+    var textColor = getTextColor(queryString.textColor)
 
     var _deviceInformation = lodash.cloneDeep(queryString)
 
     if (needIncludeCache) _deviceInformation = getDeviceInformation(true)
 
-    _deviceInformation = lodash.merge({}, _deviceInformation, { fontSize: fontSize, deviceName: deviceName })
+    _deviceInformation = lodash.merge({}, _deviceInformation, {
+      fontSize: fontSize,
+      textColor: textColor,
+      deviceName: deviceName
+    })
 
     local.set(deviceName, _deviceInformation)
 
@@ -2378,7 +2435,11 @@ $(function() {
       else appInstance.isSFPing = true
     }
 
-    if (options == null || lodash.isBoolean(options)) options = { fontSize: getFontSize(options) }
+    if (options == null || lodash.isBoolean(options)) {
+      options = { fontSize: getFontSize(options), textColor: getTextColor(options) }
+    } else if (lodash.isPlainObject(options)) {
+      options = lodash.merge({ fontSize: getFontSize(), textColor: getTextColor() }, options)
+    }
 
     return CanvasFamily
       .textToCanvas(text, options)
@@ -2435,6 +2496,43 @@ $(function() {
     })
 
     return !!fontSizeItem
+  }
+
+  // 获取 文本颜色
+  function getTextColor(textColor, isRecursion) {
+    if (lodash.isBoolean(textColor)) {
+      isRecursion = textColor
+      textColor = void 0
+    }
+
+    isRecursion = isRecursion === true
+
+    var color = tinycolor(textColor)
+
+    if (color.isValid()) return color.toHexString()
+
+    if (!isRecursion && appInstance) {
+      textColor = lodash.get(appInstance.formModel, 'textColor')
+
+      return getTextColor(textColor, true)
+    }
+
+    var deviceInformation = getDeviceInformation()
+
+    textColor = deviceInformation.textColor || DEFAULT_TEXT_COLOR
+
+    if (!isValidTextColor(textColor)) textColor = DEFAULT_TEXT_COLOR
+
+    color = tinycolor(textColor)
+
+    return color.toHexString()
+  }
+
+  // 是否有效 文本颜色
+  function isValidTextColor(textColor) {
+    var color = tinycolor(textColor)
+
+    return color.isValid()
   }
 
   // 开始 录制
