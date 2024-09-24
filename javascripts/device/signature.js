@@ -1650,6 +1650,9 @@ $(function() {
           if (!(pdfBlob instanceof Blob)) pdfBlob = new Blob([pdfFile])
         } else if (pdfBlob instanceof Blob) pdfFile = new File([pdfBlob], nanoid() + '.pdf')
 
+        if (!(pdfBlob instanceof Blob)) pdfBlob = null
+        if (!(pdfFile instanceof File)) pdfFile = null
+
         pdfInformation = { pdfUrl: pdfUrl, pdfFile: pdfFile, pdfBlob: pdfBlob, pdfBase64: pdfBase64 }
       } else pdfInformation = {}
     }
@@ -1672,6 +1675,52 @@ $(function() {
 
     var _videoInformation = {}
 
+    function unifyBlobFile(index, type, item, key, aliasIndex) {
+      var isAlias = aliasIndex != null
+
+      var blob = null
+      var file = null
+
+      var blobKey = 'video' + index + 'Blob'
+      var fileKey = 'video' + index + 'File'
+      var aliasKey = 'video' + index + type
+
+      if (isAlias) {
+        blobKey = 'video' + aliasIndex + 'Blob'
+        fileKey = 'video' + aliasIndex + 'File'
+        aliasKey = 'video' + aliasIndex + type
+      }
+
+      if (type === 'Blob' || type === 'File') {
+        if (type === 'Blob') {
+          blob = item
+
+          file = _videoInformation[fileKey] || videoInformation[fileKey]
+        } else {
+          file = item
+          blob = _videoInformation[blobKey] || videoInformation[blobKey]
+        }
+
+        if (file instanceof File) {
+          if (!(blob instanceof Blob)) blob = new Blob([file])
+        } else if (blob instanceof Blob) file = new File([blob], nanoid() + '.mp4')
+
+        if (!(blob instanceof Blob)) blob = null
+        if (!(file instanceof File)) file = null
+
+        if (type === 'Blob') item = blob
+        else item = file
+
+        _videoInformation[blobKey] = blob
+        _videoInformation[fileKey] = file
+      }
+
+      if (isAlias) _videoInformation[aliasKey] = _videoInformation[aliasKey] || item
+      else _videoInformation[key] = item
+
+      return { item: item, blob: blob, file: file }
+    }
+
     // TODO videoUrl video0Url video1Url ... videoFile video0File video1File ... videoBlob video0Blob video1Blob ... videoBase64 video0Base64 video1Base64 ...
     lodash.forEach(videoInformation, function(item, key) {
       var _key = VIDEO_KEY_MAP[key] || key
@@ -1683,31 +1732,15 @@ $(function() {
       var index = matches[1]
       var type = matches[2]
 
-      var aliasKey = 'video' + index + type
-
-      var blob = null
-      var file = null
-
-      if (type === 'Blob' || type === 'File') {
-        blob = _videoInformation['video' + index + 'Blob'] || videoInformation['video' + index + 'Blob'] || blob
-        file = _videoInformation['video' + index + 'File'] || videoInformation['video' + index + 'File'] || file
-
-        if (file instanceof File) {
-          if (!(blob instanceof Blob)) blob = new Blob([file])
-        } else if (blob instanceof Blob) file = new File([blob], nanoid() + '.mp4')
-      }
-
       if (VIDEO_INDEX_LISTS.includes(index)) {
         VIDEO_INDEX_LISTS.forEach(function(i) {
           if (i === index) return
 
-          aliasKey = 'video' + i + type
-
-          _videoInformation[aliasKey] = _videoInformation[aliasKey] || item
+          unifyBlobFile(index, type, item, _key, i)
         })
       }
 
-      _videoInformation[_key] = item
+      unifyBlobFile(index, type, item, _key)
     })
 
     videoInformation = _videoInformation
