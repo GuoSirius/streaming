@@ -2289,9 +2289,9 @@ $(function() {
       return sfpResult
     }
 
-    sfpResult.action = action
     sfpResult.deviceName = deviceName
     sfpResult.deviceUsage = deviceUsage
+    sfpResult.deviceAction = action
 
     var _sfpResult = lodash.merge({}, result, sfpResult)
 
