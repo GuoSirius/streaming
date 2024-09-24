@@ -1693,12 +1693,21 @@ $(function() {
 
       if (type === 'Blob' || type === 'File') {
         if (type === 'Blob') {
-          blob = item
-
-          file = _videoInformation[fileKey] || videoInformation[fileKey]
+          if (isAlias) {
+            blob = _videoInformation[blobKey] || item
+            file = _videoInformation[fileKey] || item
+          } else {
+            blob = item
+            file = videoInformation[fileKey]
+          }
         } else {
-          file = item
-          blob = _videoInformation[blobKey] || videoInformation[blobKey]
+          if (isAlias) {
+            blob = _videoInformation[blobKey] || item
+            file = _videoInformation[fileKey] || item
+          } else {
+            file = item
+            blob = videoInformation[blobKey]
+          }
         }
 
         if (file instanceof File) {
