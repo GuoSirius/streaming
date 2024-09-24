@@ -2293,18 +2293,20 @@ $(function() {
     sfpResult.deviceName = deviceName
     sfpResult.deviceUsage = deviceUsage
 
-    resolve(sfpResult)
+    var _sfpResult = lodash.merge({}, result, sfpResult)
 
-    if (isPDF) handshakeModelEmit(SFP_PDF_EVENT, sfpResult)
+    resolve(_sfpResult)
+
+    if (isPDF) handshakeModelEmit(SFP_PDF_EVENT, _sfpResult)
     else {
-      if (action === SIGNATURE_KEY) handshakeModelEmit(SIGNATURE_EVENT, sfpResult)
-      else if (action === FINGERPRINT_KEY) handshakeModelEmit(FINGERPRINT_EVENT, sfpResult)
-      else if (action === SFP_KEY) handshakeModelEmit(SIGNATURE_FINGERPRINT_EVENT, sfpResult)
+      if (action === SIGNATURE_KEY) handshakeModelEmit(SIGNATURE_EVENT, _sfpResult)
+      else if (action === FINGERPRINT_KEY) handshakeModelEmit(FINGERPRINT_EVENT, _sfpResult)
+      else if (action === SFP_KEY) handshakeModelEmit(SIGNATURE_FINGERPRINT_EVENT, _sfpResult)
 
-      handshakeModelEmit(SFP_RESULT_EVENT, sfpResult)
+      handshakeModelEmit(SFP_RESULT_EVENT, _sfpResult)
     }
 
-    if (!appInstance) return sfpResult
+    if (!appInstance) return _sfpResult
 
     if (action === SIGNATURE_KEY) {
       appInstance.signatureContent = sfpResult
@@ -2318,7 +2320,7 @@ $(function() {
       appInstance.signedPDFUrl = sfpResult.pdfUrl
     }
 
-    return sfpResult
+    return _sfpResult
   }
 
   // 异步 处理 签字、捺印 结果
