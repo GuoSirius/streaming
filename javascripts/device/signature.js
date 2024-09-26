@@ -1759,6 +1759,12 @@ $(function() {
   function stagingCurrentData(currentData, needIncludeInput, isForce) {
     isForce = isForce === true
 
+    if (isForce) {
+      hasDirtyData = false
+
+      local.remove(DEVICE_STAGING_DATA_KEY)
+    }
+
     return getStagingData(needIncludeInput).then(function(result) {
       var _stagingData = result
 
@@ -1770,7 +1776,7 @@ $(function() {
       _sfpInformation = fixSFPInformation(_sfpInformation, false, null)
       _pdfInformation = fixPDFInformation(_pdfInformation, false, null)
 
-      if (appInstance) {
+      if (!isForce && appInstance) {
         if (lodash.isEmpty(_sfpInformation)) _sfpInformation = appInstance.sfpInformation
         if (lodash.isEmpty(_pdfInformation)) _pdfInformation = appInstance.pdfInformation
       }
