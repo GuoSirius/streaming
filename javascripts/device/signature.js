@@ -903,16 +903,7 @@ $(function() {
       methods: {
         commandHandler: function() {},
         resethHandler: function(needFullRecovery) {
-          this.$confirm('你确定要重置签字、捺印以及相关视频吗？', '温馨提示', {
-            type: 'success',
-            center: true,
-            showClose: false,
-            lockScroll: true,
-            roundButton: false,
-            distinguishCancelAndClose: true
-          }).then(function(action) {
-            setSFPInformation({}, needFullRecovery)
-          })
+          resethHandler(needFullRecovery)
         },
         sfpHandler: function(needRecord) {
           invokeSFP(needRecord)
@@ -1453,7 +1444,7 @@ $(function() {
     sfpInformation = sfpPDFInformation.sfpInformation
     pdfInformation = sfpPDFInformation.pdfInformation
 
-    stagingCurrentData({ sfpInformation: sfpInformation, pdfInformation: pdfInformation })
+    stagingCurrentData({ sfpInformation: sfpInformation, pdfInformation: pdfInformation }, void 0, true)
 
     if (!appInstance) return
 
@@ -1765,7 +1756,9 @@ $(function() {
   }
 
   // 暂存 当前数据
-  function stagingCurrentData(currentData, needIncludeInput) {
+  function stagingCurrentData(currentData, needIncludeInput, isForce) {
+    isForce = isForce === true
+
     return getStagingData(needIncludeInput).then(function(result) {
       var _stagingData = result
 
@@ -1785,8 +1778,8 @@ $(function() {
       _sfpInformation = fixSFPInformation(_sfpInformation, false, null)
       _pdfInformation = fixPDFInformation(_pdfInformation, false, null)
 
-      if (!lodash.isEmpty(_sfpInformation)) _stagingData.sfpInformation = _sfpInformation
-      if (!lodash.isEmpty(_pdfInformation)) _stagingData.pdfInformation = _pdfInformation
+      if (isForce || !lodash.isEmpty(_sfpInformation)) _stagingData.sfpInformation = _sfpInformation
+      if (isForce || !lodash.isEmpty(_pdfInformation)) _stagingData.pdfInformation = _pdfInformation
 
       _sfpInformation = _stagingData.sfpInformation
       _pdfInformation = _stagingData.pdfInformation
@@ -2502,6 +2495,21 @@ $(function() {
 
         return Promise.reject(error)
       })
+  }
+
+  function resethHandler(needFullRecovery) {
+    if (!appInstance) return void setSFPInformation({}, needFullRecovery)
+
+    appInstance.$confirm('你确定要重置签字、捺印以及相关视频吗？', '温馨提示', {
+      type: 'success',
+      center: true,
+      showClose: false,
+      lockScroll: true,
+      roundButton: false,
+      distinguishCancelAndClose: true
+    }).then(function(action) {
+      setSFPInformation({}, needFullRecovery)
+    })
   }
 
   // 获取 字体大小
@@ -3398,6 +3406,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.invokeSignature = invokeSignature
   DSW_HANDSHAKE_MODEL.collectFingerprint = collectFingerprint
   DSW_HANDSHAKE_MODEL.generateTextSignature = generateTextSignature
+  DSW_HANDSHAKE_MODEL.resethHandler = resethHandler
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
   DSW_HANDSHAKE_MODEL.getSFPInformation = getSFPInformation
   DSW_HANDSHAKE_MODEL.setSFPInformation = setSFPInformation
