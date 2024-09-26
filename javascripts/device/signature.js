@@ -903,7 +903,7 @@ $(function() {
       methods: {
         commandHandler: function() {},
         resethHandler: function(needFullRecovery) {
-          resethHandler(needFullRecovery)
+          resethHandler(true, needFullRecovery)
         },
         sfpHandler: function(needRecord) {
           invokeSFP(needRecord)
@@ -2503,8 +2503,11 @@ $(function() {
       })
   }
 
-  function resethHandler(needFullRecovery) {
-    if (!appInstance) return void setSFPInformation({}, needFullRecovery)
+  // 重置 签捺相关操作内容
+  function resethHandler(useInnerTip, needFullRecovery) {
+    useInnerTip = useInnerTip === true
+
+    if (!useInnerTip || !appInstance) return void setSFPInformation({}, needFullRecovery)
 
     appInstance.$confirm('你确定要重置签字、捺印以及相关视频吗？', '温馨提示', {
       type: 'success',
