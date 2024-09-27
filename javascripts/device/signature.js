@@ -903,7 +903,7 @@ $(function() {
       methods: {
         commandHandler: function() {},
         resethHandler: function(needFullRecovery) {
-          resethHandler(true, needFullRecovery)
+          resetSFPVideoContent(true, needFullRecovery)
         },
         sfpHandler: function(needRecord) {
           invokeSFP(needRecord)
@@ -2504,7 +2504,7 @@ $(function() {
   }
 
   // 重置 签捺相关操作内容
-  function resethHandler(useInnerTip, needFullRecovery) {
+  function resetSFPVideoContent(useInnerTip, needFullRecovery) {
     useInnerTip = useInnerTip === true
 
     if (!useInnerTip || !appInstance) return void setSFPInformation({}, needFullRecovery)
@@ -3415,7 +3415,7 @@ $(function() {
   DSW_HANDSHAKE_MODEL.invokeSignature = invokeSignature
   DSW_HANDSHAKE_MODEL.collectFingerprint = collectFingerprint
   DSW_HANDSHAKE_MODEL.generateTextSignature = generateTextSignature
-  DSW_HANDSHAKE_MODEL.resethHandler = resethHandler
+  DSW_HANDSHAKE_MODEL.resetSFPVideoContent = resetSFPVideoContent
   DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
   DSW_HANDSHAKE_MODEL.getSFPInformation = getSFPInformation
   DSW_HANDSHAKE_MODEL.setSFPInformation = setSFPInformation
