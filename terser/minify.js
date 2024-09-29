@@ -1,5 +1,7 @@
+const { minify } = require('terser')
+
 const ecma = void 0 // pass 5, 2015, 2016, etc to override compress and format's ecma options.
-const module = false // Use when minifying an ES6 module.
+const esModule = false // Use when minifying an ES6 module.
 const safari10 = false
 const toplevel = false // set to true if you wish to enable top level variable and function name mangling and to drop unused variables and functions.
 const keep_fnames = true
@@ -7,7 +9,7 @@ const keep_classnames = void 0
 
 const MINIFY_OPTIONS = {
   ecma,
-  module,
+  module: esModule,
   safari10,
   toplevel,
   keep_fnames,
@@ -21,7 +23,7 @@ const MINIFY_OPTIONS = {
   },
   compress: { // pass false to skip compressing entirely.
     ecma,
-    module,
+    module: esModule,
     keep_fnames,
     keep_classnames,
     passes: 2,
@@ -36,7 +38,7 @@ const MINIFY_OPTIONS = {
     }
   },
   mangle: {
-    module,
+    module: esModule,
     safari10,
     toplevel,
     keep_fnames,
@@ -55,3 +57,5 @@ const MINIFY_OPTIONS = {
     preamble: `/* minified: ${Date.now()} */`,
   }
 }
+
+console.log('terser')

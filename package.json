@@ -13,6 +13,7 @@
     "build:mac": "electron-builder --mac --universal --config electron/electron-builder/default/electron-builder.yml",
     "build:linux": "electron-builder --linux --arm64 --armv7l --x64 --config electron/electron-builder/default/electron-builder.yml",
     "publish": "electron-builder --publish always",
+    "minify": "node terser/minify.js",
     "start": "electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",
