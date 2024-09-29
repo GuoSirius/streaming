@@ -102,7 +102,7 @@
     "@vitejs/plugin-legacy": "^5.4.2",
     "builtin-modules": "^4.0.0",
     "cfonts": "^3.3.0",
-    "commitizen": "^4.3.0",
+    "commitizen": "^4.3.1",
     "commitlint-config-cz": "^0.13.3",
     "cz-conventional-changelog": "^3.3.0",
     "cz-customizable": "^7.2.1",
@@ -115,7 +115,7 @@
     "husky": "^9.1.6",
     "node-gyp": "^10.2.0",
     "standard-version": "^9.5.0",
-    "terser": "^5.34.0",
+    "terser": "^5.34.1",
     "vite": "^5.4.8",
     "vite-plugin-commonjs-externals": "^0.1.4",
     "vite-plugin-top-level-await": "^1.4.4"
