@@ -1,9 +1,14 @@
 /out/
 /dist/
 /build/
+
 /electron/dist
 /electron/config/_mine.yaml
 /electron/electron-builder/*/extend/config/_mine.yaml
+
+/electron-minified/dist
+/electron-minified/config/_mine.yaml
+/electron-minified/electron-builder/*/extend/config/_mine.yaml
 
 node_modules
 

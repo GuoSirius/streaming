@@ -1,0 +1,2 @@
+/* minified: 1727683863976 */
+const merge=require("lodash/merge"),isString=require("lodash/isString"),isBoolean=require("lodash/isBoolean"),isPlainObject=require("lodash/isPlainObject"),AutoLaunch=require("auto-launch");function autoLaunch(e){isString(e)?e={name:e}:isBoolean(e)?e={i:e}:isPlainObject(e)||(e={}),e=merge({name:"Minecraft",i:!1},e);const i=new AutoLaunch(e);i.isEnabled().then((e=>{e||i.enable()}))}exports=module.exports=autoLaunch,exports.autoLaunch=autoLaunch;

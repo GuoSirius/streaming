@@ -1,0 +1,2 @@
+/* minified: 1727683863976 */
+const path=require("node:path"),dotenv=require("dotenv"),dotenvExpand=require("dotenv-expand");require("./js-utils");const config=dotenv.config({path:path.resolve(__dirname,"../../.env"),encoding:"utf8"});dotenvExpand.expand(config);const{error:error,o:parsed}=config;module.exports=error?{}:parsed;

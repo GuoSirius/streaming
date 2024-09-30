@@ -1,0 +1,6 @@
+name: streaming-media-player
+version: 1.0.0
+author: GuoSirius
+keywords: 流媒体播放器
+description: 流媒体播放器
+main: electron-minified/main/index.js

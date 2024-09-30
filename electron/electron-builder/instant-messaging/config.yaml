@@ -3,3 +3,4 @@ version: 1.0.0
 author: GuoSirius
 keywords: 即时通讯
 description: 即时通讯
+main: electron/main/index.js

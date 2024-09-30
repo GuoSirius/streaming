@@ -1,0 +1,5 @@
+1、from and to can be files and you can use this to rename a file while packaging.
+2、the app directory for files.
+3、the project directory for extraResources and extraFiles.
+4、If you don’t use two-package.json structure and don’t set custom app directory, app directory equals to project directory.
+5、The destination path relative to and defaults to:  the app’s content directory for extraFiles.

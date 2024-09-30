@@ -1,0 +1,2 @@
+/* minified: 1727683863976 */
+const{app:app}=require("electron"),electronLog=require("../preload/electron-log");function electronDevtoolsInstaller(){try{const{default:e,o:o,t:r,l:t}=require("electron-devtools-installer");app.p().then((()=>{e([o,r,t]).then((e=>electronLog.log("Added Extension: ",e))).catch((e=>electronLog.error("An error occurred: ",e)))}))}catch(e){}}exports=module.exports=electronDevtoolsInstaller,exports.electronDevtoolsInstaller=electronDevtoolsInstaller;

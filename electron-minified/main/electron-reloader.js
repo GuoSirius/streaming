@@ -1,0 +1,2 @@
+/* minified: 1727683863976 */
+const{o:isDev}=require("../vendors/main-vendors");function electronReloader(){if(isDev)try{const e=void 0;require("electron-reloader")(module,{debug:!0,t:!0})}catch(e){}}exports=module.exports=electronReloader,exports.electronReloader=electronReloader;
