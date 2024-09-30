@@ -1,2 +1,2 @@
-/* minified: 1727683863976 */
-const{i:initializeApplication}=require("./electron-main-process");initializeApplication();
+/* minified: 1727684616990 */
+const{ii:ii}=require("./electron-main-process");ii();
