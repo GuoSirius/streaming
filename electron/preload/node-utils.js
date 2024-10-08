@@ -16,7 +16,7 @@ const { makeDirectorySync } = require('../vendors/node-vendors')
 const slash = require('./slash')
 const jsUtils = require('./js-utils')
 
-const { parseYAML } = jsUtils
+const { logger, parseYAML } = jsUtils
 
 const APP_CONFIG = process.env.APP_CONFIG
 const BUILD_CONFIG = process.env.BUILD_CONFIG
@@ -65,7 +65,7 @@ function loadYAML(filename) {
   return parseYAML(content)
 }
 
-function updateYAML(filename, contentJSON = {}, log = console.log) {
+function updateYAML(filename, contentJSON = {}, log = logger.log) {
   if (!filename || !isString(filename)) return false
 
   const pathname = path.dirname(filename)

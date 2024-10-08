@@ -6,6 +6,8 @@ const cfonts = require('cfonts')
 
 require('../preload/environment')
 
+const { logger } = require('../preload/js-utils')
+
 const { versionConfig, demandLoadDependencies, recoverDependencies } = require('./electron-package')
 
 const electronBuilderCli = '../../node_modules/electron-builder/cli.js'
@@ -57,27 +59,27 @@ platformArgs.unshift(path.join(__dirname, electronBuilderCli))
 const electronBuilderProcess = spawn('node', platformArgs)
 
 electronBuilderProcess.stdout.on('data', chunk => {
-  console.log(chunk.toString())
+  logger.log(chunk.toString())
 })
 
 electronBuilderProcess.stdout.on('end', () => {
-  console.log('stdout end')
+  logger.log('stdout end')
 })
 
 electronBuilderProcess.stderr.on('data', data => {
-  console.error(data.toString())
+  logger.error(data.toString())
 })
 
 electronBuilderProcess.on('error', error => {
   // 进程结束时，恢复依赖包
   recoverDependencies(false)
 
-  console.error('electronBuilderProcess error', error)
+  logger.error('electronBuilderProcess error', error)
 })
 
 electronBuilderProcess.on('close', (code, signal) => {
   // 进程结束时，恢复依赖包
   recoverDependencies(code === 0)
 
-  console.log(`electronBuilderProcess closed: ${code} and ${signal}`)
+  logger.log(`electronBuilderProcess closed: ${code} and ${signal}`)
 })

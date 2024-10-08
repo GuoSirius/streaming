@@ -1,2 +1,2 @@
-/* minified: 1727684616990 */
-const{vr:vr}=require("../vendors/main-vendors");function br(){if(vr)try{const e=void 0;require("electron-reloader")(module,{debug:!0,br:!0})}catch(e){}}exports=module.exports=br,exports.electronReloader=br;
+/* minified: 1728353434810 */
+const{isDev:vr}=require("../vendors/main-vendors");function br(){if(vr)try{const e=void 0;require("electron-reloader")(module,{debug:!0,watchRenderer:!0})}catch(e){}}exports=module.exports=br,exports.electronReloader=br;

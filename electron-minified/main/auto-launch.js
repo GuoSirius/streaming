@@ -1,2 +1,2 @@
-/* minified: 1727684616990 */
-const ne=require("lodash/merge"),m=require("lodash/isString"),ie=require("lodash/isBoolean"),se=require("lodash/isPlainObject"),ei=require("auto-launch");function Tr(e){m(e)?e={name:e}:ie(e)?e={ei:e}:se(e)||(e={}),e=ne({name:"Minecraft",ei:!1},e);const i=new ei(e);i.isEnabled().then((e=>{e||i.enable()}))}exports=module.exports=Tr,exports.autoLaunch=Tr;
+/* minified: 1728353434810 */
+const oe=require("lodash/merge"),m=require("lodash/isString"),se=require("lodash/isBoolean"),ae=require("lodash/isPlainObject"),ei=require("auto-launch");function Tr(e){m(e)?e={name:e}:se(e)?e={isHidden:e}:ae(e)||(e={}),e=oe({name:"Minecraft",isHidden:!1},e);const i=new ei(e);i.isEnabled().then((e=>{e||i.enable()}))}exports=module.exports=Tr,exports.autoLaunch=Tr;

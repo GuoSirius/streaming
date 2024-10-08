@@ -13,7 +13,7 @@ const NEED_REPLACE_REGEXP = /\.(js|env|ya?ml)$/
 const MINIFY_PATHNAME = 'electron'
 const MINIFIED_PATHNAME = 'electron-minified'
 
-const ecma = 5 // void 0 // pass 5, 2015, 2016, etc to override compress and format's ecma options.
+const ecma = 8 // void 0 // pass 5, 2015, 2016, etc to override compress and format's ecma options.
 const esModule = false // Use when minifying an ES6 module.
 const safari10 = false
 const toplevel = true // set to true if you wish to enable top level variable and function name mangling and to drop unused variables and functions.
@@ -31,7 +31,7 @@ const MINIFY_OPTIONS = {
   ie8: false,
   enclose: false, // pass true, or a string in the format of 'args[:values]'
   sourceMap: false, // https://github.com/terser/terser?tab=readme-ov-file#source-map-options
-  nameCache: {},
+  nameCache: null || {},
   // https://github.com/terser/terser?tab=readme-ov-file#parse-options
   parse: {},
   // https://github.com/terser/terser?tab=readme-ov-file#compress-options
@@ -65,6 +65,9 @@ const MINIFY_OPTIONS = {
 
     // https://github.com/terser/terser?tab=readme-ov-file#mangle-properties-options
     properties: {
+      // debug: '',
+      regex: /[^\w-\s]/,
+      reserved : [],
       keep_quoted: 'strict'
     }
   },
