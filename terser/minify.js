@@ -8,7 +8,7 @@ const ProgressBar = require('progress')
 const { minify, minify_sync } = require('terser')
 
 const MINIFY_REGEXP = /\.js$/
-const MINIFIED_REGEXP = /([ !'"`/\\])electron([/\\])/g
+const MINIFIED_REGEXP = /(?<!node_modules)([ !'"`/\\])electron([/\\])/g
 const NEED_REPLACE_REGEXP = /\.(js|env|ya?ml)$/
 const MINIFY_PATHNAME = 'electron'
 const MINIFIED_PATHNAME = 'electron-minified'

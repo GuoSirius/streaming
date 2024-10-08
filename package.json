@@ -7,8 +7,9 @@
   "private": true,
   "scripts": {
     "dev": "electron --inspect --trace-deprecation --inspect-brk-electron .",
-    "serve": "npm run dev",
+    "serve": "node ./electron/build/electron-runner.js",
     "build": "node ./electron/build/electron-builder.js",
+    "serve:minified": "node ./electron-minified/build/electron-runner.js",
     "build:minified": "node ./electron-minified/build/electron-builder.js",
     "build:win": "electron-builder --win --ia32 --x64 --arm64 --config electron/electron-builder/default/electron-builder.yml",
     "build:mac": "electron-builder --mac --universal --config electron/electron-builder/default/electron-builder.yml",
