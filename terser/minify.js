@@ -145,6 +145,8 @@ const result = minify_sync(code, MINIFY_OPTIONS)
 
 console.log('terser', result, MINIFY_OPTIONS.nameCache)
 
+MINIFY_OPTIONS.nameCache = {}
+
 if (COMPRESS_CATEGORY === 'player') manglePlayer()
 else terserUglify()
 
@@ -178,6 +180,8 @@ function manglePlayer() {
 
     writeFileSync(filename, content)
   })
+
+  console.log('manglePlayer', MINIFY_OPTIONS.nameCache)
 }
 
 function terserUglify() {
@@ -236,6 +240,8 @@ function terserUglify() {
 
     writeFileSync(filename, content)
   })
+
+  console.log('terserUglify', MINIFY_OPTIONS.nameCache)
 }
 
 function getFileLists(pattern, ignore) {
