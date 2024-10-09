@@ -1,19 +1,2 @@
-$(function() {
-  var IE_NAME = DSW_CONSTANT.IE_NAME
-  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
-  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
-  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
-  var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
-  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
-
-  var queryString = WindowQueryString.getQueryString()
-
-  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
-
-  Vue.config.silent = !isDebugging
-  Vue.config.devtools = isDebugging
-  Vue.config.performance = isDebugging
-  Vue.config.productionTip = false
-
-  Vue.prototype.$ELEMENT = { size: 'small', zIndex: 20240329 }
-})
+/* minified: 1728459812573 */
+$((function(){var S=DSW_CONSTANT.IE_NAME,N=DSW_CONSTANT.NONE_REGEXP,T=DSW_CONSTANT.TRUTH_REGEXP,e=DSW_CONSTANT.FALSITY_REGEXP,u=DSW_CONSTANT.TRIM_DATETIME_REGEXP,W=DSW_CONSTANT.ISO8601_DATETIME_FORMAT,n=WindowQueryString.getQueryString(),A=null!=n.isDebugging&&!e.test(n.isDebugging);Vue.config.silent=!A,Vue.config.devtools=A,Vue.config.performance=A,Vue.config.productionTip=!1,Vue.prototype.$ELEMENT={size:"small",zIndex:20240329}}));

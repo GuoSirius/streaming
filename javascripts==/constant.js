@@ -1,0 +1,203 @@
+$(function() {
+  var dayjs = typeof Vendors !== 'undefined' ? Vendors.dayjs : null
+
+  dayjs = noConflictForDayjs()
+
+  window.dayjs = dayjs
+
+  if (typeof Vendors !== 'undefined') Vendors.dayjs = dayjs
+
+  var NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
+  var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
+  var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
+
+  var TRIM_SUB_PATH_REGEXP = /\/(device|demo|advanced)\/$/i
+
+  var IS_SECURE_LINK = /^https:$/i.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
+  var IS_ELECTRON_APPLICATION = !!(window.electronAPI || window.electronMainBridge)
+
+  var queryString = WindowQueryString.getQueryString()
+
+  var needConsoleBan =
+    !IS_ELECTRON_APPLICATION &&
+    !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
+    !/^(localhost|127\.0\.0\.1|10\.74\.127\.(125|126|127|128))$/i.test(location.hostname)
+
+  var DSW_CONSTANT = {
+    IE_NAME: 'IE',
+    NAMESPACE: 'device-streaming',
+    IS_SECURE_LINK: IS_SECURE_LINK,
+    TRIM_SUB_PATH_REGEXP: TRIM_SUB_PATH_REGEXP,
+    IS_ELECTRON_APPLICATION: IS_ELECTRON_APPLICATION,
+    ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
+    ZLM_WVP_API_PREFIX: '/api',
+    SRS_VHOST_PLACEHOLDER: '...vhost...',
+    h5streamIP: '10.74.3.9',
+    h5streamPort: '8080',
+    h5streamToken: '39ff--40',
+    h5streamSession: 'c42ede75-612b-4bf8-b0a2-be89f6cead2e',
+    // h5streamSession: 'd4294c82-edd1-4943-ba9a-cc15b30fc997',
+    // h5streamSession: 'c1782caf-b670-42d8-ba90-2244d0b0ee83',
+    h5streamRootpath: '/',
+    h5streamProfile: 'main', // main sub
+    h5streamHlsver: 'v1', // v1 is for ts, v2 is for fmp4
+    h5streamCheck: 'true', // enable/disable check stream and reconnect, default is true, only valid for WS
+    h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
+    h5streamBuffersize: '300', // jitter buffer, unit is ms, only for WS2, default is 300.
+    h5streamH264cpumode: 'false', // if h264cpumode is true, h264 will force use CPU. only for WS2, default is false
+    ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
+    NONE_REGEXP: NONE_REGEXP,
+    TRUTH_REGEXP: TRUTH_REGEXP,
+    FALSITY_REGEXP: FALSITY_REGEXP,
+    NUMBER_REGEXP: /^\s*\d+(\.\d+)?\s*$/,
+    INTEGER_REGEXP: /^\s*\d+\s*$/,
+    TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
+    getWindowSize: function() {
+      var width = window.innerWidth || document.documentElement.clientWidth
+      var height = window.innerHeight || document.documentElement.clientHeight
+
+      return { width: width, height: height }
+    },
+    getFilePath: function(path, needRootPath) {
+      if (typeof path === 'boolean') {
+        needRootPath = path
+        path = void 0
+      }
+
+      needRootPath = needRootPath === true
+
+      var origin = location.origin
+      var pathname = location.pathname
+
+      path = path || ''
+      path = String(path)
+      path = path.replace(/^[/\s]+|\s+$/gi, '')
+
+      pathname = pathname.replace(/\/[^/]*$/i, '/')
+
+      var filePath = origin + pathname + path
+
+      if (needRootPath) filePath = filePath.replace(TRIM_SUB_PATH_REGEXP, '/')
+
+      return filePath
+    },
+    forceSecureLink: function(needCheckElectron) {
+      needCheckElectron = needCheckElectron !== false
+
+      if (IS_SECURE_LINK || (needCheckElectron && IS_ELECTRON_APPLICATION)) return false
+
+      location.href = location.href.replace(/^\s*[^:]+/i, 'https')
+
+      return true
+    },
+    formatDuration: function(deltaDatetime, unit) {
+      deltaDatetime = deltaDatetime == null ? 0 : deltaDatetime
+
+      var duration = dayjs.duration(deltaDatetime, 'second')
+
+      var hour = duration.get('hour')
+      var day = duration.get('day')
+      var month = duration.get('month')
+      var year = duration.get('year')
+
+      var hours = hour + 24 * day + 24 * 30 * month + 24 * 365 * year || ''
+
+      if (hours) {
+        if (hours > 0 && hours < 10) hours = '0' + hours
+
+        hours += ':'
+      }
+
+      var durationString = hours + duration.format('mm:ss')
+
+      if (durationString === 'NaN:NaN') durationString = '00:00'
+
+      return durationString
+    },
+    calculateDuration: function(durationString) {
+      durationString = String(durationString)
+
+      var aryIndex = 0
+      var aryLists = [1, 60, 60 * 60]
+
+      return durationString
+        .split(':')
+        .reverse()
+        .reduce(function(accumulator, item, index) {
+          var ary = aryLists[aryIndex++] || 0
+
+          return accumulator + ((item * ary) || 0)
+        }, 0)
+    }
+  }
+
+  var DEFAULT_VIEWERJS_OPTIONS = {
+    filter: filter,
+    backdrop: true,
+    button: true,
+    navbar: true,
+    title: true,
+    toolbar: true,
+    fullscreen: true,
+    inline: false,
+    keyboard: true,
+    loading: true,
+    loop: true,
+    movable: true,
+    rotatable: true,
+    scalable: true,
+    zoomable: true,
+    zoomOnTouch: true,
+    zoomOnWheel: true,
+    slideOnTouch: true,
+    toggleOnDblclick: true,
+    tooltip: true,
+    transition: true,
+    interval: 3000,
+    zIndex: 20240408,
+    zIndexInline: 20240408
+  }
+
+  var YES_OR_NO_LISTS = [
+    { label: '默认', value: '' },
+    { label: '是', value: 'yes' },
+    { label: '否', value: 'no' }
+  ]
+
+  var ONLINE_STATUS_LISTS = [
+    { label: '全部', value: '' },
+    { label: '在线', value: 'true' },
+    { label: '离线', value: 'false' }
+  ]
+
+  function filter(image) {
+    var gsViewersIgnored = image.getAttribute('gs-viewers-ignored')
+
+    return gsViewersIgnored == null || FALSITY_REGEXP.test(gsViewersIgnored)
+  }
+
+  if (needConsoleBan) {
+    ConsoleBan.init({
+      clear: true,
+      debug: true,
+      bfcache: true,
+      debugTime: 50,
+      write: void 0, // string | Element
+      callback: void 0,
+      redirect: 'https://www.baidu.com'
+    })
+  }
+
+  $(document).on('contextmenu', function(e) {
+    e.preventDefault()
+
+    console.log('Built on 2024-12-12 18:00:00')
+  })
+
+  DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
+  DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
+
+  DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
+
+  window.DSW_CONSTANT = DSW_CONSTANT
+})

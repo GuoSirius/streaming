@@ -7,11 +7,17 @@ const { copySync, emptyDirSync, removeSync, readFileSync, writeFileSync, ensureF
 const ProgressBar = require('progress')
 const { minify, minify_sync } = require('terser')
 
+const COMPRESS_CATEGORY = process.env.COMPRESS_CATEGORY
+
 const MINIFY_REGEXP = /\.js$/
 const MINIFIED_REGEXP = /(?<!node_modules)([ !'"`/\\])electron([/\\])/g
 const NEED_REPLACE_REGEXP = /\.(js|env|ya?ml)$/
+
 const MINIFY_PATHNAME = 'electron'
 const MINIFIED_PATHNAME = 'electron-minified'
+
+const MINIFY_JAVASCRIPT_PATHNAME = 'javascripts=='
+const MINIFIED_JAVASCRIPT_PATHNAME = 'javascripts'
 
 const ecma = 8 // void 0 // pass 5, 2015, 2016, etc to override compress and format's ecma options.
 const esModule = false // Use when minifying an ES6 module.
@@ -49,12 +55,13 @@ const MINIFY_OPTIONS = {
     drop_console: true,
     drop_debugger: true,
 
-    // // https://github.com/terser/terser?tab=readme-ov-file#conditional-compilation-api
+    // https://github.com/terser/terser?tab=readme-ov-file#conditional-compilation-api
     global_defs: {
-      '@debug': 'console.log'
+      // '@debug': 'console.log',
+      '@console.log': 'alert'
     }
   },
-  // // https://github.com/terser/terser?tab=readme-ov-file#mangle-options
+  // https://github.com/terser/terser?tab=readme-ov-file#mangle-options
   mangle: {
     module: esModule,
     safari10,
@@ -66,7 +73,7 @@ const MINIFY_OPTIONS = {
     // https://github.com/terser/terser?tab=readme-ov-file#mangle-properties-options
     properties: {
       // debug: '',
-      regex: /[^\w-\s]/,
+      regex: /[^\w-\s$]/,
       reserved : [],
       keep_quoted: 'strict'
     }
@@ -91,6 +98,9 @@ const code = `
 
   let username = 'zhangsan'
   let password = '123456'
+
+  debug(username)
+  console.log(password)
 
   const a = process?.demo ?? '123'
 
@@ -135,12 +145,62 @@ const result = minify_sync(code, MINIFY_OPTIONS)
 
 console.log('terser', result, MINIFY_OPTIONS.nameCache)
 
-terserUglify()
+if (COMPRESS_CATEGORY === 'player') mangleJavascripts()
+else terserUglify()
+
+function mangleJavascripts() {
+  const pattern = `${MINIFY_JAVASCRIPT_PATHNAME}/**/*`
+
+  const ignore = []
+
+  emptyDirSync(MINIFIED_JAVASCRIPT_PATHNAME)
+
+  const fileLists = getFileLists(pattern, ignore)
+
+  const fileCount = fileLists.length
+
+  const progressBar = new ProgressBar('压缩、混淆进度: :bar :current/:total :percent :rate/s :eta :elapsed', { total: fileCount })
+
+  fileLists.forEach(file => {
+    const filename = file.replace(MINIFY_JAVASCRIPT_PATHNAME, MINIFIED_JAVASCRIPT_PATHNAME)
+
+    ensureFileSync(filename)
+
+    progressBar.tick(1)
+
+    if (!MINIFY_REGEXP.test(file)) return void copySync(file, filename)
+
+    const code = readFileSync(file, 'utf8')
+
+    const result = minify_sync(code, MINIFY_OPTIONS)
+
+    const { code: content } = result
+
+    writeFileSync(filename, content)
+  })
+}
 
 function terserUglify() {
+  const pattern = [
+    // `${MINIFY_PATHNAME}/**/*`,
+    `${MINIFY_PATHNAME}/*`,
+    `${MINIFY_PATHNAME}/!(electron-builder)/**/*`,
+    `${MINIFY_PATHNAME}/electron-builder/*/*`,
+    `${MINIFY_PATHNAME}/electron-builder/*/extend/**/*`,
+    `${MINIFY_PATHNAME}/electron-builder/*/resources/**/*`,
+    // `${MINIFY_PATHNAME}/!(dist|esm-cjs|electron-builder)/**/*`
+  ]
+
+  const ignore = [
+    `${MINIFY_PATHNAME}/产品形态选型*`,
+    `${MINIFY_PATHNAME}/vendors/!(*vendors.js)`,
+    `${MINIFY_PATHNAME}/@(dist|esm-cjs)/**/*`,
+    // `${MINIFY_PATHNAME}/@(dist|esm-cjs|electron-builder)/**/*`
+  ]
+
   emptyDirSync(MINIFIED_PATHNAME)
 
-  const fileLists = getFileLists()
+  const fileLists = getFileLists(pattern, ignore)
 
   const fileCount = fileLists.length
 
@@ -178,16 +238,8 @@ function terserUglify() {
   })
 }
 
-function getFileLists() {
-  const fileLists = globSync([
-    // `${MINIFY_PATHNAME}/**/*`,
-    `${MINIFY_PATHNAME}/*`,
-    `${MINIFY_PATHNAME}/!(electron-builder)/**/*`,
-    `${MINIFY_PATHNAME}/electron-builder/*/*`,
-    `${MINIFY_PATHNAME}/electron-builder/*/extend/**/*`,
-    `${MINIFY_PATHNAME}/electron-builder/*/resources/**/*`,
-    // `${MINIFY_PATHNAME}/!(dist|esm-cjs|electron-builder)/**/*`
-  ], {
+function getFileLists(pattern, ignore) {
+  const fileLists = globSync(pattern, {
     cwd: process.cwd(),
     dot: true,
     stat: true,
@@ -200,12 +252,7 @@ function getFileLists() {
     // withFileTypes: true,
     includeChildMatches: true,
     // string or string[], or an object with ignored and childrenIgnored methods.
-    ignore: [
-      `${MINIFY_PATHNAME}/产品形态选型*`,
-      `${MINIFY_PATHNAME}/vendors/!(*vendors.js)`,
-      `${MINIFY_PATHNAME}/@(dist|esm-cjs)/**/*`,
-      // `${MINIFY_PATHNAME}/@(dist|esm-cjs|electron-builder)/**/*`
-    ]
+    ignore
   })
 
   console.log(fileLists)
