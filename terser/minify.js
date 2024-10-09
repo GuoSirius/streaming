@@ -16,8 +16,8 @@ const NEED_REPLACE_REGEXP = /\.(js|env|ya?ml)$/
 const MINIFY_PATHNAME = 'electron'
 const MINIFIED_PATHNAME = 'electron-minified'
 
-const MINIFY_JAVASCRIPT_PATHNAME = 'javascripts=='
-const MINIFIED_JAVASCRIPT_PATHNAME = 'javascripts'
+const MINIFY_PLAYER_PATHNAME = 'javascripts=='
+const MINIFIED_PLAYER_PATHNAME = 'javascripts'
 
 const ecma = 8 // void 0 // pass 5, 2015, 2016, etc to override compress and format's ecma options.
 const esModule = false // Use when minifying an ES6 module.
@@ -57,8 +57,8 @@ const MINIFY_OPTIONS = {
 
     // https://github.com/terser/terser?tab=readme-ov-file#conditional-compilation-api
     global_defs: {
-      // '@debug': 'console.log',
-      '@console.log': 'alert'
+      '@debug': 'console.log',
+      '@console.log==': 'alert'
     }
   },
   // https://github.com/terser/terser?tab=readme-ov-file#mangle-options
@@ -145,15 +145,15 @@ const result = minify_sync(code, MINIFY_OPTIONS)
 
 console.log('terser', result, MINIFY_OPTIONS.nameCache)
 
-if (COMPRESS_CATEGORY === 'player') mangleJavascripts()
+if (COMPRESS_CATEGORY === 'player') manglePlayer()
 else terserUglify()
 
-function mangleJavascripts() {
-  const pattern = `${MINIFY_JAVASCRIPT_PATHNAME}/**/*`
+function manglePlayer() {
+  const pattern = `${MINIFY_PLAYER_PATHNAME}/**/*`
 
   const ignore = []
 
-  emptyDirSync(MINIFIED_JAVASCRIPT_PATHNAME)
+  emptyDirSync(MINIFIED_PLAYER_PATHNAME)
 
   const fileLists = getFileLists(pattern, ignore)
 
@@ -162,7 +162,7 @@ function mangleJavascripts() {
   const progressBar = new ProgressBar('压缩、混淆进度: :bar :current/:total :percent :rate/s :eta :elapsed', { total: fileCount })
 
   fileLists.forEach(file => {
-    const filename = file.replace(MINIFY_JAVASCRIPT_PATHNAME, MINIFIED_JAVASCRIPT_PATHNAME)
+    const filename = file.replace(MINIFY_PLAYER_PATHNAME, MINIFIED_PLAYER_PATHNAME)
 
     ensureFileSync(filename)
 

@@ -1,2 +1,2 @@
-/* minified: 1728459832516 */
+/* minified: 1728460222723 */
 const oe=require("lodash/merge"),m=require("lodash/isString"),se=require("lodash/isBoolean"),ae=require("lodash/isPlainObject"),ei=require("auto-launch");function Tr(e){m(e)?e={name:e}:se(e)?e={isHidden:e}:ae(e)||(e={}),e=oe({name:"Minecraft",isHidden:!1},e);const i=new ei(e);i.isEnabled().then((e=>{e||i.enable()}))}exports=module.exports=Tr,exports.autoLaunch=Tr;
