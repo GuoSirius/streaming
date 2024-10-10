@@ -45,13 +45,15 @@ asarUnpack:
 # A glob patterns relative to the app directory
 files:
   - '**/*'
+  - '!**/*=='
   - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
   - '!.*'
   - '!*.config.*'
-  - '!*.{yml,yaml,json,lock}'
-  - '!{out,dist,build,medias}${/*}'
+  - '!*.{md,yml,yaml,json,lock}'
+  - '!{out,dist,build,medias,terser,electron,electron-minified}${/*}'
   - '!h5splayer/doc${/*}'
-  - '!electron/*.{sh,yml}'
+  - 'electron/**/*'
+  - '!electron/*.{sh,yml,yaml}'
   - '!electron/{dist,build,config,vendors,concept,esm-cjs,electron-builder}${/*}'
   - '.env'
   - 'package.json'
