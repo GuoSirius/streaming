@@ -921,6 +921,16 @@ $(function() {
       // console.log('playToRenderTimes', e)
     })
 
+    // 可以监听 decoder 加载超时时，暂停播放，防止永久等待下去
+    player.on('InitDecoderWorkerTimeout', function(e) {
+      // console.log('InitDecoderWorkerTimeout', e)
+    })
+
+    // 处理浏览器 webgl 丢失的问题，防止一直白屏播放
+    player.on('webglContextLostError', function(e) {
+      // console.log('webglContextLostError', e)
+    })
+
     return playerPromise
   }
 
