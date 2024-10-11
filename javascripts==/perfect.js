@@ -27,7 +27,7 @@ $(function() {
   var PERFORMANCE_MAP = {
     0: '表示卡顿',
     1: '表示流畅',
-    2: '表示非常流程'
+    2: '表示非常流畅'
   }
 
   var PLAYER_TYPE_H256 = 'h256'
