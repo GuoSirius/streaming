@@ -18,6 +18,8 @@ $(function() {
 
   var queryString = WindowQueryString.getQueryString()
 
+  var themeName = queryString.themeName || ''
+
   var needConsoleBan =
     !IS_ELECTRON_APPLICATION &&
     !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
@@ -52,6 +54,7 @@ $(function() {
     NUMBER_REGEXP: /^\s*\d+(\.\d+)?\s*$/,
     INTEGER_REGEXP: /^\s*\d+\s*$/,
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
+    changeTheme: changeTheme,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth
       var height = window.innerHeight || document.documentElement.clientHeight
@@ -188,11 +191,49 @@ $(function() {
     })
   }
 
-  $(document).on('contextmenu', function(e) {
-    e.preventDefault()
+  $(document)
+    .on('contextmenu', function(e) {
+      e.preventDefault()
 
-    console.log('Built on 2024-12-12 18:00:00')
-  })
+      console.log('Built on 2024-12-12 18:00:00')
+    })
+    .on('dblclick', function(e) {
+      var altKey = e.altKey
+      var ctrlKey = e.ctrlKey
+      var shiftKey = e.shiftKey
+
+      if (!altKey || !ctrlKey || !shiftKey) return
+
+      e.preventDefault()
+
+      changeTheme(true)
+    })
+
+  function changeTheme(theme) {
+    if (theme == null) {
+      if (themeName) theme = themeName
+      else return changeTheme(false)
+    } else if (theme === true) {
+      theme = storage.get('theme-name', '')
+
+      if (theme === 'dark') theme = ''
+      else theme = 'dark'
+    } else if (theme === false) theme = storage.get('theme-name', '')
+
+    if (theme) {
+      if (theme !== 'dark') theme = 'dark'
+    } else theme = ''
+
+    storage.set('theme-name', theme)
+
+    $('html').attr('data-theme', theme)
+
+    return theme
+  }
+
+  setTimeout(function(e) {
+    changeTheme()
+  }, 0)
 
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
