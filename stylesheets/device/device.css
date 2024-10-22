@@ -262,7 +262,7 @@
   width: 480px;
   height: 360px;
   position: absolute;  /* top: 0;
-            right: 0; */
+                                          right: 0; */
   top: 42px;
   left: 2px;
   border: 1px solid #0df;
@@ -313,3 +313,49 @@
 }
 
 /* 视频预览 end */
+
+/* 暗黑主题 start */
+html[data-theme='dark'] #app {
+  background-color: #3d3d3d;
+}
+
+html[data-theme='dark'] .device-content {
+  background-color: #282828;
+}
+
+html[data-theme='dark'] .device-aside .device-preview-box {
+  background-color: #282828;
+}
+
+html[data-theme='dark']  .el-empty__image svg {
+  filter: brightness(0.5);
+}
+
+html[data-theme='dark'] .el-dialog {
+  background-color: #282828;
+}
+
+html[data-theme='dark'] .el-input__inner, html[data-theme='dark'] .el-textarea__inner {
+  border-color: #5a5a5a;
+  background-color: #3a3a3a;
+}
+
+html[data-theme='dark'] .el-input__inner {
+  color: #fff;
+}
+
+html[data-theme='dark'] .el-select-dropdown {
+  border-color: #363636;
+  background-color: #282828;
+}
+
+html[data-theme='dark'] .el-select-dropdown__item.hover, html[data-theme='dark'] .el-select-dropdown__item:hover {
+  background-color: #212121;
+}
+
+html[data-theme='dark'] .el-color-picker__panel {
+  border-color: #363636;
+  background-color: #282828;
+}
+
+/* 暗黑主题 end */
