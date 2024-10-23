@@ -55,6 +55,7 @@ $(function() {
     INTEGER_REGEXP: /^\s*\d+\s*$/,
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
     changeTheme: changeTheme,
+    getDualColouredBallSequence: getDualColouredBallSequence,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth
       var height = window.innerHeight || document.documentElement.clientHeight
@@ -235,10 +236,49 @@ $(function() {
     changeTheme()
   }, 0)
 
+  function getDualColouredBallSequence() {
+    var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
+
+    var blueCodeLists = []
+
+    var blueCode = 0
+
+    do {
+      blueCode = Math.floor(Math.random() * 33) + 1
+
+      if (blueCodeLists.includes(blueCode)) continue
+
+      blueCodeLists.push(blueCode)
+
+      if (blueCodeLists.length >= 6) {
+        blueCodeLists = blueCodeLists.slice(-6)
+
+        break
+      }
+    } while(1)
+
+    blueCodeLists.sort(function(a, b) {
+      return a - b
+    })
+
+    var redCode = Math.floor(Math.random() * 16) + 1
+
+    var dualColouredBallSequence = `${blueCodeLists.join(' ')}@${redCode}`
+
+    dualColouredBallSequenceLists.push(dualColouredBallSequence)
+
+    dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-12)
+
+    storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+
+    return dualColouredBallSequence
+  }
+
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
   DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
 
   window.DSW_CONSTANT = DSW_CONSTANT
+  window.getDualColouredBallSequence = getDualColouredBallSequence
 })
