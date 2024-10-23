@@ -262,7 +262,7 @@
   width: 480px;
   height: 360px;
   position: absolute;  /* top: 0;
-                                          right: 0; */
+                                              right: 0; */
   top: 42px;
   left: 2px;
   border: 1px solid #0df;
@@ -333,6 +333,14 @@ html[data-theme='dark']  .el-empty__image svg {
 
 html[data-theme='dark'] .el-dialog {
   background-color: #282828;
+}
+
+html[data-theme='dark'] .el-dialog__title {
+  color: #cfcfcf;
+}
+
+html[data-theme='dark'] .el-form-item__label {
+  color: #c4c4c4;
 }
 
 html[data-theme='dark'] .el-input__inner, html[data-theme='dark'] .el-textarea__inner {
