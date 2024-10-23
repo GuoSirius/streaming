@@ -237,8 +237,6 @@ $(function() {
   }, 0)
 
   function getDualColouredBallSequence() {
-    var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
-
     var blueCodeLists = []
 
     var blueCode = 0
@@ -257,19 +255,34 @@ $(function() {
       }
     } while(1)
 
-    blueCodeLists.sort(function(a, b) {
-      return a - b
-    })
+    blueCodeLists = blueCodeLists
+      .sort(function(a, b) {
+        return a - b
+      })
+      .map(function(item) {
+        if (item < 10) return '0' + item
+
+        return item.toString()
+      })
 
     var redCode = Math.floor(Math.random() * 16) + 1
 
-    var dualColouredBallSequence = `${blueCodeLists.join(' ')}@${redCode}`
+    if (redCode < 10) redCode = '0' + redCode
+    else redCode = redCode.toString()
 
-    dualColouredBallSequenceLists.push(dualColouredBallSequence)
+    var dualColouredBallSequence = `${blueCodeLists.join(' ')} @ ${redCode}`
 
-    dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-12)
+    try {
+      var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
 
-    storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+      dualColouredBallSequenceLists.push(dualColouredBallSequence)
+
+      dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
+
+      storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+    } catch(error) {
+      console.log(error)
+    }
 
     return dualColouredBallSequence
   }
