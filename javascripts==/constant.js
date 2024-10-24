@@ -57,6 +57,7 @@ $(function() {
     changeTheme: changeTheme,
     getDualColouredBallSequence: getDualColouredBallSequence,
     getHighWinRateDualColouredBallSequence: getHighWinRateDualColouredBallSequence,
+    getHigherWinRateDualColouredBallSequence: getHigherWinRateDualColouredBallSequence,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth
       var height = window.innerHeight || document.documentElement.clientHeight
@@ -302,6 +303,8 @@ $(function() {
 
     var cancelAbort = null
 
+    var dayjsInstance = dayjs()
+
     var promise = new Promise(function(resolve, reject) {
       cancelAbort = function() {
         cancelIdleCallback(idleId)
@@ -367,9 +370,10 @@ $(function() {
           var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
           var totalCount = dualColouredBallSequenceListLength + 1
 
+          var duration = dayjs.duration(dayjs().diff(dayjsInstance)).format('HH:mm:ss')
           var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
 
-          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰`)
+          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration}`)
 
           highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
 
@@ -389,6 +393,12 @@ $(function() {
     return highWinRateDualColouredBallSequenceListPromise
   }
 
+  function getHigherWinRateDualColouredBallSequence(count) {
+    count = Math.max(1, Number.parseInt(count, 10) || 2)
+
+    return getHighWinRateDualColouredBallSequence(count)
+  }
+
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
@@ -397,4 +407,5 @@ $(function() {
   window.DSW_CONSTANT = DSW_CONSTANT
   window.getDualColouredBallSequence = getDualColouredBallSequence
   window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
+  window.getHigherWinRateDualColouredBallSequence = getHigherWinRateDualColouredBallSequence
 })
