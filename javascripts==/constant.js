@@ -296,14 +296,21 @@ $(function() {
 
     count = Math.max(1, Number.parseInt(count, 10) || 0)
 
+    var dayjsInstance = dayjs()
+
     var dualColouredBallSequenceLists = []
-    var dualColouredBallSequenceMap = { totalCount: 0, repeatCount: 0, repeatKeyCount: 0 }
+    var dualColouredBallSequenceMap = {
+      totalCount: 0,
+      repeatCount: 0,
+      repeatKeyCount: 0,
+      startDatetime: dayjsInstance.format()
+    }
+
+    var dualColouredBallSequenceMapKeyCount = Object.keys(dualColouredBallSequenceMap).length
 
     var dualColouredBallSequence = ''
 
     var cancelAbort = null
-
-    var dayjsInstance = dayjs()
 
     var promise = new Promise(function(resolve, reject) {
       cancelAbort = function() {
@@ -337,7 +344,7 @@ $(function() {
 
             dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
             dualColouredBallSequenceMap.repeatCount++
-            dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - 3
+            dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
 
             try {
               storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
