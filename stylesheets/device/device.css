@@ -262,7 +262,7 @@
   width: 480px;
   height: 360px;
   position: absolute;  /* top: 0;
-                                              right: 0; */
+                                                        right: 0; */
   top: 42px;
   left: 2px;
   border: 1px solid #0df;
@@ -364,6 +364,19 @@ html[data-theme='dark'] .el-select-dropdown__item.hover, html[data-theme='dark']
 html[data-theme='dark'] .el-color-picker__panel {
   border-color: #363636;
   background-color: #282828;
+}
+
+html[data-theme='dark'] .el-message-box {
+  border-color: #363636;
+  background-color: #282828;
+}
+
+html[data-theme='dark'] .el-message-box__title {
+  color: #cfcfcf;
+}
+
+html[data-theme='dark'] .el-message-box__content {
+  color: #c4c4c4;
 }
 
 /* 暗黑主题 end */
