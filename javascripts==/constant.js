@@ -380,6 +380,8 @@ $(function() {
           var duration = dayjs.duration(current.diff(dayjsInstance)).format('HH:mm:ss')
           var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
 
+          winPercentage = winPercentage.toFixed(2) // .padStart(6, ' ')
+
           highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
 
           highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
@@ -412,6 +414,7 @@ $(function() {
   DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
 
   window.DSW_CONSTANT = DSW_CONSTANT
+  // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
   window.getDualColouredBallSequence = getDualColouredBallSequence
   window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
   window.getHigherWinRateDualColouredBallSequence = getHigherWinRateDualColouredBallSequence
