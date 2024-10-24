@@ -56,6 +56,7 @@ $(function() {
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
     changeTheme: changeTheme,
     getDualColouredBallSequence: getDualColouredBallSequence,
+    getHighWinRateDualColouredBallSequence: getHighWinRateDualColouredBallSequence,
     getWindowSize: function() {
       var width = window.innerWidth || document.documentElement.clientWidth
       var height = window.innerHeight || document.documentElement.clientHeight
@@ -287,6 +288,107 @@ $(function() {
     return dualColouredBallSequence
   }
 
+  var highWinRateDualColouredBallSequenceListPromise = null
+
+  function getHighWinRateDualColouredBallSequence(count) {
+    if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
+
+    count = Math.max(1, Number.parseInt(count, 10) || 0)
+
+    var dualColouredBallSequenceLists = []
+    var dualColouredBallSequenceMap = {}
+
+    var dualColouredBallSequence = ''
+
+    var cancelAbort = null
+
+    var promise = new Promise(function(resolve, reject) {
+      cancelAbort = function() {
+        cancelIdleCallback(idleId)
+        idleId = 0
+
+        reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
+      }
+
+      try {
+        storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
+      } catch(error) {
+        console.log(error)
+      }
+
+      var idleId = requestIdleCallback(handler, { timeout: void 0 })
+
+      function handler(idleDeadline) {
+        var _count = 0
+
+        do {
+          dualColouredBallSequence = getDualColouredBallSequence()
+
+          if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
+            _count = dualColouredBallSequenceMap[dualColouredBallSequence]
+
+            if (_count) _count++
+            else _count = 1
+
+            dualColouredBallSequenceMap[dualColouredBallSequence] = _count
+
+            try {
+              storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
+            } catch(error) {
+              console.log(error)
+            }
+
+            if (_count >= count) {
+              cancelIdleCallback(idleId)
+              idleId = 0
+
+              resolve(dualColouredBallSequence)
+
+              break
+            }
+          }
+
+          dualColouredBallSequenceLists.push(dualColouredBallSequence)
+        } while(idleId && !idleDeadline.didTimeout && idleDeadline.timeRemaining() > 0)
+
+        if (idleId) {
+          cancelIdleCallback(idleId)
+
+          idleId = requestIdleCallback(handler, { timeout: void 0 })
+        }
+      }
+    })
+
+    highWinRateDualColouredBallSequenceListPromise = promise
+      .then(function(result) {
+        try {
+          var highWinRateDualColouredBallSequenceLists = storage.get('high-win-rate-dual-coloured-ball-sequence-lists') || []
+
+          var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
+          var totalCount = dualColouredBallSequenceListLength + 1
+
+          var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
+
+          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰`)
+
+          highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
+
+          storage.set('high-win-rate-dual-coloured-ball-sequence-lists', highWinRateDualColouredBallSequenceLists)
+        } catch(error) {
+          console.log(error)
+        }
+
+        return dualColouredBallSequence
+      })
+      .finally(function() {
+        highWinRateDualColouredBallSequenceListPromise = null
+      })
+
+    highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
+
+    return highWinRateDualColouredBallSequenceListPromise
+  }
+
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
@@ -294,4 +396,5 @@ $(function() {
 
   window.DSW_CONSTANT = DSW_CONSTANT
   window.getDualColouredBallSequence = getDualColouredBallSequence
+  window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
 })
