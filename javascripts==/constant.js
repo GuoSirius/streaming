@@ -277,7 +277,7 @@ $(function() {
     try {
       var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
 
-      dualColouredBallSequenceLists.push(dualColouredBallSequence)
+      dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
 
       dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
 
@@ -297,7 +297,7 @@ $(function() {
     count = Math.max(1, Number.parseInt(count, 10) || 0)
 
     var dualColouredBallSequenceLists = []
-    var dualColouredBallSequenceMap = {}
+    var dualColouredBallSequenceMap = { totalCount: 0, repeatCount: 0, repeatKeyCount: 0 }
 
     var dualColouredBallSequence = ''
 
@@ -335,6 +335,10 @@ $(function() {
 
             dualColouredBallSequenceMap[dualColouredBallSequence] = _count
 
+            dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
+            dualColouredBallSequenceMap.repeatCount++
+            dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - 3
+
             try {
               storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
             } catch(error) {
@@ -370,10 +374,13 @@ $(function() {
           var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
           var totalCount = dualColouredBallSequenceListLength + 1
 
-          var duration = dayjs.duration(dayjs().diff(dayjsInstance)).format('HH:mm:ss')
+          totalCount = totalCount.toString().padStart(6, ' ')
+
+          var current = dayjs()
+          var duration = dayjs.duration(current.diff(dayjsInstance)).format('HH:mm:ss')
           var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
 
-          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration}`)
+          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
 
           highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
 
