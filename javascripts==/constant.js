@@ -435,13 +435,13 @@ $(function() {
 
     financialWorker = new Worker(DSW_CONSTANT.getFilePath(true) + 'javascripts/advanced/financial-worker.js')
 
-    financialWorker.onerror(function(event) {
+    financialWorker.onerror = function(event) {
       financialWorker = null
 
       delete window.financialWorker
-    })
+    }
 
-    financialWorker.onmessage(function(messageEvent) {
+    financialWorker.onmessage = function(messageEvent) {
       var data = messageEvent.data || {}
 
       var method = data.method
@@ -494,11 +494,11 @@ $(function() {
       } catch(error) {
         console.log(error)
       }
-    })
+    }
 
-    financialWorker.onmessageerror(function(messageEvent) {
+    financialWorker.onmessageerror = function(messageEvent) {
       console.log(messageEvent)
-    })
+    }
 
     var getDualColouredBallSequencePromise = null
     var getHighWinRateDualColouredBallSequencePromise = null
