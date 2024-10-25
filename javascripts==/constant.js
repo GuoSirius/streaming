@@ -55,6 +55,7 @@ $(function() {
     INTEGER_REGEXP: /^\s*\d+\s*$/,
     TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
     changeTheme: changeTheme,
+    getFinancialWorker: getFinancialWorker,
     getDualColouredBallSequence: getDualColouredBallSequence,
     getHighWinRateDualColouredBallSequence: getHighWinRateDualColouredBallSequence,
     getHigherWinRateDualColouredBallSequence: getHigherWinRateDualColouredBallSequence,
@@ -81,9 +82,11 @@ $(function() {
 
       pathname = pathname.replace(/\/[^/]*$/i, '/')
 
-      var filePath = origin + pathname + path
+      var filePath = origin + pathname
 
       if (needRootPath) filePath = filePath.replace(TRIM_SUB_PATH_REGEXP, '/')
+
+      filePath = filePath + path
 
       return filePath
     },
@@ -415,6 +418,112 @@ $(function() {
     return getHighWinRateDualColouredBallSequence(count)
   }
 
+  var financialWorker = null
+
+  function getFinancialWorker() {
+    if (financialWorker) return financialWorker
+
+    financialWorker = new Worker(DSW_CONSTANT.getFilePath(true) + 'javascripts/advanced/financial-worker.js')
+
+    financialWorker.onerror(function(event) {
+      financialWorker = null
+
+      delete window.financialWorker
+    })
+
+    financialWorker.onmessage(function(messageEvent) {
+      var data = messageEvent.data || {}
+
+      var method = data.method
+
+      var startDatetime = data.startDatetime
+      var dualColouredBallSequence = data.dualColouredBallSequence
+
+      var dualColouredBallSequenceMap = data.dualColouredBallSequenceMap
+
+      var count = data.count
+      var totalCount = data.totalCount
+      var winPercentage = data.winPercentage
+      var dualColouredBallSequenceListLength = data.dualColouredBallSequenceListLength
+
+      try {
+        if (method === 'DCBS') {
+          var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
+
+          dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
+
+          dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
+
+          storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+        } else if (dualColouredBallSequenceMap) {
+          storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
+        } else if (startDatetime) {
+          var highWinRateDualColouredBallSequenceLists = storage.get('high-win-rate-dual-coloured-ball-sequence-lists') || []
+
+          var current = dayjs()
+          var duration = dayjs.duration(current.diff(dayjs(startDatetime))).format('HH:mm:ss')
+
+          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
+
+          highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
+
+          storage.set('high-win-rate-dual-coloured-ball-sequence-lists', highWinRateDualColouredBallSequenceLists)
+        }
+      } catch(error) {
+        console.log(error)
+      }
+    })
+
+    financialWorker.onmessageerror(function(messageEvent) {
+      console.log(messageEvent)
+    })
+
+    var getDualColouredBallSequencePromise = null
+    var getHighWinRateDualColouredBallSequencePromise = null
+    var getHigherWinRateDualColouredBallSequencePromise = null
+
+    var promiseMap = {}
+
+    function execute(data, key) {
+      if (!financialWorker) return Promise.reject('线程已销毁，请重新创建后再试！！！')
+
+      if (promiseMap[key]) return promiseMap[key]
+
+      var promise = new Promise(function(resolve, reject) {
+        promiseMap[key + 'reject'] = reject
+        promiseMap[key + 'resolve'] = resolve
+
+        financialWorker.postMessage(data)
+      })
+
+      promise.finally(function() {
+        delete promiseMap[key]
+        delete promiseMap[key + 'reject']
+        delete promiseMap[key + 'resolve']
+      })
+
+      promiseMap[key] = promise
+
+      return promise
+    }
+
+    financialWorker.getDualColouredBallSequence = function() {
+      return execute({ method: 'DCBS' }, 'DCBS')
+    }
+
+    financialWorker.getHighWinRateDualColouredBallSequence = function(count) {
+      return execute({ method: 'HWR_DCBS', params: count, startDatetime: dayjs().format() }, 'HWR_DCBS')
+    }
+
+    financialWorker.getHigherWinRateDualColouredBallSequence = function(count) {
+      return execute({ method: 'HWRER_DCBS', params: count, startDatetime: dayjs().format() }, 'HWRER_DCBS')
+    }
+
+    window.financialWorker = financialWorker
+
+    return financialWorker
+  }
+
   DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
   DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
 
@@ -423,6 +532,7 @@ $(function() {
   window.DSW_CONSTANT = DSW_CONSTANT
   // [33,32,31,30,29,28,16].reduce((a, b) => a * b, 1) // 127 5918 3360
   // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
+  window.getFinancialWorker = getFinancialWorker
   window.getDualColouredBallSequence = getDualColouredBallSequence
   window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
   window.getHigherWinRateDualColouredBallSequence = getHigherWinRateDualColouredBallSequence

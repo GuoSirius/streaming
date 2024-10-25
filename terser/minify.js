@@ -68,7 +68,7 @@ const MINIFY_OPTIONS = {
     toplevel,
     keep_fnames,
     keep_classnames,
-    reserved : ['process', 'globalThis'],
+    reserved : ['self', 'process', 'globalThis'],
 
     // https://github.com/terser/terser?tab=readme-ov-file#mangle-properties-options
     properties: {
