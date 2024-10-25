@@ -49,7 +49,7 @@
     "ee-core": "^2.11.0",
     "electron-cfg": "^1.2.7",
     "electron-debug": "^4.1.0",
-    "electron-edge-js": "^32.0.1",
+    "electron-edge-js": "^33.0.0",
     "electron-log": "^5.2.0",
     "electron-serve": "^2.1.1",
     "electron-unhandled": "^5.0.0",
