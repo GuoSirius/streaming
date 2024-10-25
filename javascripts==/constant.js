@@ -405,7 +405,17 @@ $(function() {
       })
       .finally(function() {
         highWinRateDualColouredBallSequenceListPromise = null
+
+        ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
+          delete promiseMap[key]
+        })
       })
+
+    ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
+      if (promiseMap[key]) return
+
+      promiseMap[key] = highWinRateDualColouredBallSequenceListPromise
+    })
 
     highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
 
@@ -448,6 +458,10 @@ $(function() {
 
       try {
         if (method === 'DCBS') {
+          if (promiseMap[key] && typeof promiseMap[key + 'resolve'] === 'function') {
+            promiseMap[key + 'resolve'](dualColouredBallSequence)
+          }
+
           var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
 
           dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
@@ -458,6 +472,14 @@ $(function() {
         } else if (dualColouredBallSequenceMap) {
           storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
         } else if (startDatetime) {
+          ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
+            if (promiseMap[item] && typeof promiseMap[item + 'resolve'] === 'function') {
+              highWinRateDualColouredBallSequenceListPromise = null
+
+              promiseMap[item + 'resolve'](dualColouredBallSequence)
+            }
+          })
+
           var highWinRateDualColouredBallSequenceLists = storage.get('high-win-rate-dual-coloured-ball-sequence-lists') || []
 
           var current = dayjs()
@@ -503,6 +525,10 @@ $(function() {
       })
 
       promiseMap[key] = promise
+
+      if (!highWinRateDualColouredBallSequenceListPromise && key !== 'DCBS') {
+        highWinRateDualColouredBallSequenceListPromise = promise
+      }
 
       return promise
     }
