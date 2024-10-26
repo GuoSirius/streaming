@@ -434,7 +434,7 @@ $(function() {
   }
 
   function getHigherWinRateDualColouredBallSequence(count) {
-    count = Math.max(1, Number.parseInt(count, 10) || 2)
+    count = Math.max(1, Number.parseInt(count, 10) || 3)
 
     return getHighWinRateDualColouredBallSequence(count)
   }
@@ -460,6 +460,10 @@ $(function() {
       financialWorker = null
 
       delete window.financialWorker
+
+      delete window.getDualColouredBallSequenceWorker
+      delete window.getHighWinRateDualColouredBallSequenceWorker
+      delete window.getHigherWinRateDualColouredBallSequenceWorker
     }
 
     financialWorker.onmessage = function(messageEvent) {
@@ -582,6 +586,10 @@ $(function() {
     }
 
     window.financialWorker = financialWorker
+
+    window.getDualColouredBallSequenceWorker = financialWorker.getDualColouredBallSequence
+    window.getHighWinRateDualColouredBallSequenceWorker = financialWorker.getHighWinRateDualColouredBallSequence
+    window.getHigherWinRateDualColouredBallSequenceWorker = financialWorker.getHigherWinRateDualColouredBallSequence
 
     return financialWorker
   }

@@ -173,7 +173,7 @@ function getHighWinRateDualColouredBallSequence(count) {
 }
 
 function getHigherWinRateDualColouredBallSequence(count) {
-  count = Math.max(1, Number.parseInt(count, 10) || 2)
+  count = Math.max(1, Number.parseInt(count, 10) || 3)
 
   return getHighWinRateDualColouredBallSequence(count)
 }
