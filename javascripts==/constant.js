@@ -461,9 +461,9 @@ $(function() {
 
       delete window.financialWorker
 
-      delete window.getDualColouredBallSequenceWorker
-      delete window.getHighWinRateDualColouredBallSequenceWorker
-      delete window.getHigherWinRateDualColouredBallSequenceWorker
+      delete window.getDualColouredBallSequenceFromWorker
+      delete window.getHighWinRateDualColouredBallSequenceFromWorker
+      delete window.getHigherWinRateDualColouredBallSequenceFromWorker
     }
 
     financialWorker.onmessage = function(messageEvent) {
@@ -587,9 +587,9 @@ $(function() {
 
     window.financialWorker = financialWorker
 
-    window.getDualColouredBallSequenceWorker = financialWorker.getDualColouredBallSequence
-    window.getHighWinRateDualColouredBallSequenceWorker = financialWorker.getHighWinRateDualColouredBallSequence
-    window.getHigherWinRateDualColouredBallSequenceWorker = financialWorker.getHigherWinRateDualColouredBallSequence
+    window.getDualColouredBallSequenceFromWorker = financialWorker.getDualColouredBallSequence
+    window.getHighWinRateDualColouredBallSequenceFromWorker = financialWorker.getHighWinRateDualColouredBallSequence
+    window.getHigherWinRateDualColouredBallSequenceFromWorker = financialWorker.getHigherWinRateDualColouredBallSequence
 
     return financialWorker
   }
