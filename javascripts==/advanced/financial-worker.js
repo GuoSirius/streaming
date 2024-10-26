@@ -9,7 +9,7 @@ self.onmessage = function(messageEvent) {
   method = data.method
   startDatetime = data.startDatetime
 
-  const count = data.count
+  const count = data.params
   const needCancel = data.needCancel
 
   console.log('I am from the worker', data)
