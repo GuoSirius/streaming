@@ -4,20 +4,27 @@ let method = ''
 let startDatetime = void 0
 
 self.onmessage = function(messageEvent) {
-  if (highWinRateDualColouredBallSequenceListPromise) return
-
   const data = messageEvent.data || {}
 
   method = data.method
   startDatetime = data.startDatetime
 
-  var count = data.count
+  const count = data.count
+  const needCancel = data.needCancel
 
   console.log('I am from the worker', data)
 
   if (method === 'DCBS') getDualColouredBallSequence()
-  else if (method === 'HWR_DCBS') getHighWinRateDualColouredBallSequence(count)
-  else if (method === 'HWRER_DCBS') getHigherWinRateDualColouredBallSequence(count)
+  else {
+    if (highWinRateDualColouredBallSequenceListPromise) {
+      if (needCancel) highWinRateDualColouredBallSequenceListPromise.cancelAbort()
+
+      return
+    } else if (needCancel) return
+
+    if (method === 'HWR_DCBS') getHighWinRateDualColouredBallSequence(count)
+    else if (method === 'HWRER_DCBS') getHigherWinRateDualColouredBallSequence(count)
+  }
 }
 
 let count = 0
@@ -95,34 +102,38 @@ function getHighWinRateDualColouredBallSequence(count) {
 
     self.postMessage({ method, dualColouredBallSequenceMap })
 
-    var _count = 0
+    setTimeout(handler, 0)
 
-    do {
-      dualColouredBallSequence = getDualColouredBallSequence()
+    function handler() {
+      var _count = 0
 
-      if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
-        _count = dualColouredBallSequenceMap[dualColouredBallSequence]
+      do {
+        dualColouredBallSequence = getDualColouredBallSequence()
 
-        if (_count) _count++
-        else _count = 1
+        if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
+          _count = dualColouredBallSequenceMap[dualColouredBallSequence]
 
-        dualColouredBallSequenceMap[dualColouredBallSequence] = _count
+          if (_count) _count++
+          else _count = 1
 
-        dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
-        dualColouredBallSequenceMap.repeatCount++
-        dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
+          dualColouredBallSequenceMap[dualColouredBallSequence] = _count
 
-        self.postMessage({ method, dualColouredBallSequenceMap })
+          dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
+          dualColouredBallSequenceMap.repeatCount++
+          dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
 
-        if (_count >= count) {
-          resolve(dualColouredBallSequence)
+          self.postMessage({ method, dualColouredBallSequenceMap })
 
-          break
+          if (_count >= count) {
+            resolve(dualColouredBallSequence)
+
+            break
+          }
         }
-      }
 
-      dualColouredBallSequenceLists.push(dualColouredBallSequence)
-    } while(1)
+        dualColouredBallSequenceLists.push(dualColouredBallSequence)
+      } while(1)
+    }
   })
 
   highWinRateDualColouredBallSequenceListPromise = promise
@@ -146,6 +157,11 @@ function getHighWinRateDualColouredBallSequence(count) {
       })
 
       return dualColouredBallSequence
+    })
+    .catch(function(error) {
+      self.postMessage({ method, dualColouredBallSequence, error })
+
+      return Promise.reject(error)
     })
     .finally(function() {
       highWinRateDualColouredBallSequenceListPromise = null

@@ -241,6 +241,8 @@ $(function() {
     changeTheme()
   }, 0)
 
+  var DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'dual-coloured-ball-sequence-lists'
+
   function getDualColouredBallSequence() {
     var blueCodeLists = []
 
@@ -278,13 +280,13 @@ $(function() {
     var dualColouredBallSequence = `${blueCodeLists.join(' ')} @ ${redCode}`
 
     try {
-      var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
+      var dualColouredBallSequenceLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
 
       dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
 
       dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
 
-      storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
     } catch(error) {
       console.log(error)
     }
@@ -293,6 +295,9 @@ $(function() {
   }
 
   var highWinRateDualColouredBallSequenceListPromise = null
+
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY = 'high-win-rate-dual-coloured-ball-sequence-map'
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'high-win-rate-dual-coloured-ball-sequence-lists'
 
   function getHighWinRateDualColouredBallSequence(count) {
     if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
@@ -324,7 +329,7 @@ $(function() {
       }
 
       try {
-        storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
+        storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
       } catch(error) {
         console.log(error)
       }
@@ -350,7 +355,7 @@ $(function() {
             dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
 
             try {
-              storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
+              storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
             } catch(error) {
               console.log(error)
             }
@@ -379,7 +384,7 @@ $(function() {
     highWinRateDualColouredBallSequenceListPromise = promise
       .then(function(result) {
         try {
-          var highWinRateDualColouredBallSequenceLists = storage.get('high-win-rate-dual-coloured-ball-sequence-lists') || []
+          var highWinRateDualColouredBallSequenceLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
 
           var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
           var totalCount = dualColouredBallSequenceListLength + 1
@@ -396,7 +401,7 @@ $(function() {
 
           highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
 
-          storage.set('high-win-rate-dual-coloured-ball-sequence-lists', highWinRateDualColouredBallSequenceLists)
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, highWinRateDualColouredBallSequenceLists)
         } catch(error) {
           console.log(error)
         }
@@ -406,15 +411,15 @@ $(function() {
       .finally(function() {
         highWinRateDualColouredBallSequenceListPromise = null
 
-        ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
-          delete promiseMap[key]
+        FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+          delete financialPromiseMap[key]
         })
       })
 
-    ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
-      if (promiseMap[key]) return
+    FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+      if (financialPromiseMap[key]) return
 
-      promiseMap[key] = highWinRateDualColouredBallSequenceListPromise
+      financialPromiseMap[key] = highWinRateDualColouredBallSequenceListPromise
     })
 
     highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
@@ -429,6 +434,16 @@ $(function() {
   }
 
   var financialWorker = null
+  var financialPromiseMap = {}
+
+  var FINANCIAL_REJECT_KEY = '@-_-reject-_-@'
+  var FINANCIAL_RESOLVE_KEY = '@-_-resolve-_-@'
+
+  var FINANCIAL_DCBS_KEY = 'DCBS'
+  var FINANCIAL_HWR_DCBS_KEY = 'HWR_DCBS'
+  var FINANCIAL_HWRER_DCBS_KEY = 'HWRER_DCBS'
+
+  var FINANCIAL_HWR_DCBS_LISTS = [FINANCIAL_HWR_DCBS_KEY, FINANCIAL_HWRER_DCBS_KEY]
 
   function getFinancialWorker() {
     if (financialWorker) return financialWorker
@@ -444,6 +459,7 @@ $(function() {
     financialWorker.onmessage = function(messageEvent) {
       var data = messageEvent.data || {}
 
+      var error = data.error
       var method = data.method
 
       var startDatetime = data.startDatetime
@@ -457,30 +473,38 @@ $(function() {
       var dualColouredBallSequenceListLength = data.dualColouredBallSequenceListLength
 
       try {
-        if (method === 'DCBS') {
-          if (promiseMap[key] && typeof promiseMap[key + 'resolve'] === 'function') {
-            promiseMap[key + 'resolve'](dualColouredBallSequence)
+        if (method === FINANCIAL_DCBS_KEY) {
+          if (financialPromiseMap[method] && typeof financialPromiseMap[method + FINANCIAL_RESOLVE_KEY] === 'function') {
+            financialPromiseMap[method + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
           }
 
-          var dualColouredBallSequenceLists = storage.get('dual-coloured-ball-sequence-lists') || []
+          var dualColouredBallSequenceLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
 
           dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
 
           dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
 
-          storage.set('dual-coloured-ball-sequence-lists', dualColouredBallSequenceLists)
+          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
         } else if (dualColouredBallSequenceMap) {
-          storage.set('high-win-rate-dual-coloured-ball-sequence-map', dualColouredBallSequenceMap)
-        } else if (startDatetime) {
-          ['HWR_DCBS', 'HWRER_DCBS'].forEach(function(item) {
-            if (promiseMap[item] && typeof promiseMap[item + 'resolve'] === 'function') {
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
+        } else if (error) {
+          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+            if (financialPromiseMap[item] && typeof financialPromiseMap[item + FINANCIAL_REJECT_KEY] === 'function') {
               highWinRateDualColouredBallSequenceListPromise = null
 
-              promiseMap[item + 'resolve'](dualColouredBallSequence)
+              financialPromiseMap[item + FINANCIAL_REJECT_KEY](new Error(`执行已被取消: ${dualColouredBallSequence}`))
+            }
+          })
+        } else if (startDatetime) {
+          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+            if (financialPromiseMap[item] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
+              highWinRateDualColouredBallSequenceListPromise = null
+
+              financialPromiseMap[item + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
             }
           })
 
-          var highWinRateDualColouredBallSequenceLists = storage.get('high-win-rate-dual-coloured-ball-sequence-lists') || []
+          var highWinRateDualColouredBallSequenceLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
 
           var current = dayjs()
           var duration = dayjs.duration(current.diff(dayjs(startDatetime))).format('HH:mm:ss')
@@ -489,7 +513,7 @@ $(function() {
 
           highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
 
-          storage.set('high-win-rate-dual-coloured-ball-sequence-lists', highWinRateDualColouredBallSequenceLists)
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, highWinRateDualColouredBallSequenceLists)
         }
       } catch(error) {
         console.log(error)
@@ -500,49 +524,55 @@ $(function() {
       console.log(messageEvent)
     }
 
-    var getDualColouredBallSequencePromise = null
-    var getHighWinRateDualColouredBallSequencePromise = null
-    var getHigherWinRateDualColouredBallSequencePromise = null
-
-    var promiseMap = {}
-
     function execute(data, key) {
       if (!financialWorker) return Promise.reject('线程已销毁，请重新创建后再试！！！')
 
-      if (promiseMap[key]) return promiseMap[key]
+      if (financialPromiseMap[key]) return financialPromiseMap[key]
+
+      var cancelAbort = null
 
       var promise = new Promise(function(resolve, reject) {
-        promiseMap[key + 'reject'] = reject
-        promiseMap[key + 'resolve'] = resolve
+        financialPromiseMap[key + FINANCIAL_REJECT_KEY] = reject
+        financialPromiseMap[key + FINANCIAL_RESOLVE_KEY] = resolve
+
+        cancelAbort = function() {
+          // reject(new Error(`执行已被取消！！！`))
+
+          financialWorker.postMessage(Object.assign({}, data, { needCancel: true }))
+        }
 
         financialWorker.postMessage(data)
       })
 
       promise.finally(function() {
-        delete promiseMap[key]
-        delete promiseMap[key + 'reject']
-        delete promiseMap[key + 'resolve']
+        delete financialPromiseMap[key]
+        delete financialPromiseMap[key + FINANCIAL_REJECT_KEY]
+        delete financialPromiseMap[key + FINANCIAL_RESOLVE_KEY]
       })
 
-      promiseMap[key] = promise
+      financialPromiseMap[key] = promise
 
-      if (!highWinRateDualColouredBallSequenceListPromise && key !== 'DCBS') {
-        highWinRateDualColouredBallSequenceListPromise = promise
+      if (key !== FINANCIAL_DCBS_KEY) {
+        promise.cancelAbort = cancelAbort
+
+        if (!highWinRateDualColouredBallSequenceListPromise) {
+          highWinRateDualColouredBallSequenceListPromise = promise
+        }
       }
 
       return promise
     }
 
     financialWorker.getDualColouredBallSequence = function() {
-      return execute({ method: 'DCBS' }, 'DCBS')
+      return execute({ method: FINANCIAL_DCBS_KEY }, FINANCIAL_DCBS_KEY)
     }
 
     financialWorker.getHighWinRateDualColouredBallSequence = function(count) {
-      return execute({ method: 'HWR_DCBS', params: count, startDatetime: dayjs().format() }, 'HWR_DCBS')
+      return execute({ method: FINANCIAL_HWR_DCBS_LISTS, params: count, startDatetime: dayjs().format() }, FINANCIAL_HWR_DCBS_LISTS)
     }
 
     financialWorker.getHigherWinRateDualColouredBallSequence = function(count) {
-      return execute({ method: 'HWRER_DCBS', params: count, startDatetime: dayjs().format() }, 'HWRER_DCBS')
+      return execute({ method: FINANCIAL_HWRER_DCBS_KEY, params: count, startDatetime: dayjs().format() }, FINANCIAL_HWRER_DCBS_KEY)
     }
 
     window.financialWorker = financialWorker
