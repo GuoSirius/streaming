@@ -239,6 +239,12 @@ $(function() {
 
   setTimeout(function(e) {
     changeTheme()
+
+    try {
+      getFinancialWorker()
+    } catch(error) {
+      console.log(error)
+    }
   }, 0)
 
   var DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'dual-coloured-ball-sequence-lists'
