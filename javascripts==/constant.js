@@ -418,14 +418,14 @@ $(function() {
         highWinRateDualColouredBallSequenceListPromise = null
 
         FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-          delete financialPromiseMap[key]
+          delete financialPromiseMap[item + FINANCIAL_PROMISE_KEY]
         })
       })
 
     FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-      if (financialPromiseMap[key]) return
+      if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY]) return
 
-      financialPromiseMap[key] = highWinRateDualColouredBallSequenceListPromise
+      financialPromiseMap[item + FINANCIAL_PROMISE_KEY] = highWinRateDualColouredBallSequenceListPromise
     })
 
     highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
@@ -442,6 +442,7 @@ $(function() {
   var financialWorker = null
   var financialPromiseMap = {}
 
+  var FINANCIAL_PROMISE_KEY = '@-_-promise-_-@'
   var FINANCIAL_REJECT_KEY = '@-_-reject-_-@'
   var FINANCIAL_RESOLVE_KEY = '@-_-resolve-_-@'
 
@@ -484,7 +485,7 @@ $(function() {
 
       try {
         if (method === FINANCIAL_DCBS_KEY) {
-          if (financialPromiseMap[method] && typeof financialPromiseMap[method + FINANCIAL_RESOLVE_KEY] === 'function') {
+          if (financialPromiseMap[method + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[method + FINANCIAL_RESOLVE_KEY] === 'function') {
             financialPromiseMap[method + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
           }
 
@@ -499,7 +500,7 @@ $(function() {
           storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
         } else if (error) {
           FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-            if (financialPromiseMap[item] && typeof financialPromiseMap[item + FINANCIAL_REJECT_KEY] === 'function') {
+            if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_REJECT_KEY] === 'function') {
               highWinRateDualColouredBallSequenceListPromise = null
 
               financialPromiseMap[item + FINANCIAL_REJECT_KEY](new Error(`执行已被取消: ${dualColouredBallSequence}`))
@@ -507,7 +508,7 @@ $(function() {
           })
         } else if (startDatetime) {
           FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-            if (financialPromiseMap[item] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
+            if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
               highWinRateDualColouredBallSequenceListPromise = null
 
               financialPromiseMap[item + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
@@ -537,7 +538,7 @@ $(function() {
     function execute(data, key) {
       if (!financialWorker) return Promise.reject('线程已销毁，请重新创建后再试！！！')
 
-      if (financialPromiseMap[key]) return financialPromiseMap[key]
+      if (financialPromiseMap[key + FINANCIAL_PROMISE_KEY]) return financialPromiseMap[key + FINANCIAL_PROMISE_KEY]
 
       var cancelAbort = null
 
@@ -555,12 +556,12 @@ $(function() {
       })
 
       promise.finally(function() {
-        delete financialPromiseMap[key]
+        delete financialPromiseMap[key + FINANCIAL_PROMISE_KEY]
         delete financialPromiseMap[key + FINANCIAL_REJECT_KEY]
         delete financialPromiseMap[key + FINANCIAL_RESOLVE_KEY]
       })
 
-      financialPromiseMap[key] = promise
+      financialPromiseMap[key + FINANCIAL_PROMISE_KEY] = promise
 
       if (key !== FINANCIAL_DCBS_KEY) {
         promise.cancelAbort = cancelAbort
