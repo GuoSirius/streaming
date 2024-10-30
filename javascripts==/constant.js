@@ -57,6 +57,7 @@ $(function() {
     changeTheme: changeTheme,
     getFinancialWorker: getFinancialWorker,
     getDualColouredBallSequence: getDualColouredBallSequence,
+    getDualColouredBallSequenceLists: getDualColouredBallSequenceLists,
     getHighWinRateDualColouredBallSequence: getHighWinRateDualColouredBallSequence,
     getHigherWinRateDualColouredBallSequence: getHigherWinRateDualColouredBallSequence,
     getWindowSize: function() {
@@ -248,6 +249,7 @@ $(function() {
   }, 0)
 
   var DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'dual-coloured-ball-sequence-lists'
+  var DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY = 'dual-coloured-ball-sequence-latest-lists'
 
   function getDualColouredBallSequence() {
     var blueCodeLists = []
@@ -286,13 +288,13 @@ $(function() {
     var dualColouredBallSequence = `${blueCodeLists.join(' ')} @ ${redCode}`
 
     try {
-      var dualColouredBallSequenceLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
+      var dualColouredBallSequenceLatestLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
 
-      dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
+      dualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
 
-      dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
+      dualColouredBallSequenceLatestLists = dualColouredBallSequenceLatestLists.slice(-10)
 
-      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
+      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, dualColouredBallSequenceLatestLists)
     } catch(error) {
       console.log(error)
     }
@@ -300,97 +302,125 @@ $(function() {
     return dualColouredBallSequence
   }
 
+  function getDualColouredBallSequenceLists(count) {
+    count = Math.max(1, Number.parseInt(count, 10) || 10)
+
+    var dualColouredBallSequence = ''
+    var dualColouredBallSequenceLists = []
+
+    while(count--) {
+      dualColouredBallSequence = getDualColouredBallSequence()
+
+      dualColouredBallSequenceLists.push(dualColouredBallSequence)
+    }
+
+    try {
+      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
+    } catch(error) {
+      console.log(error)
+    }
+
+    return dualColouredBallSequenceLists
+  }
+
   var highWinRateDualColouredBallSequenceListPromise = null
 
-  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY = 'high-win-rate-dual-coloured-ball-sequence-map'
-  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'high-win-rate-dual-coloured-ball-sequence-lists'
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY = 'high-win-rate-dual-coloured-ball-sequence-latest-map'
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY = 'high-win-rate-dual-coloured-ball-sequence-latest-lists'
 
-  function getHighWinRateDualColouredBallSequence(count) {
+  function getHighWinRateDualColouredBallSequence(count, continueCount) {
     if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
+
+    if (typeof count === 'boolean') {
+      continueCount = count
+      count = void 0
+    }
 
     count = Math.max(1, Number.parseInt(count, 10) || 0)
 
-    var dayjsInstance = dayjs()
+    if (typeof continueCount !== 'boolean') continueCount = Math.max(1, Number.parseInt(continueCount, 10) || 0)
 
-    var dualColouredBallSequenceLists = []
-    var dualColouredBallSequenceMap = {
-      totalCount: 0,
-      repeatCount: 0,
-      repeatKeyCount: 0,
-      startDatetime: dayjsInstance.format()
-    }
+    function handler() {
+      var dayjsInstance = dayjs()
 
-    var dualColouredBallSequenceMapKeyCount = Object.keys(dualColouredBallSequenceMap).length
-
-    var dualColouredBallSequence = ''
-
-    var cancelAbort = null
-
-    var promise = new Promise(function(resolve, reject) {
-      cancelAbort = function() {
-        cancelIdleCallback(idleId)
-        idleId = 0
-
-        reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
+      var dualColouredBallSequenceLists = []
+      var dualColouredBallSequenceMap = {
+        totalCount: 0,
+        repeatCount: 0,
+        repeatKeyCount: 0,
+        startDatetime: dayjsInstance.format()
       }
 
-      try {
-        storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
-      } catch(error) {
-        console.log(error)
-      }
+      var dualColouredBallSequenceMapKeyCount = Object.keys(dualColouredBallSequenceMap).length
 
-      var idleId = requestIdleCallback(handler, { timeout: void 0 })
+      var dualColouredBallSequence = ''
 
-      function handler(idleDeadline) {
-        var _count = 0
+      var cancelAbort = null
 
-        do {
-          dualColouredBallSequence = getDualColouredBallSequence()
-
-          if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
-            _count = dualColouredBallSequenceMap[dualColouredBallSequence]
-
-            if (_count) _count++
-            else _count = 1
-
-            dualColouredBallSequenceMap[dualColouredBallSequence] = _count
-
-            dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
-            dualColouredBallSequenceMap.repeatCount++
-            dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
-
-            try {
-              storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
-            } catch(error) {
-              console.log(error)
-            }
-
-            if (_count >= count) {
-              cancelIdleCallback(idleId)
-              idleId = 0
-
-              resolve(dualColouredBallSequence)
-
-              break
-            }
-          }
-
-          dualColouredBallSequenceLists.push(dualColouredBallSequence)
-        } while(idleId && !idleDeadline.didTimeout && idleDeadline.timeRemaining() > 0)
-
-        if (idleId) {
+      var promise = new Promise(function(resolve, reject) {
+        cancelAbort = function() {
           cancelIdleCallback(idleId)
+          idleId = 0
 
-          idleId = requestIdleCallback(handler, { timeout: void 0 })
+          reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
         }
-      }
-    })
 
-    highWinRateDualColouredBallSequenceListPromise = promise
-      .then(function(result) {
         try {
-          var highWinRateDualColouredBallSequenceLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+        } catch(error) {
+          console.log(error)
+        }
+
+        var idleId = requestIdleCallback(handler, { timeout: void 0 })
+
+        function handler(idleDeadline) {
+          var _count = 0
+
+          do {
+            dualColouredBallSequence = getDualColouredBallSequence()
+
+            if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
+              _count = dualColouredBallSequenceMap[dualColouredBallSequence]
+
+              if (_count) _count++
+              else _count = 1
+
+              dualColouredBallSequenceMap[dualColouredBallSequence] = _count
+
+              dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
+              dualColouredBallSequenceMap.repeatCount++
+              dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
+
+              try {
+                storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+              } catch(error) {
+                console.log(error)
+              }
+
+              if (_count >= count) {
+                cancelIdleCallback(idleId)
+                idleId = 0
+
+                resolve(dualColouredBallSequence)
+
+                break
+              }
+            }
+
+            dualColouredBallSequenceLists.push(dualColouredBallSequence)
+          } while(idleId && !idleDeadline.didTimeout && idleDeadline.timeRemaining() > 0)
+
+          if (idleId) {
+            cancelIdleCallback(idleId)
+
+            idleId = requestIdleCallback(handler, { timeout: void 0 })
+          }
+        }
+      })
+
+      promise = promise.then(function(result) {
+        try {
+          var highWinRateDualColouredBallSequenceLatestLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
 
           var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
           var totalCount = dualColouredBallSequenceListLength + 1
@@ -403,40 +433,56 @@ $(function() {
 
           winPercentage = winPercentage.toFixed(2) // .padStart(6, ' ')
 
-          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
+          highWinRateDualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
 
-          highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
+          highWinRateDualColouredBallSequenceLatestLists = highWinRateDualColouredBallSequenceLatestLists.slice(-10)
 
-          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, highWinRateDualColouredBallSequenceLists)
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, highWinRateDualColouredBallSequenceLatestLists)
         } catch(error) {
           console.log(error)
         }
 
+        if (continueCount === true) return handler()
+        else if (continueCount === false) return dualColouredBallSequence
+
+        if (--continueCount) return handler()
+
         return dualColouredBallSequence
       })
-      .finally(function() {
-        highWinRateDualColouredBallSequenceListPromise = null
+
+      if (!highWinRateDualColouredBallSequenceListPromise) {
+        highWinRateDualColouredBallSequenceListPromise = promise.finally(function() {
+          highWinRateDualColouredBallSequenceListPromise = null
+
+          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+            delete financialPromiseMap[item + FINANCIAL_PROMISE_KEY]
+          })
+        })
 
         FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-          delete financialPromiseMap[item + FINANCIAL_PROMISE_KEY]
+          if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY]) return
+
+          financialPromiseMap[item + FINANCIAL_PROMISE_KEY] = highWinRateDualColouredBallSequenceListPromise
         })
-      })
+      }
 
-    FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-      if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY]) return
+      highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
 
-      financialPromiseMap[item + FINANCIAL_PROMISE_KEY] = highWinRateDualColouredBallSequenceListPromise
-    })
+      return promise
+    }
 
-    highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
-
-    return highWinRateDualColouredBallSequenceListPromise
+    return handler()
   }
 
-  function getHigherWinRateDualColouredBallSequence(count) {
+  function getHigherWinRateDualColouredBallSequence(count, continueCount) {
+    if (typeof count === 'boolean') {
+      continueCount = count
+      count = void 0
+    }
+
     count = Math.max(1, Number.parseInt(count, 10) || 3)
 
-    return getHighWinRateDualColouredBallSequence(count)
+    return getHighWinRateDualColouredBallSequence(count, continueCount)
   }
 
   var financialWorker = null
@@ -447,6 +493,7 @@ $(function() {
   var FINANCIAL_RESOLVE_KEY = '@-_-resolve-_-@'
 
   var FINANCIAL_DCBS_KEY = 'DCBS'
+  var FINANCIAL_DCBS_LIST_KEY = 'DCBS_LISTS'
   var FINANCIAL_HWR_DCBS_KEY = 'HWR_DCBS'
   var FINANCIAL_HWRER_DCBS_KEY = 'HWRER_DCBS'
 
@@ -455,7 +502,7 @@ $(function() {
   function getFinancialWorker() {
     if (financialWorker) return financialWorker
 
-    financialWorker = new Worker(DSW_CONSTANT.getFilePath(true) + 'javascripts/advanced/financial-worker.js')
+    financialWorker = new Worker(DSW_CONSTANT.getFilePath(true) + 'javascripts/advanced/financial-worker.js?_cache=' + Date.now())
 
     financialWorker.onerror = function(event) {
       financialWorker = null
@@ -463,6 +510,7 @@ $(function() {
       delete window.financialWorker
 
       delete window.getDualColouredBallSequenceFromWorker
+      delete window.getDualColouredBallSequenceListFromWorker
       delete window.getHighWinRateDualColouredBallSequenceFromWorker
       delete window.getHigherWinRateDualColouredBallSequenceFromWorker
     }
@@ -473,10 +521,12 @@ $(function() {
       var error = data.error
       var method = data.method
 
+      var needContinue = data.needContinue
       var startDatetime = data.startDatetime
-      var dualColouredBallSequence = data.dualColouredBallSequence
 
+      var dualColouredBallSequence = data.dualColouredBallSequence
       var dualColouredBallSequenceMap = data.dualColouredBallSequenceMap
+      var dualColouredBallSequenceLists = data.dualColouredBallSequenceLists
 
       var count = data.count
       var totalCount = data.totalCount
@@ -489,15 +539,17 @@ $(function() {
             financialPromiseMap[method + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
           }
 
-          var dualColouredBallSequenceLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
+          var dualColouredBallSequenceLatestLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
 
-          dualColouredBallSequenceLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
+          dualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
 
-          dualColouredBallSequenceLists = dualColouredBallSequenceLists.slice(-10)
+          dualColouredBallSequenceLatestLists = dualColouredBallSequenceLatestLists.slice(-10)
 
-          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
+          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, dualColouredBallSequenceLatestLists)
         } else if (dualColouredBallSequenceMap) {
-          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_MAP_KEY, dualColouredBallSequenceMap)
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+        } else if (method === FINANCIAL_DCBS_LIST_KEY) {
+          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
         } else if (error) {
           FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
             if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_REJECT_KEY] === 'function') {
@@ -507,24 +559,30 @@ $(function() {
             }
           })
         } else if (startDatetime) {
-          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
-            if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
-              highWinRateDualColouredBallSequenceListPromise = null
-
-              financialPromiseMap[item + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
+          if (needContinue) {
+            if (financialWorker) {
+              financialWorker.postMessage({ startDatetime: dayjs().format() })
             }
-          })
+          } else {
+            FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+              if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
+                highWinRateDualColouredBallSequenceListPromise = null
 
-          var highWinRateDualColouredBallSequenceLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY) || []
+                financialPromiseMap[item + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
+              }
+            })
+          }
+
+          var highWinRateDualColouredBallSequenceLatestLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
 
           var current = dayjs()
           var duration = dayjs.duration(current.diff(dayjs(startDatetime))).format('HH:mm:ss')
 
-          highWinRateDualColouredBallSequenceLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
+          highWinRateDualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
 
-          highWinRateDualColouredBallSequenceLists = highWinRateDualColouredBallSequenceLists.slice(-10)
+          highWinRateDualColouredBallSequenceLatestLists = highWinRateDualColouredBallSequenceLatestLists.slice(-10)
 
-          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, highWinRateDualColouredBallSequenceLists)
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, highWinRateDualColouredBallSequenceLatestLists)
         }
       } catch(error) {
         console.log(error)
@@ -578,17 +636,32 @@ $(function() {
       return execute({ method: FINANCIAL_DCBS_KEY }, FINANCIAL_DCBS_KEY)
     }
 
-    financialWorker.getHighWinRateDualColouredBallSequence = function(count) {
-      return execute({ method: FINANCIAL_HWR_DCBS_LISTS, params: count, startDatetime: dayjs().format() }, FINANCIAL_HWR_DCBS_LISTS)
+    financialWorker.getDualColouredBallSequenceLists = function() {
+      return execute({ method: FINANCIAL_DCBS_LIST_KEY, count: count }, FINANCIAL_DCBS_LIST_KEY)
     }
 
-    financialWorker.getHigherWinRateDualColouredBallSequence = function(count) {
-      return execute({ method: FINANCIAL_HWRER_DCBS_KEY, params: count, startDatetime: dayjs().format() }, FINANCIAL_HWRER_DCBS_KEY)
+    financialWorker.getHighWinRateDualColouredBallSequence = function(count, continueCount) {
+      return execute({
+        method: FINANCIAL_HWR_DCBS_KEY,
+        count: count,
+        continueCount: continueCount,
+        startDatetime: dayjs().format()
+      }, FINANCIAL_HWR_DCBS_KEY)
+    }
+
+    financialWorker.getHigherWinRateDualColouredBallSequence = function(count, continueCount) {
+      return execute({
+        method: FINANCIAL_HWRER_DCBS_KEY,
+        count: count,
+        continueCount: continueCount,
+        startDatetime: dayjs().format()
+      }, FINANCIAL_HWRER_DCBS_KEY)
     }
 
     window.financialWorker = financialWorker
 
     window.getDualColouredBallSequenceFromWorker = financialWorker.getDualColouredBallSequence
+    window.getDualColouredBallSequenceListFromWorker = financialWorker.getDualColouredBallSequenceLists
     window.getHighWinRateDualColouredBallSequenceFromWorker = financialWorker.getHighWinRateDualColouredBallSequence
     window.getHigherWinRateDualColouredBallSequenceFromWorker = financialWorker.getHigherWinRateDualColouredBallSequence
 
@@ -605,6 +678,7 @@ $(function() {
   // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
   window.getFinancialWorker = getFinancialWorker
   window.getDualColouredBallSequence = getDualColouredBallSequence
+  window.getDualColouredBallSequenceLists = getDualColouredBallSequenceLists
   window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
   window.getHigherWinRateDualColouredBallSequence = getHigherWinRateDualColouredBallSequence
 })

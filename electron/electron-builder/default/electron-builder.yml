@@ -50,7 +50,7 @@ files:
   - '!.*'
   - '!*.config.*'
   - '!*.{md,yml,yaml,json,lock}'
-  - '!{out,dist,build,medias,terser,electron,electron-minified}${/*}'
+  - '!{out,dist,build,medias,terser,emsdk,electron,electron-minified}${/*}'
   - '!h5splayer/doc${/*}'
   - 'electron/**/*'
   - '!electron/*.{sh,yml,yaml}'
