@@ -35,7 +35,7 @@ if (ENVIRONMENT_IS_NODE) {
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: C:\Users\sirius\AppData\Local\Temp\tmp3g9pvcmi.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpx5bysrm6.js
 
   if (!Module['expectedDataFileDownloads']) {
     Module['expectedDataFileDownloads'] = 0;
@@ -219,25 +219,25 @@ Module['FS_createPath']("/", "lib", true, true);
     }
 
     }
-    loadPackage({"files": [{"filename": "/lib/lib100UD.so", "start": 0, "end": 450480}, {"filename": "/lib/libusb-1.0.so", "start": 450480, "end": 895384}, {"filename": "/lib/libusb-1.0.so.0", "start": 895384, "end": 1340288}, {"filename": "/lib/libwlt.so", "start": 1340288, "end": 1433440}], "remote_package_size": 1433440});
+    loadPackage({"files": [{"filename": "/lib/hello_world_file.txt", "start": 0, "end": 203}, {"filename": "/lib/lib100UD.so", "start": 203, "end": 450683}, {"filename": "/lib/libusb-1.0.so", "start": 450683, "end": 895587}, {"filename": "/lib/libusb-1.0.so.0", "start": 895587, "end": 1340491}, {"filename": "/lib/libwlt.so", "start": 1340491, "end": 1433643}], "remote_package_size": 1433643});
 
   })();
 
-// end include: C:\Users\sirius\AppData\Local\Temp\tmp3g9pvcmi.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmp5usni580.js
+// end include: C:\Users\sirius\AppData\Local\Temp\tmpx5bysrm6.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmp62pqenxu.js
 
     // All the pre-js content up to here must remain later on, we need to run
     // it.
     if (Module['$ww'] || (typeof ENVIRONMENT_IS_PTHREAD != 'undefined' && ENVIRONMENT_IS_PTHREAD)) Module['preRun'] = [];
     var necessaryPreJSTasks = Module['preRun'].slice();
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmp5usni580.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmp_mudxybn.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmp62pqenxu.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpbwi5flqq.js
 
     if (!Module['preRun']) throw 'Module.preRun should exist because file support used it; did a pre-js delete it?';
     necessaryPreJSTasks.forEach((task) => {
       if (Module['preRun'].indexOf(task) < 0) throw 'All preRun tasks that exist before user pre-js code should remain after; did you replace Module or modify Module.preRun?';
     });
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmp_mudxybn.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmpbwi5flqq.js
 
 
 // Sometimes an existing Module object exists with properties

@@ -1,8 +1,8 @@
-// emcc -lembind -O0 -g0 src/main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sEXPORTED_FUNCTIONS=["_main"] --embed-file ./src/lib -sLINKABLE=1 -sWASM=0
+// emcc -lembind -O0 -g3 main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./lib -sLINKABLE=1 -sWASM=0
 
-// emcc -lembind -O3 src/main.c -o dist/visionchina.js -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=visionchina -sEXPORTED_FUNCTIONS=["_main"] -sWASM=0
+// emcc -lembind -O0 -g3 src/main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./src/lib -sLINKABLE=1 -sWASM=0
 
-// emcc -lembind -O0 -g0 main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./lib -sLINKABLE=1
+// emcc -lembind -O3 -g0 src/main.c -o dist/visionchina.js -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=visionchina -sEXPORTED_FUNCTIONS=["_main"] --embed-file ./src/lib -sLINKABLE=1 -sWASM=0
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +33,19 @@ void my_handler(int s) {
 
 //接口测试
 int main() {
+  FILE *file = fopen("./lib/hello_world_file.txt", "rb");
+  if (!file) {
+    printf("cannot open file\n");
+    return 1;
+  }
+  while (!feof(file)) {
+    char c = fgetc(file);
+    if (c != EOF) {
+      putchar(c);
+    }
+  }
+  fclose (file);
+
 	handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
 
   if (handle_100ud == NULL) {
