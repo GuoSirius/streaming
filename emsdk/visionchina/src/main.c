@@ -1,8 +1,17 @@
-// emcc -lembind -O0 -g3 main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./lib -sLINKABLE=1 -sWASM=0
+// 预处理阶段会处理源码中的 #include、#ifdef、#define 等等编译器指令
+// emcc -E -o main.i main.c
 
-// emcc -lembind -O0 -g3 src/main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./src/lib -sLINKABLE=1 -sWASM=0
+// 编译阶段会把预处理得到的代码转换成文本格式的汇编代码（.s）。
+// emcc -S -o main.s main.i
 
-// emcc -lembind -O3 -g0 src/main.c -o dist/visionchina.js -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=visionchina -sEXPORTED_FUNCTIONS=["_main"] --embed-file ./src/lib -sLINKABLE=1 -sWASM=0
+// 汇编阶段会由上一步得到的汇编代码生成二进制格式的目标文件（.o）
+// emcc -c -o main.o main.s
+
+// emcc -lembind -O0 -g3 main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./lib -sLINKABLE=1 -sDYNCALLS=1 -sDYLINK_DEBUG=1 -sEXPORT_ALL=1 -sMAIN_MODULE=1 -sWASM=1
+
+// emcc -lembind -O0 -g3 src/main.c -o dist/visionchina.html -sEXPORTED_RUNTIME_METHODS=ccall,cwrap --preload-file ./src/lib -sLINKABLE=1 -sDYNCALLS=1 -sDYLINK_DEBUG=1 -sEXPORT_ALL=1 -sMAIN_MODULE=1 -sWASM=1
+
+// emcc -lembind -O3 -g0 src/main.c -o dist/visionchina.js -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=visionchina -sEXPORTED_FUNCTIONS=[_main] --embed-file ./src/lib -sLINKABLE=1 -sDYNCALLS=1 -sEXPORT_ALL=1 -sMAIN_MODULE=1 -sWASM=1
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,7 +42,9 @@ void my_handler(int s) {
 
 //接口测试
 int main() {
-  FILE *file = fopen("./lib/hello_world_file.txt", "rb");
+  const char* const filename = "./lib/hello_world_file.txt";
+
+  FILE *file = fopen(filename, "rb");
   if (!file) {
     printf("cannot open file\n");
     return 1;

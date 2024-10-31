@@ -675,7 +675,7 @@ $(function() {
 
   window.DSW_CONSTANT = DSW_CONSTANT
   // [33,32,31,30,29,28,16].reduce((a, b) => a * b, 1) // 127 5918 3360
-  // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
+  // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-latest-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
   window.getFinancialWorker = getFinancialWorker
   window.getDualColouredBallSequence = getDualColouredBallSequence
   window.getDualColouredBallSequenceLists = getDualColouredBallSequenceLists

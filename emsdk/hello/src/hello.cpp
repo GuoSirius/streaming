@@ -1,5 +1,5 @@
-// emrun --browser chrome index.html
-// emcc -lembind -O3 src/hello.cpp -o dist/hello-cpp.js --emit-tsd hello-cpp.d.ts -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=helloCpp -sWASM=0
+// emcc -lembind -O3 src/hello.cpp -o dist/hello-cpp.js --emit-tsd hello-cpp.d.ts -sEXPORTED_RUNTIME_METHODS=ccall,cwrap -sMODULARIZE -sEXPORT_NAME=helloCpp -sWASM=1
+
 #include <stdio.h>
 #include <math.h>
 
