@@ -7,7 +7,7 @@ self.onmessage = function(messageEvent) {
   const data = messageEvent.data || {}
 
   method = data.method || method
-  startDatetime = data.startDatetime || startDatetime
+  startDatetime = data.startDatetime || startDatetime || void 0
 
   const count = data.count
   const continueCount = data.continueCount
