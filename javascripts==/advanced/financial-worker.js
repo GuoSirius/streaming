@@ -145,6 +145,7 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
             if (_count) _count++
             else _count = 1
 
+            dualColouredBallSequenceMap.startDatetime = startDatetime
             dualColouredBallSequenceMap[dualColouredBallSequence] = _count
 
             dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length

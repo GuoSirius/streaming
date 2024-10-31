@@ -1,7 +1,6 @@
 #ifndef __MAIN_H__
 #define __MAIN_H__
 
-typedef int (*p_CVR_GetSAMID)(char *SAMID, int *length);
 typedef int (*p_CVR_GetStatus)();
 typedef int (*p_CVR_FindCard)();
 typedef int (*p_CVR_SelectCard)();
@@ -21,6 +20,7 @@ typedef int (*p_GetPeopleIDCode)(char *strTmp, int *strLen);
 typedef int (*p_GetDepartment)(char *strTmp, int *strLen);
 typedef int (*p_GetStartDate)(char *strTmp, int *strLen);
 typedef int (*p_GetEndDate)(char *strTmp, int *strLen);
+typedef int (*p_CVR_GetSAMID)(char *SAMID, int *length);
 
 typedef int (*p_GetSexCode)(unsigned char *sexData, int *pLen);
 typedef int (*p_GetNationCode)(unsigned char *nationData, int *strLen);
@@ -48,7 +48,6 @@ typedef int (*p_CVR_Get125KCardID)(unsigned char *FisCardID, int *FisCardIDLen);
 
 void* handle_100ud = NULL;
 
-p_CVR_GetSAMID CVR_GetSAMID = NULL;
 p_CVR_GetStatus CVR_GetStatus = NULL;
 p_CVR_FindCard CVR_FindCard = NULL;
 p_CVR_SelectCard CVR_SelectCard = NULL;
@@ -68,6 +67,7 @@ p_GetPeopleIDCode GetPeopleIDCode = NULL;
 p_GetDepartment GetDepartment = NULL;
 p_GetStartDate GetStartDate = NULL;
 p_GetEndDate GetEndDate = NULL;
+p_CVR_GetSAMID CVR_GetSAMID = NULL;
 
 p_GetSexCode GetSexCode = NULL;
 p_GetNationCode GetNationCode = NULL;

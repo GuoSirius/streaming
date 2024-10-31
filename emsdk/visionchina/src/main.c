@@ -80,7 +80,6 @@ int main() {
 
   printf("load 100ud.so success\n");
 
-	CVR_GetSAMID = (p_CVR_GetSAMID)dlsym(handle_100ud, "CVR_GetSAMID");
   CVR_GetStatus = (p_CVR_GetStatus)dlsym(handle_100ud, "CVR_GetStatus");
   CVR_FindCard = (p_CVR_FindCard)dlsym(handle_100ud, "CVR_FindCard");
 	CVR_SelectCard = (p_CVR_SelectCard)dlsym(handle_100ud, "CVR_SelectCard");
@@ -100,6 +99,7 @@ int main() {
 	GetDepartment = (p_GetDepartment)dlsym(handle_100ud, "GetDepartment");
 	GetStartDate = (p_GetStartDate)dlsym(handle_100ud, "GetStartDate");
 	GetEndDate = (p_GetEndDate)dlsym(handle_100ud, "GetEndDate");
+  CVR_GetSAMID = (p_CVR_GetSAMID)dlsym(handle_100ud, "CVR_GetSAMID");
 
   GetSexCode = (p_GetSexCode)dlsym(handle_100ud, "GetSexCode");
   GetNationCode = (p_GetNationCode)dlsym(handle_100ud, "GetNationCode");
@@ -138,9 +138,9 @@ int main() {
 	sigaction(SIGINT, &sigIntHandler, NULL);
 	
 	// 初始化
-	// const char *cPath ="/dev/ttyS1"; // 100D
-	// const char *cPath ="/dev/ttyUSB0"; // 100A
-	// const char *cPath ="/dev/ttyAMA1";
+	// const char *cPath = "/dev/ttyS1"; // 100D
+	// const char *cPath = "/dev/ttyUSB0"; // 100A
+	// const char *cPath = "/dev/ttyAMA1";
 
 	// int iRet = CVR_InitComm(cPath, 1); // UART
 	int iRet = CVR_InitComm(NULL, 2); // USB-OTG
