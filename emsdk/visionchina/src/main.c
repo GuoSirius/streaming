@@ -51,11 +51,10 @@ int main() {
   }
   while (!feof(file)) {
     char c = fgetc(file);
-    if (c != EOF) {
-      putchar(c);
-    }
+
+    if (c != EOF) putchar(c);
   }
-  fclose (file);
+  fclose(file);
 
 	handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
 
@@ -68,11 +67,17 @@ int main() {
   printf("load 100ud.so success\n");
 
 	CVR_GetSAMID = (p_CVR_GetSAMID)dlsym(handle_100ud, "CVR_GetSAMID");
-	CVR_GetStatus = (p_CVR_GetStatus)dlsym(handle_100ud, "CVR_GetStatus");
+  CVR_GetStatus = (p_CVR_GetStatus)dlsym(handle_100ud, "CVR_GetStatus");
+  CVR_FindCard = (p_CVR_FindCard)dlsym(handle_100ud, "CVR_FindCard");
+	CVR_SelectCard = (p_CVR_SelectCard)dlsym(handle_100ud, "CVR_SelectCard");
+
 	CVR_InitComm = (p_CVR_InitComm)dlsym(handle_100ud, "CVR_InitComm");
-	CVR_CloseComm = (p_CVR_CloseComm)dlsym(handle_100ud, "CVR_CloseComm");
+  CVR_CloseComm = (p_CVR_CloseComm)dlsym(handle_100ud, "CVR_CloseComm");
+	CVR_Authenticate = (p_CVR_Authenticate)dlsym(handle_100ud, "CVR_Authenticate");
 	CVR_AuthenticateForNoJudge = (p_CVR_AuthenticateForNoJudge)dlsym(handle_100ud, "CVR_AuthenticateForNoJudge");
-	CVR_Read_Content = (p_CVR_Read_Content)dlsym(handle_100ud, "CVR_Read_FPContent");
+  CVR_Read_Content = (p_CVR_Read_Content)dlsym(handle_100ud, "CVR_Read_Content");
+	CVR_Read_FPContent = (p_CVR_Read_FPContent)dlsym(handle_100ud, "CVR_Read_FPContent");
+
 	GetPeopleName = (p_GetPeopleName)dlsym(handle_100ud, "GetPeopleName");
 	GetPeopleSex = (p_GetPeopleSex)dlsym(handle_100ud, "GetPeopleSex");
 	GetPeopleNation = (p_GetPeopleNation)dlsym(handle_100ud, "GetPeopleNation");
@@ -81,12 +86,18 @@ int main() {
 	GetDepartment = (p_GetDepartment)dlsym(handle_100ud, "GetDepartment");
 	GetStartDate = (p_GetStartDate)dlsym(handle_100ud, "GetStartDate");
 	GetEndDate = (p_GetEndDate)dlsym(handle_100ud, "GetEndDate");
+
+  GetFPDate = (p_GetFPDate)dlsym(handle_100ud, "GetFPDate");
 	GetBMPData = (p_GetBMPData)dlsym(handle_100ud, "GetBMPData");
 	GetCertType = (p_GetCertType)dlsym(handle_100ud, "GetCertType");
+
+  GetPassCheckID = (p_GetPassCheckID)dlsym(handle_100ud, "GetPassCheckID");
+  GetIssuesNum = (p_GetIssuesNum)dlsym(handle_100ud, "GetIssuesNum");
+
 	GetPeopleAddress = (p_GetPeopleAddress)dlsym(handle_100ud, "GetPeopleAddress");
+  GetPeopleChineseName = (p_GetPeopleChineseName)dlsym(handle_100ud, "GetPeopleChineseName");
+  GetPeopleCertVersion = (p_GetPeopleCertVersion)dlsym(handle_100ud, "GetPeopleCertVersion");
 	GetPeopleOldIDCardNumber = (p_GetPeopleOldIDCardNumber)dlsym(handle_100ud, "GetPeopleOldIDCardNumber");
-	GetPeopleChineseName = (p_GetPeopleChineseName)dlsym(handle_100ud, "GetPeopleChineseName");
-	GetIssuesNum = (p_GetIssuesNum)dlsym(handle_100ud, "GetIssuesNum");
 
 	CVR_GetUID = (p_CVR_GetUID)dlsym(handle_100ud, "CVR_GetUID");
 	GetOldForeignerIDCode = (p_GetOldForeignerIDCode)dlsym(handle_100ud, "GetOldForeignerIDCode");
@@ -137,14 +148,10 @@ int main() {
 	// 读安全模块号
 	char strTemp[256] = { 0x00 };
 	int strTempLen = sizeof(strTemp);
-
 	iRet = CVR_GetSAMID(strTemp, &strTempLen);
 
-	if (iRet != 1) {
-		printf("CVR_GetSAMID failed, Ret = %d\n", iRet);
-	} else {
-		printf("SAMID:%s\n", strTemp);
-	}
+	if (iRet != 1) printf("CVR_GetSAMID failed, Ret = %d\n", iRet);
+	else printf("SAMID:%s\n", strTemp);
 	
 	bool bTerminate = false;
 	struct timeval timeStart;
@@ -159,13 +166,13 @@ int main() {
 		gettimeofday(&timeStart, NULL);
 		
 		// 卡认证
+    // iRet = CVR_Authenticate();
 		iRet = CVR_AuthenticateForNoJudge();
 
 		if (iRet != 1) {
-			//printf("CVR_Authenticate failed, Ret = %d\n", iRet);
+			printf("CVR_AuthenticateForNoJudge failed, Ret = %d\n", iRet);
 			continue;
 		}
-
 
 		// 读卡
 		iRet = CVR_Read_Content(1);
@@ -244,7 +251,7 @@ int main() {
 		// printf("People GetUID:");
 
 		// for (int i = 0; i < 8; i++) {
-		// 	printf("%02X",(unsigned char)strTemp[i]);
+		// 	printf("%02X", (unsigned char)strTemp[i]);
 		// }
 
 		// printf("\n");
@@ -291,11 +298,12 @@ int main() {
 				printf("GetPeopleOldIDCardNumber failed, Ret = %d\n", iRet);
 				continue;
 			}
+
 			printf("People OldIDCardNumber:%s\n", strTemp);
 
 			strTempLen = sizeof(strTemp);
 			memset(strTemp, 0, strTempLen);
-			iRet = GetIssuesNum(strTemp, &strTempLen);
+			iRet = GetIssuesNum((unsigned char*)strTemp, &strTempLen);
 
 			if(iRet != 1) {
 				printf("GetIssuesNum failed, Ret = %d\n", iRet);
@@ -306,7 +314,7 @@ int main() {
 
 			strTempLen = sizeof(strTemp);
 			memset(strTemp, 0, strTempLen);
-			iRet = GetOldForeignerIDCode(strTemp, &strTempLen);
+			iRet = GetOldForeignerIDCode((unsigned char*)strTemp, &strTempLen);
 
 			if(iRet != 1) {
 				printf("GetOldForeignerIDCode failed, Ret = %d\n", iRet);
@@ -339,9 +347,7 @@ int main() {
 
 	iRet = CVR_CloseComm();
 
-	if (iRet != 1) {
-		printf("CVR_CloseComm failed, Ret = %d\n", iRet);
-	}
+	if (iRet != 1) printf("CVR_CloseComm failed, Ret = %d\n", iRet);
 
 	return 0;
 }

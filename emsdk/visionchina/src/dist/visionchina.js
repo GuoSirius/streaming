@@ -35,7 +35,7 @@ if (ENVIRONMENT_IS_NODE) {
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: C:\Users\sirius\AppData\Local\Temp\tmp3r6jqeqj.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpqp8do1qt.js
 
   if (!Module['expectedDataFileDownloads']) {
     Module['expectedDataFileDownloads'] = 0;
@@ -223,21 +223,21 @@ Module['FS_createPath']("/", "lib", true, true);
 
   })();
 
-// end include: C:\Users\sirius\AppData\Local\Temp\tmp3r6jqeqj.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmp_zbagjfi.js
+// end include: C:\Users\sirius\AppData\Local\Temp\tmpqp8do1qt.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpy9s_loz2.js
 
     // All the pre-js content up to here must remain later on, we need to run
     // it.
     if (Module['$ww'] || (typeof ENVIRONMENT_IS_PTHREAD != 'undefined' && ENVIRONMENT_IS_PTHREAD)) Module['preRun'] = [];
     var necessaryPreJSTasks = Module['preRun'].slice();
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmp_zbagjfi.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmp7t3ov215.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmpy9s_loz2.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpevxy_92s.js
 
     if (!Module['preRun']) throw 'Module.preRun should exist because file support used it; did a pre-js delete it?';
     necessaryPreJSTasks.forEach((task) => {
       if (Module['preRun'].indexOf(task) < 0) throw 'All preRun tasks that exist before user pre-js code should remain after; did you replace Module or modify Module.preRun?';
     });
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmp7t3ov215.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmpevxy_92s.js
 
 
 // Sometimes an existing Module object exists with properties
@@ -1170,8 +1170,8 @@ function dbg(...args) {
 // === Body ===
 
 var ASM_CONSTS = {
-  384744: ($0) => { if (!$0) { AL.alcErr = 0xA004 ; return 1; } },  
- 384792: ($0) => { if (!AL.currentCtx) { err("alGetProcAddress() called without a valid context"); return 1; } if (!$0) { AL.currentCtx.err = 0xA003 ; return 1; } }
+  384888: ($0) => { if (!$0) { AL.alcErr = 0xA004 ; return 1; } },  
+ 384936: ($0) => { if (!AL.currentCtx) { err("alGetProcAddress() called without a valid context"); return 1; } if (!$0) { AL.currentCtx.err = 0xA003 ; return 1; } }
 };
 
 // end include: preamble.js
@@ -1662,7 +1662,7 @@ var ASM_CONSTS = {
   
   
   
-  var ___heap_base = 496608;
+  var ___heap_base = 496736;
   
   var alignMemory = (size, alignment) => {
       assert(alignment, "alignment argument is required");
@@ -2578,11 +2578,11 @@ var ASM_CONSTS = {
 
   var ___memory_base = new WebAssembly.Global({'value': 'i32', 'mutable': false}, 1024);
 
-  var ___stack_high = 496608;
+  var ___stack_high = 496736;
 
-  var ___stack_low = 431072;
+  var ___stack_low = 431200;
 
-  var ___stack_pointer = new WebAssembly.Global({'value': 'i32', 'mutable': true}, 496608);
+  var ___stack_pointer = new WebAssembly.Global({'value': 'i32', 'mutable': true}, 496736);
 
   var PATH = {
   isAbs:(path) => path.charAt(0) === '/',
@@ -33349,7 +33349,7 @@ function stackCheckInit() {
   // This is normally called automatically during __wasm_call_ctors but need to
   // get these values before even running any of the ctors so we call it redundantly
   // here.
-  _emscripten_stack_set_limits(496608 , 431072);
+  _emscripten_stack_set_limits(496736 , 431200);
   // TODO(sbc): Move writeStackCookie to native to to avoid this.
   writeStackCookie();
 }
