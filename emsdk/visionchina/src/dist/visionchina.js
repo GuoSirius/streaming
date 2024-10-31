@@ -35,7 +35,7 @@ if (ENVIRONMENT_IS_NODE) {
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: C:\Users\sirius\AppData\Local\Temp\tmpqp8do1qt.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpqep9xjrx.js
 
   if (!Module['expectedDataFileDownloads']) {
     Module['expectedDataFileDownloads'] = 0;
@@ -219,25 +219,25 @@ Module['FS_createPath']("/", "lib", true, true);
     }
 
     }
-    loadPackage({"files": [{"filename": "/lib/hello_world_file.txt", "start": 0, "end": 203}, {"filename": "/lib/lib100UD.so", "start": 203, "end": 450683}, {"filename": "/lib/libusb-1.0.so", "start": 450683, "end": 895587}, {"filename": "/lib/libusb-1.0.so.0", "start": 895587, "end": 1340491}, {"filename": "/lib/libwlt.so", "start": 1340491, "end": 1433643}], "remote_package_size": 1433643});
+    loadPackage({"files": [{"filename": "/lib/DLL_File.dll", "start": 0, "end": 187904}, {"filename": "/lib/Termb.dll", "start": 187904, "end": 4110848}, {"filename": "/lib/WltRS.dll", "start": 4110848, "end": 4355072}, {"filename": "/lib/hello_world_file.txt", "start": 4355072, "end": 4355275}, {"filename": "/lib/lib100UD.so", "start": 4355275, "end": 4805755}, {"filename": "/lib/libusb-1.0.so", "start": 4805755, "end": 5250659}, {"filename": "/lib/libusb-1.0.so.0", "start": 5250659, "end": 5695563}, {"filename": "/lib/libwlt.so", "start": 5695563, "end": 5788715}, {"filename": "/lib/license.dat", "start": 5788715, "end": 5790763}, {"filename": "/lib/sdtapi.dll", "start": 5790763, "end": 6060587}], "remote_package_size": 6060587});
 
   })();
 
-// end include: C:\Users\sirius\AppData\Local\Temp\tmpqp8do1qt.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmpy9s_loz2.js
+// end include: C:\Users\sirius\AppData\Local\Temp\tmpqep9xjrx.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpl1mtqu0c.js
 
     // All the pre-js content up to here must remain later on, we need to run
     // it.
     if (Module['$ww'] || (typeof ENVIRONMENT_IS_PTHREAD != 'undefined' && ENVIRONMENT_IS_PTHREAD)) Module['preRun'] = [];
     var necessaryPreJSTasks = Module['preRun'].slice();
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmpy9s_loz2.js
-// include: C:\Users\sirius\AppData\Local\Temp\tmpevxy_92s.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmpl1mtqu0c.js
+// include: C:\Users\sirius\AppData\Local\Temp\tmpxefdi9u6.js
 
     if (!Module['preRun']) throw 'Module.preRun should exist because file support used it; did a pre-js delete it?';
     necessaryPreJSTasks.forEach((task) => {
       if (Module['preRun'].indexOf(task) < 0) throw 'All preRun tasks that exist before user pre-js code should remain after; did you replace Module or modify Module.preRun?';
     });
-  // end include: C:\Users\sirius\AppData\Local\Temp\tmpevxy_92s.js
+  // end include: C:\Users\sirius\AppData\Local\Temp\tmpxefdi9u6.js
 
 
 // Sometimes an existing Module object exists with properties
@@ -1170,8 +1170,8 @@ function dbg(...args) {
 // === Body ===
 
 var ASM_CONSTS = {
-  384888: ($0) => { if (!$0) { AL.alcErr = 0xA004 ; return 1; } },  
- 384936: ($0) => { if (!AL.currentCtx) { err("alGetProcAddress() called without a valid context"); return 1; } if (!$0) { AL.currentCtx.err = 0xA003 ; return 1; } }
+  384968: ($0) => { if (!$0) { AL.alcErr = 0xA004 ; return 1; } },  
+ 385016: ($0) => { if (!AL.currentCtx) { err("alGetProcAddress() called without a valid context"); return 1; } if (!$0) { AL.currentCtx.err = 0xA003 ; return 1; } }
 };
 
 // end include: preamble.js
@@ -1662,7 +1662,7 @@ var ASM_CONSTS = {
   
   
   
-  var ___heap_base = 496736;
+  var ___heap_base = 496928;
   
   var alignMemory = (size, alignment) => {
       assert(alignment, "alignment argument is required");
@@ -2578,11 +2578,11 @@ var ASM_CONSTS = {
 
   var ___memory_base = new WebAssembly.Global({'value': 'i32', 'mutable': false}, 1024);
 
-  var ___stack_high = 496736;
+  var ___stack_high = 496928;
 
-  var ___stack_low = 431200;
+  var ___stack_low = 431392;
 
-  var ___stack_pointer = new WebAssembly.Global({'value': 'i32', 'mutable': true}, 496736);
+  var ___stack_pointer = new WebAssembly.Global({'value': 'i32', 'mutable': true}, 496928);
 
   var PATH = {
   isAbs:(path) => path.charAt(0) === '/',
@@ -33349,7 +33349,7 @@ function stackCheckInit() {
   // This is normally called automatically during __wasm_call_ctors but need to
   // get these values before even running any of the ctors so we call it redundantly
   // here.
-  _emscripten_stack_set_limits(496736 , 431200);
+  _emscripten_stack_set_limits(496928 , 431392);
   // TODO(sbc): Move writeStackCookie to native to to avoid this.
   writeStackCookie();
 }

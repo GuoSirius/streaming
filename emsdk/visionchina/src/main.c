@@ -56,7 +56,21 @@ int main() {
   }
   fclose(file);
 
-	handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
+  #if defined(_WIN16) || defined(_WIN32) || defined(_WIN64)
+    // Windows系统
+    handle_100ud = dlopen("./lib/DLL_File.dll", RTLD_LAZY);
+  #elif defined(__linux__)
+    // Linux系统
+    handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
+  #elif defined(__APPLE__)
+    // Mac OS系统
+  #elif defined(__unix__)
+    // 其他Unix/Posix系统
+  #else
+    // 其他系统
+  #endif
+
+  if (handle_100ud == NULL) handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
 
   if (handle_100ud == NULL) {
     printf("load 100ud.so failed, reason: %s\n", dlerror());
@@ -87,9 +101,15 @@ int main() {
 	GetStartDate = (p_GetStartDate)dlsym(handle_100ud, "GetStartDate");
 	GetEndDate = (p_GetEndDate)dlsym(handle_100ud, "GetEndDate");
 
+  GetSexCode = (p_GetSexCode)dlsym(handle_100ud, "GetSexCode");
+  GetNationCode = (p_GetNationCode)dlsym(handle_100ud, "GetNationCode");
+
   GetFPDate = (p_GetFPDate)dlsym(handle_100ud, "GetFPDate");
-	GetBMPData = (p_GetBMPData)dlsym(handle_100ud, "GetBMPData");
-	GetCertType = (p_GetCertType)dlsym(handle_100ud, "GetCertType");
+  GetCertType = (p_GetCertType)dlsym(handle_100ud, "GetCertType");
+  GetJpgData = (p_GetJpgData)dlsym(handle_100ud, "GetJpgData");
+  Getbase64JpgData = (p_Getbase64JpgData)dlsym(handle_100ud, "Getbase64JpgData");
+  GetBMPData = (p_GetBMPData)dlsym(handle_100ud, "GetBMPData");
+	Getbase64BMPData = (p_Getbase64BMPData)dlsym(handle_100ud, "Getbase64BMPData");
 
   GetPassCheckID = (p_GetPassCheckID)dlsym(handle_100ud, "GetPassCheckID");
   GetIssuesNum = (p_GetIssuesNum)dlsym(handle_100ud, "GetIssuesNum");

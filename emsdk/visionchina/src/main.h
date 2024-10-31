@@ -22,12 +22,19 @@ typedef int (*p_GetDepartment)(char *strTmp, int *strLen);
 typedef int (*p_GetStartDate)(char *strTmp, int *strLen);
 typedef int (*p_GetEndDate)(char *strTmp, int *strLen);
 
+typedef int (*p_GetSexCode)(unsigned char *sexData, int *pLen);
+typedef int (*p_GetNationCode)(unsigned char *nationData, int *strLen);
+
 typedef int (*p_GetFPDate)(unsigned char *pData, int *pLen);
-typedef int (*p_GetBMPData)(unsigned char *pData, int *pLen);
 typedef int (*p_GetCertType)(unsigned char *nationData, int *pLen);
+typedef int (*p_GetJpgData)(unsigned char *jpgData, int *pLen);
+typedef int (*p_Getbase64JpgData)(unsigned char *pData, int *pLen);
+typedef int (*p_GetBMPData)(unsigned char *pData, int *pLen);
+typedef int (*p_Getbase64BMPData)(unsigned char *pData, int *pLen);
 
 typedef int (*p_GetPassCheckID)(unsigned char *strTmp, int *strLen);
 typedef int (*p_GetIssuesNum)(unsigned char *strTmp, int *strLen);
+// typedef int (*p_GetIssuesNum)(int *IssuesNum);
 
 typedef int (*p_GetPeopleAddress)(char *strTmp, int *strLen);
 typedef int (*p_GetPeopleChineseName)(char *strTmp, int *strLen);
@@ -62,9 +69,15 @@ p_GetDepartment GetDepartment = NULL;
 p_GetStartDate GetStartDate = NULL;
 p_GetEndDate GetEndDate = NULL;
 
+p_GetSexCode GetSexCode = NULL;
+p_GetNationCode GetNationCode = NULL;
+
 p_GetFPDate GetFPDate = NULL;
-p_GetBMPData GetBMPData = NULL;
 p_GetCertType GetCertType = NULL;
+p_GetJpgData GetJpgData = NULL;
+p_Getbase64JpgData Getbase64JpgData = NULL;
+p_GetBMPData GetBMPData = NULL;
+p_Getbase64BMPData Getbase64BMPData = NULL;
 
 p_GetPassCheckID GetPassCheckID = NULL;
 p_GetIssuesNum GetIssuesNum = NULL;
