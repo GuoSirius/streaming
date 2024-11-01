@@ -97,6 +97,8 @@ function getDualColouredBallSequenceLists(count) {
 
 var highWinRateDualColouredBallSequenceListPromise = null
 
+var DEFAULT_TIMEOUT_INTERVAL = 300
+
 function getHighWinRateDualColouredBallSequence(count, continueCount) {
   if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
 
@@ -109,7 +111,9 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
 
   if (typeof continueCount !== 'boolean') continueCount = Math.max(1, Number.parseInt(continueCount, 10) || 0)
 
-  function handler() {
+  function handler(delayTime) {
+    delayTime = Math.max(0, Number.parseInt(delayTime, 10) || 0)
+
     var dualColouredBallSequenceLists = []
     var dualColouredBallSequenceMap = {
       totalCount: 0,
@@ -129,9 +133,9 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
         reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
       }
 
-      self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
+      self.postMessage({ method, dualColouredBallSequenceMap })
 
-      setTimeout(handler, 0)
+      setTimeout(handler, delayTime)
 
       function handler() {
         var _count = 0
@@ -145,14 +149,15 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
             if (_count) _count++
             else _count = 1
 
-            dualColouredBallSequenceMap.startDatetime = startDatetime
             dualColouredBallSequenceMap[dualColouredBallSequence] = _count
 
             dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
             dualColouredBallSequenceMap.repeatCount++
             dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
 
-            self.postMessage({ method, dualColouredBallSequenceMap })
+            dualColouredBallSequenceMap.startDatetime = startDatetime || dualColouredBallSequenceMap.startDatetime || void 0
+
+            self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
 
             if (_count >= count) {
               resolve(dualColouredBallSequence)
@@ -187,10 +192,10 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
           dualColouredBallSequenceListLength
         })
 
-        if (continueCount === true) return handler()
+        if (continueCount === true) return handler(DEFAULT_TIMEOUT_INTERVAL)
         else if (continueCount === false) return dualColouredBallSequence
 
-        if (--continueCount) return handler()
+        if (--continueCount) return handler(DEFAULT_TIMEOUT_INTERVAL)
 
         return dualColouredBallSequence
       })
@@ -211,7 +216,7 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
     highWinRateDualColouredBallSequenceListPromise.updateStartDatetime = function() {
       dualColouredBallSequenceMap.startDatetime = startDatetime
 
-      self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
+      self.postMessage({ method, dualColouredBallSequenceMap })
     }
 
     return promise
