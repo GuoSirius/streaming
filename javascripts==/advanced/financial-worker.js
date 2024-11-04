@@ -133,7 +133,7 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
         reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
       }
 
-      self.postMessage({ method, dualColouredBallSequenceMap })
+      self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
 
       setTimeout(handler, delayTime)
 
@@ -200,7 +200,7 @@ function getHighWinRateDualColouredBallSequence(count, continueCount) {
         return dualColouredBallSequence
       })
       .catch(function(error) {
-        self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequence, error })
+        self.postMessage({ method, dualColouredBallSequence, error })
 
         return Promise.reject(error)
       })

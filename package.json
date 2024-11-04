@@ -57,7 +57,6 @@
     "electron-util": "^0.18.1",
     "electron-winstore-auto-launch": "^2.0.6",
     "esm": "^3.2.25",
-    "ffi": "^2.3.0",
     "ffi-napi": "^4.0.3",
     "flatted": "^3.3.1",
     "fs-extra": "^11.2.0",
