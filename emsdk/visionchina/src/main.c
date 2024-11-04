@@ -58,7 +58,7 @@ int main() {
 
   #if defined(_WIN16) || defined(_WIN32) || defined(_WIN64)
     // Windows系统
-    handle_100ud = dlopen("./lib/DLL_File.dll", RTLD_LAZY);
+    handle_100ud = dlopen("./lib/dll/Termb.dll", RTLD_LAZY);
   #elif defined(__linux__)
     // Linux系统
     handle_100ud = dlopen("./lib/lib100UD.so", RTLD_LAZY);
