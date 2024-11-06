@@ -1,0 +1,268 @@
+# 全局通用配置 ${env.BUILD_CONFIG}
+appId: com.electron.driver-service
+productName: 驱动服务
+copyright: Copyright © year 2024-2025 ${author}
+
+directories:
+  buildResources: electron/electron-builder/driver-service/resources
+  output: electron/dist/driver-service
+  # app: ./
+
+buildDependenciesFromSource: true
+# nodeGypRebuild: true
+npmRebuild: false
+downloadAlternateFFmpeg: true
+
+framework: electron
+nodeVersion: current
+
+includePdb: true
+removePackageScripts: true
+removePackageKeywords: true
+
+# https://www.electron.build/configuration/publish
+publish:
+  - provider: generic
+    url: http://127.0.0.1/driver-service-dist/version
+
+# 可被具体平台重载的配置
+# appId: com.electron.driver-service
+artifactName: DriverService_Setup_${os}_${arch}_${version}_${platform}_${channel}.${ext}
+executableName: driver-service
+
+asar: true
+compression: store
+
+# https://www.electron.build/file-patterns
+# A glob patterns relative to the app directory
+asarUnpack:
+  - package.json
+  - electron/concept/*
+  # - node_modules/electron-util/**/*
+
+# https://www.electron.build/configuration/contents#files
+# https://www.electron.build/configuration/contents#filesetto
+# A glob patterns relative to the app directory
+files:
+  - 'electron/**/*'
+  - '!**/*=='
+  - '!**/*.{map,chm,log,pdf,doc,docx,xls,xlsx,ppt,pptx}'
+  - '!.*'
+  - '!*.config.*'
+  - '!*.{yml,yaml,json,lock}'
+  - '!h5splayer/doc${/*}'
+  - '!electron/*.{sh,yml,yaml}'
+  - '!electron/{dist,build,config,vendors,concept,esm-cjs,electron-builder}${/*}'
+  - '.env'
+  - 'index.html'
+  - 'package.json'
+  - 'electron/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
+  - 'electron/vendors/*vendors.js'
+  - 'electron/electron-builder/driver-service/app/**/*'
+  - 'electron/electron-builder/driver-service/extend/**/*'
+  - 'electron/electron-builder/driver-service/resources/**/*'
+  - '!electron/electron-builder/driver-service/extend/{config}${/*}'
+  - 'electron/electron-builder/driver-service/extend/config/{global-config,${env.APP_CONFIG}}.yaml'
+
+# A glob patterns relative to the project directory
+extraFiles:
+  - from: ./electron/concept/
+    to: ./
+    filter:
+      - content-directory.txt
+
+# A glob patterns relative to the project directory
+extraResources:
+  - from: ./electron/concept/
+    to: ./
+    filter:
+      - resource-directory.txt
+
+protocols:
+  - name: IRC server URL
+    role: Shell # Editor | Viewer | Shell | None
+    schemes:
+      - driver-service
+
+electronLanguages:
+  - zh-CN
+  - zh-TW
+  - en-US
+
+# publish
+forceCodeSigning: false
+detectUpdateChannel: true
+electronUpdaterCompatibility: '>=1.0.0'
+generateUpdatesFilesForAllChannels: true
+
+# 具体平台配置
+win:
+  target:
+    - nsis
+    # - nsis-web
+    # - msi
+    # AppX is supported only on Windows 10 or Windows Server 2012 R2 (version number 6.3+)
+    # - appx
+    - tar.gz
+    - zip
+
+  icon: electron/electron-builder/driver-service/resources/icons/icon.ico
+  legalTrademarks: DriverService
+  signAndEditExecutable: true
+  requestedExecutionLevel: requireAdministrator # asInvoker | highestAvailable | requireAdministrator | undefined
+
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  selectPerMachineByDefault: true
+  removeDefaultUninstallWelcomePage: false
+  allowToChangeInstallationDirectory: true
+  # installerIcon: icons/installerIcon.ico
+  # uninstallerIcon: icons/uninstallerIcon.ico
+  # installerHeader: icons/installerHeader.bmp
+  # installerHeaderIcon: icons/installerHeaderIcon.ico
+  # installerSidebar: icons/installerSidebar.bmp
+  # uninstallerSidebar: icons/uninstallerSidebar.bmp
+  uninstallDisplayName: DriverService_Uninstall_${version}
+  license: LICENSE.html
+
+  deleteAppDataOnUninstall: true
+  displayLanguageSelector: false
+  multiLanguageInstaller: true
+  installerLanguages:
+    - zh_CN
+
+  unicode: true
+  menuCategory: true
+  runAfterFinish: true
+  warningsAsErrors: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 驱动服务
+
+appx:
+  displayName: 驱动服务
+  backgroundColor: #464646
+  setBuildNumber: true
+  showNameOnTiles: true
+  addAutoLaunchExtension: true
+
+msi:
+  oneClick: false
+  perMachine: true
+  menuCategory: true
+  runAfterFinish: true
+  warningsAsErrors: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 驱动服务
+
+squirrelWindows:
+  msi: true
+
+linux:
+  target:
+    - AppImage
+    - tar.gz
+    - zip
+    - target: deb
+      arch:
+        - arm64
+        - armv7l
+        - x64
+    - target: rpm
+      arch:
+        - arm64
+        - armv7l
+        - x64
+    - apk
+    - pacman
+    - freebsd
+
+  icon: electron/electron-builder/driver-service/resources/icons/256x256.png
+  # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
+  desktop:
+    Name: 驱动服务
+    Comment: 驱动服务
+    Icon: electron/electron-builder/driver-service/resources/icons/256x256.png
+    Keywords: 驱动服务
+    Terminal: false
+    StartupNotify: true
+
+  vendor: ${author}
+  maintainer: ${author}
+  # https://specifications.freedesktop.org/menu-spec/latest/apa.html#main-category-registry
+  category: Video;Audio;AudioVideo;Network;System;Utility;Player
+  synopsis: 驱动服务
+  description: 驱动服务
+
+deb:
+  depends:
+    # If need to support KDE, gconf2 and gconf-service should be removed as it’s no longer used by GNOME
+    # - gconf2
+    # - gconf-service
+    - libnotify4
+    # If need to support Debian, libappindicator1 should be removed, it is deprecated in Debian
+    # - libappindicator1
+    - libxtst6
+    - libnss3
+
+  icon: electron/electron-builder/driver-service/resources/icons/256x256.png
+
+rpm:
+  depends:
+    - libnotify4
+    - libappindicator1
+    - libxtst6
+    - libnss3
+
+  icon: electron/electron-builder/driver-service/resources/icons/256x256.png
+
+appImage:
+  license: LICENSE.html
+
+mac:
+  # zip target for macOS is required for Squirrel.Mac
+  target:
+    - default
+    - dmg
+    - mas
+    - mas-dev
+    - pkg
+    - 7z
+    - tar.gz
+    - zip
+
+  icon: electron/electron-builder/driver-service/resources/icons/icon.icns
+
+  type: distribution # distribution | development | undefined
+  category: Video;Audio;AudioVideo;Network;System;Utility;Player
+  mergeASARs: true
+  darkModeSupport: true
+  strictVerify: false
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  preAutoEntitlements: true
+
+dmg:
+  icon: electron/electron-builder/driver-service/resources/icons/icon.icns
+  iconSize: 64
+  iconTextSize: 12
+
+  title: ${productName}@${name}@${version}
+  format: UDZO # UDRW | UDRO | UDCO | UDZO | UDBZ | ULFO
+
+  sign: false
+  internetEnabled: true
+
+pkg:
+  allowAnywhere: true
+  allowRootDirectory: true
+  allowCurrentUserHome: true
+  isRelocatable: true
+  isVersionChecked: false
+  hasStrictIdentifier: true
+
+  license: LICENSE.html
+  overwriteAction: upgrade # upgrade | update | undefined

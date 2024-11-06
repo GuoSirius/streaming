@@ -1,0 +1,6 @@
+name: driver-service
+version: 1.0.0
+author: DearSeeWe
+keywords: 驱动服务
+description: 驱动服务
+main: electron/main/index.js
