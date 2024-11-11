@@ -1731,19 +1731,27 @@ $(function() {
         }
       }
 
-      qWebChannel.checkReady().then(function(isConnected) {
-        if (!isConnected) {
+      qWebChannel.checkReady()
+        .then(function(isConnected) {
+          if (!isConnected) {
+            closeDevice()
+
+            _deviceInstance = null
+
+            return
+          }
+
+          updateDeviceInstance(_deviceInstance)
+
+          openCamera()
+        })
+        .catch(function(error) {
           closeDevice()
 
           _deviceInstance = null
 
-          return
-        }
-
-        updateDeviceInstance(_deviceInstance)
-
-        openCamera()
-      })
+          return Promise.reject(error)
+        })
     } else if (deviceName === DEVICE_NAME_FOR_ELOAM_DOMESTIC) {
       if (isForceWindows && devicePort == null) devicePort = isForceWindows
 
