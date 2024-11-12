@@ -1,6 +1,6 @@
 // https://tootallnate.github.io/ref/
 // https://github.com/node-ffi/node-ffi/wiki/Node-FFI-Tutorial
-// const ref = require('ref')
+const ref = require('ref-napi')
 const ffi = require('ffi-napi')
 
 const library = {}
