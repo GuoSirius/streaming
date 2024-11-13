@@ -1,12 +1,146 @@
+const path = require('node:path')
 const { createServer } = require('node:http')
 
 const portfinder  = require('portfinder')
 
 const { WebSocketServer } = require('ws')
 
+const helmet = require('helmet')
+const multer  = require('multer')
+
+const compression   = require('compression')
+const methodOverride = require('method-override')
+
+const morgan = require('morgan')
+const rotatingFileStream = require('rotating-file-stream')
+
+const cors = require('cors')
+const express = require('express')
+const bodyParser = require('body-parser')
+const cookieParser = require('cookie-parser')
+
+const mountRoute = require('./route')
+
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
 
+let server = null
+
 let timerIdForHeartbeat = 0
+
+// https://expressjs.com/en/resources/middleware.html
+const app = express()
+
+app.disable('x-powered-by')
+
+// https://github.com/expressjs/cors?tab=readme-ov-file#configuration-options
+const CORS_OPTIONS = {
+  // https://github.com/expressjs/cors?tab=readme-ov-file#configuring-cors-w-dynamic-origin
+  origin: (origin, callback) => {
+    origin = origin || '*'
+
+    callback(null, origin)
+  },
+  credentials: true,
+  maxAge: 1728000,
+  // preflightContinue: true,
+  // optionsSuccessStatus: 204,
+  methods: ['POST', 'GET', 'OPTIONS', 'PUT', 'DELETE', 'PATCH', 'HEAD'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['Content-Range', 'X-Content-Range'],
+}
+
+app.use(cors(CORS_OPTIONS))
+
+// https://github.com/expressjs/cors?tab=readme-ov-file#enabling-cors-pre-flight
+// app.options('*', cors(CORS_OPTIONS))
+
+// https://github.com/helmetjs/helmet?tab=readme-ov-file#helmet
+app.use(helmet())
+
+// https://github.com/expressjs/cookie-parser?tab=readme-ov-file#cookieparsersecret-options
+app.use(cookieParser())
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserrawoptions
+app.use(bodyParser.raw({
+  type: 'application/octet-stream',
+  inflate: true,
+  limit: '1024kb'
+}))
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparsertextoptions
+app.use(bodyParser.text({
+  type: 'text/plain',
+  inflate: true,
+  limit: '1024kb',
+  defaultCharset: 'utf-8'
+}))
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserjsonoptions
+app.use(bodyParser.json({
+  type: 'application/json',
+  inflate: true,
+  strict: true,
+  limit: '1024kb'
+}))
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserurlencodedoptions
+app.use(bodyParser.urlencoded({
+  type: 'application/x-www-form-urlencoded',
+  depth: 32,
+  extended: true,
+  inflate: true,
+  limit: '1024kb',
+  parameterLimit: 1000,
+  defaultCharset: 'utf-8',
+  interpretNumericEntities: true
+}))
+
+// https://github.com/expressjs/morgan?tab=readme-ov-file#split--dual-logging
+app.use(morgan('dev', {
+  skip: function (request, response) {
+    const { statusCode } = request
+
+    return statusCode < 400
+  }
+}))
+
+// https://github.com/expressjs/morgan?tab=readme-ov-file#options
+app.use(morgan('combined', { immediate: true, stream: process.stdout }))
+
+// https://github.com/expressjs/compression?tab=readme-ov-file#compressionoptions
+app.use(compression({
+  level: -1, // 6
+  chunkSize: 16384,
+  threshold: '1kb',
+  filter: function shouldCompress (request, response) {
+    const { headers } = request
+
+    // don't compress responses with this request header
+    if (headers['x-no-compression']) return false
+
+    // fallback to standard filter function
+    return compression.filter(request, response)
+  }
+}))
+
+// https://github.com/expressjs/method-override?tab=readme-ov-file#methodoverridegetter-options
+app.use(methodOverride('X-HTTP-Method')) // Microsoft
+app.use(methodOverride('X-HTTP-Method-Override')) // Google/GData
+app.use(methodOverride('X-Method-Override')) // IBM
+
+// https://expressjs.com/en/guide/error-handling.html
+app.use((error, request, response, next) => {
+  console.error(error.stack)
+
+  response.status(500).send('Something broke!')
+})
+
+// https://expressjs.com/en/starter/static-files.html
+app.use(express.static(path.join(__dirname, 'static')))
+app.use(express.static(path.join(__dirname, 'public')))
+app.use('/static', express.static(path.join(__dirname, 'public')))
+
+mountRoute(app)
 
 // https://nodejs.org/docs/latest/api/http.html#httpcreateserveroptions-requestlistener
 const httpServer = createServer({
@@ -29,6 +163,7 @@ const websocketServer = new WebSocketServer({
   // path: '/websocket',
   noServer: true,
   autoPong: true,
+  clientTracking: true,
   allowSynchronousEvents: true,
 })
 
@@ -40,13 +175,34 @@ websocketServer.on('connection', function connection(websocket, request) {
 
   const ip = xForwardedFor.split(',')[0].trim() || remoteAddress
 
+  console.log(`IP: ${ip}`)
+
   websocket.isAlive = true
 
-  websocket.on('pong', () => {
+  websocket.on('pong', data => {
     websocket.isAlive = true
   })
 
-  websocket.on('error', console.error)
+  websocket.on('ping', data => {
+    console.log(`Ping: ${data}`)
+  })
+
+  websocket.on('error', error => {
+    console.log(`连接发生异常: ${error}`)
+  })
+
+  websocket.on('close', (code, reason) => {
+    console.log(`连接已关闭: ${code}@${reason}`)
+  })
+
+  websocket.on('open', () => {
+    console.log('连接已建立')
+  })
+
+  websocket.on('message', (data, isBinary) => {
+    // TODO 消息处理
+    console.log(data, isBinary)
+  })
 })
 
 timerIdForHeartbeat = setInterval(function ping() {
@@ -58,6 +214,12 @@ timerIdForHeartbeat = setInterval(function ping() {
   })
 }, DEFAULT_HEARTBEAT_INTERVAL)
 
+websocketServer.on('error', function error(error) {
+  clearInterval(timerIdForHeartbeat)
+
+  timerIdForHeartbeat = 0
+})
+
 websocketServer.on('close', function close() {
   clearInterval(timerIdForHeartbeat)
 
@@ -66,22 +228,25 @@ websocketServer.on('close', function close() {
 
 httpServer.on('upgrade', function upgrade(request, socket, head) {
   const { url } = request
+  const { localAddress, localPort } = socket
 
-  const { pathname } = new URL(url)
+  const { pathname } = new URL(url, `http://${localAddress}:${localPort}`)
 
-  if (pathname === '/foo') {
-    websocketServer.handleUpgrade(request, socket, head, function done(websocket) {
+  if (/^\/(ws|websocket)(\/|$)/i.test(pathname)) {
+    websocketServer.handleUpgrade(request, socket, head, function done(websocket, request) {
       websocketServer.emit('connection', websocket, request)
     })
   } else socket.destroy()
 })
 
-httpServer.on('request', (request, response) => {
-  response.writeHead(200, { 'Content-Type': 'application/json' })
-  response.end(JSON.stringify({
-    data: 'Hello World!'
-  }))
-})
+httpServer.on('request', app)
+
+// httpServer.on('request', (request, response) => {
+//   response.writeHead(200, { 'Content-Type': 'application/json' })
+//   response.end(JSON.stringify({
+//     data: 'Hello World!'
+//   }))
+// })
 
 portfinder.getPort({
   port: DEFAULT_SERVER_PORT, // minimum port
@@ -93,12 +258,23 @@ portfinder.getPort({
     return
   }
 
-  httpServer.listen({
+  server = httpServer.listen({
     port,
     host: '0.0.0.0',
     ipv6Only: false,
     exclusive: false,
   }, () => {
     console.log(`服务已启动，监听端口: ${port}`)
+  })
+})
+
+// https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
+process.on('SIGTERM', () => {
+  debug('SIGTERM signal received: closing HTTP server')
+
+  if (!server) return
+
+  server.close(() => {
+    debug('HTTP server closed')
   })
 })
