@@ -1,6 +1,9 @@
 const path = require('node:path')
+const process = require('node:process')
 const { createServer } = require('node:http')
 
+// const publicIP = require('public-ip')
+// const internalIP = require('internal-ip')
 const portfinder  = require('portfinder')
 
 const { WebSocketServer } = require('ws')
@@ -18,6 +21,8 @@ const cors = require('cors')
 const express = require('express')
 const bodyParser = require('body-parser')
 const cookieParser = require('cookie-parser')
+
+const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
 
 const mountRoute = require('./route')
 
@@ -239,14 +244,14 @@ httpServer.on('upgrade', function upgrade(request, socket, head) {
   } else socket.destroy()
 })
 
-httpServer.on('request', app)
-
 // httpServer.on('request', (request, response) => {
 //   response.writeHead(200, { 'Content-Type': 'application/json' })
 //   response.end(JSON.stringify({
 //     data: 'Hello World!'
 //   }))
 // })
+
+httpServer.on('request', app)
 
 portfinder.getPort({
   port: DEFAULT_SERVER_PORT, // minimum port
@@ -258,13 +263,15 @@ portfinder.getPort({
     return
   }
 
+  const internalIPV4 = internalIpV4Sync() || '127.0.0.1'
+
   server = httpServer.listen({
     port,
     host: '0.0.0.0',
     ipv6Only: false,
     exclusive: false,
   }, () => {
-    console.log(`服务已启动，监听端口: ${port}`)
+    console.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
   })
 })
 

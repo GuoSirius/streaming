@@ -108,7 +108,7 @@ export default defineConfig(({ command, mode, isSsrBuild, isPreview }) => {
       exclude: commonjsPackages
     },
     plugins: [
-      legacy({ polyfills: !library }),
+      library ? null : legacy({ polyfills: !library }),
       topLevelAwait({
         // The export name of top-level await promise for each chunk module
         promiseExportName: '__tla',

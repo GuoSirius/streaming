@@ -1,3 +1,5 @@
 const router = require('./route')
 
-exports = module.exports = { router }
+const deviceService = require('./service')
+
+exports = module.exports = { router, deviceService }
