@@ -3,9 +3,11 @@
 const ref = require('ref-napi')
 const ffi = require('ffi-napi')
 
+const { getLinkLibrary } = require('../helper')
+
 const library = {}
 
-ffi.Library('./lib/dll/Termb.dll', {
+ffi.Library(getLinkLibrary(__dirname, 'Termb.dll'), {
   CVR_GetStatus: ['int', []],
   CVR_FindCard: ['int', []],
   CVR_SelectCard: ['int', []],

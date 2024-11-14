@@ -12,6 +12,7 @@ router.get('/a', (request, response, next) => {
     m: ref.NULL_POINTER.hexAddress(),
     get: ref.get(ref.alloc(ref.types.int)),
     getType: ref.getType(ref.alloc(ref.types.int)),
+    // readPointer: ref.readPointer(ref.alloc('int *', ref.alloc('int', 100).hexAddress()), 0, 8),
   })
 })
 
@@ -26,6 +27,7 @@ router.get('/b', (request, response, next) => {
     rInt: ref.types.int,
     rpInt: ref.refType(ref.types.int),
     rppInt: ref.refType(ref.refType(ref.types.int)),
+    types: ref.types,
     endianness: ref.endianness,
   })
 })
