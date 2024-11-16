@@ -3,80 +3,78 @@
 const ref = require('ref-napi')
 const ffi = require('ffi-napi')
 
-const { getLinkLibrary } = require('../helper')
+const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
 
-const library = {}
+const { getLinkLibraryFilename } = require('../helper')
 
-ffi.Library(getLinkLibrary(__dirname, 'Termb.dll'), {
-  CVR_GetStatus: ['int', []],
-  CVR_FindCard: ['int', []],
-  CVR_SelectCard: ['int', []],
+const linkedLibrary = {}
 
-  CVR_InitComm: ['int', ['int']],
-  CVR_CloseComm: ['int', []],
-  CVR_Authenticate: ['int', []],
-  CVR_AuthenticateForNoJudge: ['int', []],
-  CVR_Read_Content: ['int', ['int']],
-  CVR_Read_FPContent: ['int', ['int']],
+const commonLinkLibraryMethod = {}
 
-  GetPeopleName: ['int', ['pointer', 'pointer']],
-  GetPeopleSex: ['int', ['pointer', 'pointer']],
-  GetPeopleNation: ['int', ['pointer', 'pointer']],
-  GetPeopleBirthday: ['int', ['pointer', 'pointer']],
-  GetPeopleIDCode: ['int', ['pointer', 'pointer']],
-  GetDepartment: ['int', ['pointer', 'pointer']],
-  GetStartDate: ['int', ['pointer', 'pointer']],
-  GetEndDate: ['int', ['pointer', 'pointer']],
-  CVR_GetSAMID: ['int', ['pointer', 'pointer']],
+loadLinkLibrary()
 
-  GetSexCode: ['int', ['pointer', 'pointer']],
-  GetNationCode: ['int', ['pointer', 'pointer']],
+function loadLinkLibrary() {
+  if (IS_WINDOWS) {
+    // TODO
+  } else if (IS_LINUX) {
+    // TODO
+  } else if (IS_MAC) {
+    // TODO
+  }
 
-  GetFPDate: ['int', ['pointer', 'pointer']],
-  GetCertType: ['int', ['pointer', 'pointer']],
-  GetJpgData: ['int', ['pointer', 'pointer']],
-  Getbase64JpgData: ['int', ['pointer', 'pointer']],
-  GetBMPData: ['int', ['pointer', 'pointer']],
-  Getbase64BMPData: ['int', ['pointer', 'pointer']],
+  const linkLibraryFilename = getLinkLibraryFilename(__dirname, 'Termb.dll')
 
-  GetPassCheckID: ['int', ['pointer', 'pointer']],
-  GetIssuesNum: ['int', ['pointer', 'pointer']],
+  ffi.Library(linkLibraryFilename, {
+    CVR_GetStatus: ['int', []],
+    CVR_FindCard: ['int', []],
+    CVR_SelectCard: ['int', []],
 
-  GetPeopleAddress: ['int', ['pointer', 'pointer']],
-  GetPeopleChineseName: ['int', ['pointer', 'pointer']],
-  GetPeopleCertVersion: ['int', ['pointer', 'pointer']],
-  // GetPeopleOldIDCardNumber: ['int', ['pointer', 'pointer']],
-  GetOldIDCardNumber: ['int', ['pointer', 'pointer']],
-  GetStandbyEName: ['int', ['pointer', 'pointer']],
+    CVR_InitComm: ['int', ['int']],
+    CVR_CloseComm: ['int', []],
+    CVR_Authenticate: ['int', []],
+    CVR_AuthenticateForNoJudge: ['int', []],
+    CVR_Read_Content: ['int', ['int']],
+    CVR_Read_FPContent: ['int', ['int']],
 
-  // CVR_GetUID: ['int', ['pointer', 'pointer']],
-  CVR_Read_SDT: ['int', ['pointer', 'pointer', 'pointer', 'pointer', 'pointer']],
-  GetNewAppMsg: ['int', ['pointer', 'pointer']],
-  GetLicensePath: ['int', ['pointer', 'pointer']],
-  GetLicensePathU: ['int', ['pointer', 'pointer']],
-  GetOldForeignerIDCode: ['int', ['pointer', 'pointer']],
+    GetPeopleName: ['int', ['pointer', 'pointer']],
+    GetPeopleSex: ['int', ['pointer', 'pointer']],
+    GetPeopleNation: ['int', ['pointer', 'pointer']],
+    GetPeopleBirthday: ['int', ['pointer', 'pointer']],
+    GetPeopleIDCode: ['int', ['pointer', 'pointer']],
+    GetDepartment: ['int', ['pointer', 'pointer']],
+    GetStartDate: ['int', ['pointer', 'pointer']],
+    GetEndDate: ['int', ['pointer', 'pointer']],
+    CVR_GetSAMID: ['int', ['pointer', 'pointer']],
 
-  // CVR_Get125KCardID: ['int', ['pointer', 'pointer']],
-}, library)
+    GetSexCode: ['int', ['pointer', 'pointer']],
+    GetNationCode: ['int', ['pointer', 'pointer']],
 
-console.log(ffi)
-console.log(library)
+    GetFPDate: ['int', ['pointer', 'pointer']],
+    GetCertType: ['int', ['pointer', 'pointer']],
+    GetJpgData: ['int', ['pointer', 'pointer']],
+    Getbase64JpgData: ['int', ['pointer', 'pointer']],
+    GetBMPData: ['int', ['pointer', 'pointer']],
+    Getbase64BMPData: ['int', ['pointer', 'pointer']],
 
-let result = 0
+    GetPassCheckID: ['int', ['pointer', 'pointer']],
+    GetIssuesNum: ['int', ['pointer', 'pointer']],
 
-result = library.CVR_GetStatus()
-console.log('CVR_GetStatus===', result)
+    GetPeopleAddress: ['int', ['pointer', 'pointer']],
+    GetPeopleChineseName: ['int', ['pointer', 'pointer']],
+    GetPeopleCertVersion: ['int', ['pointer', 'pointer']],
+    // GetPeopleOldIDCardNumber: ['int', ['pointer', 'pointer']],
+    GetOldIDCardNumber: ['int', ['pointer', 'pointer']],
+    GetStandbyEName: ['int', ['pointer', 'pointer']],
 
-result = library.CVR_InitComm(1001)
-console.log('CVR_InitComm===', result)
+    // CVR_GetUID: ['int', ['pointer', 'pointer']],
+    CVR_Read_SDT: ['int', ['pointer', 'pointer', 'pointer', 'pointer', 'pointer']],
+    GetNewAppMsg: ['int', ['pointer', 'pointer']],
+    GetLicensePath: ['int', ['pointer', 'pointer']],
+    GetLicensePathU: ['int', ['pointer', 'pointer']],
+    GetOldForeignerIDCode: ['int', ['pointer', 'pointer']],
 
-result = library.CVR_Authenticate()
-console.log('CVR_Authenticate===', result)
+    // CVR_Get125KCardID: ['int', ['pointer', 'pointer']],
+  }, linkedLibrary)
+}
 
-result = library.CVR_Read_Content(1)
-console.log('CVR_Read_Content===', result)
-
-result = library.CVR_CloseComm()
-console.log('CVR_CloseComm===', result)
-
-exports = module.exports = library
+exports = module.exports = linkedLibrary

@@ -6,10 +6,11 @@ const ref = require('ref-napi')
 
 router.get('/a', (request, response, next) => {
   response.json({
-    x: ref.NULL,
-    y: ref.NULL_POINTER,
-    z: ref.isNull(ref.NULL),
-    m: ref.NULL_POINTER.hexAddress(),
+    null: ref.NULL,
+    nullPointer: ref.NULL_POINTER,
+    nullIsNull: ref.isNull(ref.NULL),
+    nullPointerAddress: ref.NULL_POINTER.address(),
+    nullPointerHexAddress: ref.NULL_POINTER.hexAddress(),
     get: ref.get(ref.alloc(ref.types.int)),
     getType: ref.getType(ref.alloc(ref.types.int)),
     // readPointer: ref.readPointer(ref.alloc('int *', ref.alloc('int', 100).hexAddress()), 0, 8),
@@ -18,9 +19,8 @@ router.get('/a', (request, response, next) => {
 
 router.get('/b', (request, response, next) => {
   response.json({
-    x: ref.coerceType('int'),
-    y: ref.types,
-    z: ref.coerceType(ref.NULL_POINTER.type),
+    nullPointer: ref.coerceType(ref.NULL_POINTER.type),
+    pointer: ref.coerceType('pointer'),
     int: ref.coerceType('int'),
     pInt: ref.coerceType('int *'),
     ppInt: ref.coerceType('int **'),
