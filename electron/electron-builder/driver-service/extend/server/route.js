@@ -8,7 +8,7 @@ const isEmpty = require('lodash/isEmpty')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
-const deviceServiceMap = {}
+const moduleServiceMap = {}
 
 function mountRoute(app) {
   const fileLists = globSync(['device/*/index.js'], {
@@ -26,11 +26,13 @@ function mountRoute(app) {
     const routePath = `/${moduleName}`
 
     const router = result?.router
-    const deviceService = result?.deviceService
+    const service = result?.service
+
+    const moduleService = service?.moduleService
 
     if (isFunction(router)) app.use(routePath, router)
 
-    if (isPlainObject(deviceService) && !isEmpty(deviceService)) deviceServiceMap[moduleName] = deviceService
+    if (isPlainObject(moduleService) && !isEmpty(moduleService)) moduleServiceMap[moduleName] = moduleService
   })
 }
 
@@ -38,4 +40,4 @@ exports = module.exports = mountRoute
 
 exports.mountRoute = mountRoute
 
-exports.deviceServiceMap = deviceServiceMap
+exports.moduleServiceMap = moduleServiceMap

@@ -22,9 +22,12 @@ const express = require('express')
 const bodyParser = require('body-parser')
 const cookieParser = require('cookie-parser')
 
+const isFunction = require('lodash/isFunction')
+const isPlainObject = require('lodash/isPlainObject')
+
 const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
 
-const mountRoute = require('./route')
+const { mountRoute, moduleServiceMap } = require('./route')
 
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
 
@@ -205,8 +208,32 @@ websocketServer.on('connection', function connection(websocket, request) {
   })
 
   websocket.on('message', (data, isBinary) => {
-    // TODO 消息处理
+    if (!isBinary) {
+      data = data.toString()
+
+      try {
+        data = JSON.parse(data)
+      } catch (error) {
+        // TODO JSON 解析异常
+      }
+    }
+
     console.log(data, isBinary)
+
+    if (!isPlainObject(data)) return
+
+    const { module, operation, params } = data
+
+    const moduleService = moduleServiceMap[module]
+    const method = moduleService?.[operation]
+
+    if (!isFunction(method)) return
+
+    try {
+      method(params, data, isBinary)
+    } catch (error) {
+      console.log(error)
+    }
   })
 })
 

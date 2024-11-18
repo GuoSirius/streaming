@@ -1,0 +1,2 @@
+/* minified: 1731913209148 */
+const t=require("node:path"),{globSync:ri}=require("glob"),Pt=require("express"),Ne=require("lodash/isEmpty"),l=require("lodash/isFunction"),Q=require("lodash/isPlainObject"),_t={};function Rt(e){const i=void 0;ri(["device/*/index.js"],{cwd:__dirname,stat:!0,posix:!0,dotRelative:!0}).forEach((i=>{const r=require(i),o=t.basename(t.dirname(i)),s=`/${o}`,n=r?.router,d=r?.service,u=d?.moduleService;l(n)&&e.use(s,n),Q(u)&&!Ne(u)&&(_t[o]=u)}))}exports=module.exports=Rt,exports.mountRoute=Rt,exports.moduleServiceMap=_t;

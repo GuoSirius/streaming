@@ -1,0 +1,2 @@
+/* minified: 1731913209148 */
+const{arch:$r,platform:jr}=require("node:process"),zo="darwin"===jr,Bo="win32"===jr,Co=!zo&&!Bo;let Jr="linux";Bo?(Jr="win","ia32"===$r?Jr+="32":"x64"===$r&&(Jr+="64")):zo&&(Jr="mac"),exports.IS_MAC=zo,exports.IS_LINUX=Co,exports.IS_WINDOWS=Bo,exports.arch=$r,exports.platform=jr,exports.platformArch=Jr;

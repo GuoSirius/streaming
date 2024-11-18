@@ -4,6 +4,8 @@ const router = Router()
 
 const ref = require('ref-napi')
 
+const { open } = require('./service')
+
 router.get('/a', (request, response, next) => {
   response.json({
     null: ref.NULL,
