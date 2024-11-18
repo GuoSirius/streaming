@@ -27,6 +27,7 @@ const isPlainObject = require('lodash/isPlainObject')
 
 const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
 
+const { sendMessage } = require('./helper')
 const { mountRoute, moduleServiceMap } = require('./route')
 
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
@@ -222,12 +223,29 @@ websocketServer.on('connection', function connection(websocket, request) {
 
     if (!isPlainObject(data)) return
 
-    const { module, operation, params } = data
+    const { module, operation, params, uniqueId } = data
 
     const moduleService = moduleServiceMap[module]
     const method = moduleService?.[operation]
 
-    if (!isFunction(method)) return
+    if (!isFunction(method)) {
+      const message = `指定模块方法 ${module}@${operation} 不存在！！！`
+
+      console.log(message)
+
+      sendMessage(websocket, {
+        module,
+        operation,
+        uniqueId,
+        params,
+        code: 0,
+        message,
+        data: {}
+      })
+      sendMessage(websocket, [1, 2, 3])
+
+      return
+    }
 
     try {
       method(params, data, isBinary)
