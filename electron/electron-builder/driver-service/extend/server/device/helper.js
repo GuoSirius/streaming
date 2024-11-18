@@ -3,6 +3,8 @@ const path = require('node:path')
 const fsExtra = require('fs-extra')
 const gracefulFS = require('graceful-fs')
 
+const trim = require('lodash/trim')
+const forEach = require('lodash/forEach')
 const isString = require('lodash/isString')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../platform-architecture')
@@ -11,7 +13,75 @@ const { LINK_LIBRARY_PATH_NAME } = require('./constant')
 
 // win32 win64 platform/architecture mac darwin
 function getLinkLibraryFilename(dirname, filename, platformArchitecture = `${platform}/${arch}`) {
-  let linkLibraryFilename = path.resolve(path.join(dirname, LINK_LIBRARY_PATH_NAME, platformArchitecture, filename))
+  if (!isString(dirname)) dirname = __dirname
+
+  if (!isString(filename)) filename = ''
+
+  if (!isString(platformArchitecture)) platformArchitecture = `${platform}/${arch}`
+
+  dirname = trim(dirname)
+  filename = trim(filename)
+  platformArchitecture = trim(platformArchitecture)
+
+  const moduleName = path.basename(dirname)
+
+  function handler() {
+    let linkLibraryFilename = path.resolve(path.join(dirname, LINK_LIBRARY_PATH_NAME, platformArchitecture, filename))
+
+    if (!fsExtra.existsSync(linkLibraryFilename)) {
+      console.log(`${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不存在！！！`)
+
+      linkLibraryFilename = ''
+
+      return linkLibraryFilename
+    }
+
+    const stats = fsExtra.statSync(linkLibraryFilename)
+
+    if (!stats.isFile()) {
+      console.log(`${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不合法！！！`)
+
+      linkLibraryFilename = ''
+
+      return linkLibraryFilename
+    }
+
+    return linkLibraryFilename
+  }
+
+  let linkLibraryFilename = handler()
+
+  if (linkLibraryFilename) return linkLibraryFilename
+
+  const inputPlatformArchitecture = platformArchitecture
+
+  const expectedPlatformArchitectureLists = [`${platform}/${arch}`]
+
+  function findPlatformArchitecture() {
+    forEach(expectedPlatformArchitectureLists, item => {
+      if (item === inputPlatformArchitecture) return
+
+      platformArchitecture = item
+
+      linkLibraryFilename = handler()
+
+      if (linkLibraryFilename) return false
+    })
+  }
+
+  if (IS_WINDOWS) {
+    expectedPlatformArchitectureLists.push('win32', 'win64')
+
+    findPlatformArchitecture()
+  } else if (IS_LINUX) {
+    expectedPlatformArchitectureLists.push('linux', 'openbsd', 'freebsd')
+
+    findPlatformArchitecture()
+  } else if (IS_MAC) {
+    expectedPlatformArchitectureLists.push('mac', 'darwin')
+
+    findPlatformArchitecture()
+  }
 
   return linkLibraryFilename
 }

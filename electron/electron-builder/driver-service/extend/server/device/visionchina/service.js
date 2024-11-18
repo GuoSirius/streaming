@@ -1,3 +1,5 @@
+const {} = require('./linked-library')
+
 const moduleService = {}
 
 function open() {
