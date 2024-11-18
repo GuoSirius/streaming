@@ -189,6 +189,8 @@ websocketServer.on('connection', function connection(websocket, request) {
   websocket.isAlive = true
 
   websocket.on('pong', data => {
+    console.log(`Pong: ${data}`)
+
     websocket.isAlive = true
   })
 
@@ -206,6 +208,10 @@ websocketServer.on('connection', function connection(websocket, request) {
 
   websocket.on('open', () => {
     console.log('连接已建立')
+  })
+
+  websocket.on('unexpected-response', (request, response) => {
+    console.log('unexpected-response', response)
   })
 
   websocket.on('message', (data, isBinary) => {
