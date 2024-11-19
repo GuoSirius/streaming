@@ -22,11 +22,14 @@ const express = require('express')
 const bodyParser = require('body-parser')
 const cookieParser = require('cookie-parser')
 
+const merge = require('lodash/merge')
+const isArray = require('lodash/isArray')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
 
+const exceptionMap = require('./exception')
 const { sendMessage } = require('./helper')
 const { mountRoute, moduleServiceMap } = require('./route')
 
@@ -54,8 +57,8 @@ const CORS_OPTIONS = {
   // preflightContinue: true,
   // optionsSuccessStatus: 204,
   methods: ['POST', 'GET', 'OPTIONS', 'PUT', 'DELETE', 'PATCH', 'HEAD'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  exposedHeaders: ['Content-Range', 'X-Content-Range'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Token'],
+  exposedHeaders: ['Content-Range', 'X-Content-Range', 'Token'],
 }
 
 app.use(cors(CORS_OPTIONS))
@@ -189,7 +192,7 @@ websocketServer.on('connection', function connection(websocket, request) {
   websocket.isAlive = true
 
   websocket.on('pong', data => {
-    console.log(`Pong: ${data}`)
+    // console.log(`Pong: ${data}`)
 
     websocket.isAlive = true
   })
@@ -227,34 +230,55 @@ websocketServer.on('connection', function connection(websocket, request) {
 
     console.log(data, isBinary)
 
-    if (!isPlainObject(data)) return
+    if (!isPlainObject(data)) {
+      sendMessage(websocket, {
+        code: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
+        message: exceptionMap.PARAMETER_TYPE_INVALID_MESSAGE,
+        data: {}
+      })
+
+      return
+    }
 
     const { module, operation, params, uniqueId } = data
 
     const moduleService = moduleServiceMap[module]
     const method = moduleService?.[operation]
 
+    function responseAck(result) {
+      result = result == null ? {} : result
+
+      if (isPlainObject(result)) {
+        result = merge({
+          code: exceptionMap.SUCCESS_CODE,
+          // message: exceptionMap.SUCCESS_MESSAGE,
+          data: {}
+        }, result, { module, operation, uniqueId, params })
+
+        const { code, message } = result
+
+        const _message = message ?? exceptionMap[code] ?? ''
+
+        result.message = _message
+      }
+
+      return sendMessage(websocket, result)
+    }
+
     if (!isFunction(method)) {
       const message = `指定模块方法 ${module}@${operation} 不存在！！！`
 
       console.log(message)
 
-      sendMessage(websocket, {
-        module,
-        operation,
-        uniqueId,
-        params,
-        code: 0,
-        message,
-        data: {}
-      })
-      sendMessage(websocket, [1, 2, 3])
+      responseAck(true)
+      responseAck([1, 2, 3])
+      responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
 
       return
     }
 
     try {
-      method(params, data, isBinary)
+      method(responseAck, params, data, isBinary)
     } catch (error) {
       console.log(error)
     }

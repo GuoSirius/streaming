@@ -12,7 +12,7 @@ const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('
 const { LINK_LIBRARY_PATH_NAME } = require('./constant')
 
 // win32 win64 platform/architecture mac darwin
-function getLinkLibraryFilename(dirname, filename, platformArchitecture = `${platform}/${arch}`) {
+function getLinkLibraryFilename(dirname, filename, platformArchitecture = platform) {
   if (!isString(dirname)) dirname = __dirname
 
   if (!isString(filename)) filename = ''
@@ -25,11 +25,13 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = `${pla
 
   const moduleName = path.basename(dirname)
 
+  let message = ''
+
   function handler() {
     let linkLibraryFilename = path.resolve(path.join(dirname, LINK_LIBRARY_PATH_NAME, platformArchitecture, filename))
 
     if (!fsExtra.existsSync(linkLibraryFilename)) {
-      console.log(`${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不存在！！！`)
+      message = message || `${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不存在！！！`
 
       linkLibraryFilename = ''
 
@@ -39,7 +41,7 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = `${pla
     const stats = fsExtra.statSync(linkLibraryFilename)
 
     if (!stats.isFile()) {
-      console.log(`${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不合法！！！`)
+      message = message || `${moduleName} 指定平台架构 ${platform}/${arch}@${platformArchitecture} 下的文件 ${linkLibraryFilename} 不合法！！！`
 
       linkLibraryFilename = ''
 
@@ -57,31 +59,25 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = `${pla
 
   const expectedPlatformArchitectureLists = [`${platform}/${arch}`]
 
-  function findPlatformArchitecture() {
-    forEach(expectedPlatformArchitectureLists, item => {
-      if (item === inputPlatformArchitecture) return
-
-      platformArchitecture = item
-
-      linkLibraryFilename = handler()
-
-      if (linkLibraryFilename) return false
-    })
-  }
-
   if (IS_WINDOWS) {
     expectedPlatformArchitectureLists.push('win32', 'win64')
-
-    findPlatformArchitecture()
   } else if (IS_LINUX) {
     expectedPlatformArchitectureLists.push('linux', 'openbsd', 'freebsd')
-
-    findPlatformArchitecture()
   } else if (IS_MAC) {
     expectedPlatformArchitectureLists.push('mac', 'darwin')
-
-    findPlatformArchitecture()
   }
+
+  forEach(expectedPlatformArchitectureLists, item => {
+    if (item === inputPlatformArchitecture) return
+
+    platformArchitecture = item
+
+    linkLibraryFilename = handler()
+
+    if (linkLibraryFilename) return false
+  })
+
+  if (message) console.log(message)
 
   return linkLibraryFilename
 }
