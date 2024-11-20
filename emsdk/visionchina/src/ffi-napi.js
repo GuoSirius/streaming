@@ -62,11 +62,11 @@ console.log(library)
 
 let result = 0
 
-result = library.CVR_GetStatus()
-console.log('CVR_GetStatus===', result)
-
 result = library.CVR_InitComm(1001)
 console.log('CVR_InitComm===', result)
+
+result = library.CVR_GetStatus()
+console.log('CVR_GetStatus===', result)
 
 result = library.CVR_Authenticate()
 console.log('CVR_Authenticate===', result)

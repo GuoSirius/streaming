@@ -11,7 +11,7 @@ const isPlainObject = require('lodash/isPlainObject')
 const moduleServiceMap = {}
 
 function mountRoute(app) {
-  const fileLists = globSync(['device/*/index.js'], {
+  const fileLists = globSync(['module/*/index.js'], {
     cwd: __dirname,
     stat: true,
     posix: true,

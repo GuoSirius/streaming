@@ -3,8 +3,11 @@ const path = require('node:path')
 const fsExtra = require('fs-extra')
 const gracefulFS = require('graceful-fs')
 
+const mergeWith = require('lodash/mergeWith')
+const cloneDeep = require('lodash/cloneDeep')
 const trim = require('lodash/trim')
 const forEach = require('lodash/forEach')
+const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../platform-architecture')
@@ -82,6 +85,14 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = platfo
   return linkLibraryFilename
 }
 
+function mergeLinkLibraryMethod(...rest) {
+  return mergeWith(...rest, (destValue, srcValue, key, dest, src, stack) => {
+    if (isArray(srcValue)) return cloneDeep(srcValue)
+  })
+}
+
 exports = module.exports = getLinkLibraryFilename
 
 exports.getLinkLibraryFilename = getLinkLibraryFilename
+
+exports.mergeLinkLibraryMethod = mergeLinkLibraryMethod

@@ -18,8 +18,16 @@ router.get('/a', (request, response, next) => {
 })
 
 router.get('/b', (request, response, next) => {
+  const charBuffer = ref.alloc('char')
+  const charStarBuffer = ref.alloc('char *')
+
+  ref.set(charStarBuffer, 0, charBuffer)
+
   response.json({
     nullPointer: ref.coerceType(ref.NULL_POINTER.type),
+    charPointer: ref.coerceType('char *'),
+    cString: ref.coerceType('CString'),
+    string: ref.coerceType('string'),
     pointer: ref.coerceType('pointer'),
     int: ref.coerceType('int'),
     pInt: ref.coerceType('int *'),
@@ -29,6 +37,14 @@ router.get('/b', (request, response, next) => {
     rppInt: ref.refType(ref.refType(ref.types.int)),
     types: ref.types,
     endianness: ref.endianness,
+    charBufferAddress: charBuffer.hexAddress(),
+    charBuffer,
+    charStarBuffer,
+    charStar: ref.alloc('char *'),
+    charStarAlloc: ref.alloc('char *', charBuffer),
+    // charStarValue: ref.writePointer(charStarBuffer, 0, charBuffer),
+    refChar: ref.ref(charBuffer),
+    blob: new Blob([123]),
   })
 })
 

@@ -6,7 +6,15 @@ const isArrayBuffer = require('lodash/isArrayBuffer')
 function sendMessage(websocket, data = '') {
   if (!isFunction(websocket?.send)) return false
 
-  if (!isString(data) && !(data instanceof Buffer) && !isTypedArray(data) && !isArrayBuffer(data)) data = JSON.stringify(data)
+  if (
+    !isString(data) &&
+    !Buffer.isBuffer(data) &&
+    !(data instanceof Blob) &&
+    !isTypedArray(data) &&
+    !isArrayBuffer(data)
+  ) {
+    data = JSON.stringify(data)
+  }
 
   websocket.send(data)
 

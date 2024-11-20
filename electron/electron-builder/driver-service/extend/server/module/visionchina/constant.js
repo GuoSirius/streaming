@@ -1,0 +1,16 @@
+const SUCCESS_CODE = 1
+
+const CERTIFICATE_TYPE = {
+  IDENTIFICATION_CARD: '', // 身份证
+  FOREIGNER_PERMANENT_RESIDENT_PERMIT: 'I', // 外国人永居证
+  HKAMTW_RESIDENT_PERMIT: 'J', // 港澳台居民居住证
+  NEW_FOREIGNER: 'Y' // 新版外国人
+}
+
+const PROTOCOL_TYPE = {
+  SERIAL_PORT: 1,
+  USB_OTG: 2,
+  USB_HID: 3
+}
+
+exports = module.exports = { SUCCESS_CODE, CERTIFICATE_TYPE, PROTOCOL_TYPE }

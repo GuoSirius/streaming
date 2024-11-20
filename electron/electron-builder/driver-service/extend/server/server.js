@@ -24,6 +24,8 @@ const cookieParser = require('cookie-parser')
 
 const merge = require('lodash/merge')
 const isArray = require('lodash/isArray')
+const isString = require('lodash/isString')
+const isInteger = require('lodash/isInteger')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
@@ -234,13 +236,14 @@ websocketServer.on('connection', function connection(websocket, request) {
       sendMessage(websocket, {
         code: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
         message: exceptionMap.PARAMETER_TYPE_INVALID_MESSAGE,
+        // errorCode: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
         data: {}
       })
 
       return
     }
 
-    const { module, operation, params, uniqueId } = data
+    const { module, operation, params, uniqueId, model, version } = data
 
     const moduleService = moduleServiceMap[module]
     const method = moduleService?.[operation]
@@ -248,21 +251,37 @@ websocketServer.on('connection', function connection(websocket, request) {
     function responseAck(result) {
       result = result == null ? {} : result
 
-      if (isPlainObject(result)) {
-        result = merge({
-          code: exceptionMap.SUCCESS_CODE,
-          // message: exceptionMap.SUCCESS_MESSAGE,
-          data: {}
-        }, result, { module, operation, uniqueId, params })
+      if (!isPlainObject(result)) return sendMessage(websocket, result)
 
-        const { code, message } = result
+      result = merge({
+        code: exceptionMap.SUCCESS_CODE,
+        // message: exceptionMap.SUCCESS_MESSAGE,
+        // errorCode: exceptionMap.SUCCESS_CODE,
+        data: {}
+      }, result, { module, operation, params, uniqueId, model, version })
 
-        const _message = message ?? exceptionMap[code] ?? ''
+      const { code, message } = result
 
-        result.message = _message
-      }
+      const _message = message ?? exceptionMap[code] ?? ''
+
+      result.message = _message
 
       return sendMessage(websocket, result)
+    }
+
+    responseAck.json = function(data, code, message) {
+      let result = { data }
+
+      if (isPlainObject(code)) result = merge({}, code, { message }, result)
+      else if (isString(code)) message = code
+
+      if (!isInteger(code)) code = void 0
+
+      if (!isString(message)) message = void 0
+
+      result = merge({ code, message }, result)
+
+      return responseAck(result)
     }
 
     if (!isFunction(method)) {
@@ -352,11 +371,23 @@ portfinder.getPort({
 
 // https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
 process.on('SIGTERM', () => {
-  debug('SIGTERM signal received: closing HTTP server')
+  console.log('SIGTERM signal received: closing HTTP server')
 
   if (!server) return
 
   server.close(() => {
-    debug('HTTP server closed')
+    console.log('HTTP server closed')
   })
+})
+
+process.on('beforeExit', code => {
+  console.log('Process beforeExit event with code: ', code)
+})
+
+process.on('exit', code => {
+  console.log('Process exit event with code: ', code)
+})
+
+process.on('disconnect', () => {
+  console.log('Process disconnect')
 })
