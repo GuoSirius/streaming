@@ -24,6 +24,21 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDBuffer))
 
+  const a = ref.alloc('int', 1000)
+  const b = ref.ref(a)
+  const c = a.ref()
+  const d = ref.alloc('int *')
+  const e = ref.alloc('int *', a)
+
+  console.log('a=======', a)
+  console.log('a=======', a.hexAddress())
+  console.log('b=======', b)
+  console.log('c=======', c)
+  console.log('d=======', d)
+  console.log('d=======', ref.set(d, 0, a), d)
+  console.log('d=======', ref.writePointer(d, 0, a), d)
+  console.log('e=======', e)
+
   console.log('samIDBuffer===========================')
   console.log(samIDBuffer)
   console.log(samIDBuffer.length, samIDBuffer.toString())
@@ -36,8 +51,8 @@ function open(responseAck, params, data, isBinary) {
   // const licensePathBuffer = ref.alloc('CString')
   const licensePathBuffer = ref.allocCString('')
 
-  const licensePathLengthBuffer = ref.alloc('int')
-  // const licensePathLengthBuffer = ref.alloc('int *')
+  const _licensePathLengthBuffer = ref.alloc('int')
+  const licensePathLengthBuffer = ref.alloc('int *', _licensePathLengthBuffer)
 
   console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathBuffer, licensePathLengthBuffer))
 
@@ -56,7 +71,7 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('deref===', licensePathLengthBuffer.deref())
   console.log('deref===', ref.deref(licensePathLengthBuffer))
-  // console.log('deref===', ref.deref(ref.deref(licensePathLengthBuffer)))
+  console.log('deref===', ref.deref(ref.deref(licensePathLengthBuffer)))
 
   const length = ref.get(licensePathLengthBuffer)
 
