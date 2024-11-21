@@ -1,11 +1,15 @@
+// https://zhuanlan.zhihu.com/p/40526242
 // https://www.cnblogs.com/onesea/p/15879830.html
 // https://www.cnblogs.com/onesea/p/15875092.html
 // https://segmentfault.com/a/1190000039355462?sort=votes
 const ref = require('ref-napi')
+const ArrayType = require('ref-array-di')(ref)
 
 const { linkedLibrary, loadLinkLibrary } = require('./linked-library')
 
 const { PROTOCOL_TYPE } = require('./constant')
+
+const CharArray = ArrayType('char')
 
 const moduleService = {}
 
@@ -39,6 +43,8 @@ function open(responseAck, params, data, isBinary) {
   console.log('d=======', ref.writePointer(d, 0, a), d)
   console.log('e=======', e)
 
+  console.log('NULL_POINTER', ref.getType(ref.NULL_POINTER))
+
   console.log('samIDBuffer===========================')
   console.log(samIDBuffer)
   console.log(samIDBuffer.length, samIDBuffer.toString())
@@ -52,7 +58,11 @@ function open(responseAck, params, data, isBinary) {
   const licensePathBuffer = ref.allocCString('')
 
   const licensePathLengthBuffer = ref.alloc('int')
-  const _licensePathLengthBuffer = ref.alloc('int *', licensePathLengthBuffer)
+  const _licensePathLengthBuffer = licensePathLengthBuffer.ref()
+  // const _licensePathLengthBuffer = ref.alloc('int *', licensePathLengthBuffer)
+
+  console.log('licensePathLengthBuffer===hexAddress', licensePathLengthBuffer.hexAddress())
+  console.log('_licensePathLengthBuffer', _licensePathLengthBuffer.deref())
 
   console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathBuffer, _licensePathLengthBuffer.deref()))
 
