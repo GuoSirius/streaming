@@ -9,7 +9,7 @@ function sendMessage(websocket, data = '') {
   if (
     !isString(data) &&
     !Buffer.isBuffer(data) &&
-    !(data instanceof Blob) &&
+    (typeof Blob === typeof void 0 || !(data instanceof Blob)) &&
     !isTypedArray(data) &&
     !isArrayBuffer(data)
   ) {

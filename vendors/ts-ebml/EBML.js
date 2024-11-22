@@ -935,13 +935,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-debugger
 exports.convertEBMLDateToJSDate = exports.createFloatBuffer = exports.createIntBuffer = exports.createUIntBuffer = exports.encodeValueToBuffer = exports.concat = exports.putRefinedMetaData = exports.extractElement = exports.removeElement = exports.makeMetadataSeekable = exports.createRIFFChunk = exports.VP8BitStreamToRiffWebPBuffer = exports.WebPBlockFilter = exports.WebPFrameFilter = exports.encodeTag = exports.readBlock = exports.ebmlBlock = exports.writeVint = exports.readVint = void 0;
 const int64_buffer_1 = require("int64-buffer");
 const EBMLEncoder_1 = __importDefault(require("./EBMLEncoder"));
 const { tools: _tools } = require('ebml/lib/ebml.js');
 const _block = require("ebml-block");
-debugger
 exports.readVint = _tools.readVint;
 exports.writeVint = _tools.writeVint;
 exports.ebmlBlock = _block;
