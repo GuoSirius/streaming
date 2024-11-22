@@ -39,13 +39,13 @@ function open(responseAck, params, data, isBinary) {
   const licensePathBuffer = ref.allocCString('')
 
   const licensePathLengthBuffer = ref.alloc('int')
-  const _licensePathLengthBuffer = licensePathLengthBuffer.ref()
-  // const _licensePathLengthBuffer = ref.alloc('int *', licensePathLengthBuffer)
+  const licensePathLengthPointer = licensePathLengthBuffer.ref()
+  // const licensePathLengthPointer = ref.alloc('int *', licensePathLengthBuffer)
 
   console.log('licensePathLengthBuffer===hexAddress', licensePathLengthBuffer.hexAddress())
-  console.log('_licensePathLengthBuffer', _licensePathLengthBuffer.deref())
+  console.log('licensePathLengthPointer', licensePathLengthPointer.deref())
 
-  console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathBuffer, _licensePathLengthBuffer.deref()))
+  console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathBuffer, licensePathLengthPointer.deref()))
 
   console.log('licensePathBuffer===========================start')
   console.log(licensePathBuffer)
@@ -62,7 +62,7 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('deref===', licensePathLengthBuffer.deref())
   console.log('deref===', ref.deref(licensePathLengthBuffer))
-  console.log('deref===', ref.deref(ref.deref(_licensePathLengthBuffer)))
+  console.log('deref===', ref.deref(ref.deref(licensePathLengthPointer)))
 
   const length = ref.get(licensePathLengthBuffer)
 
