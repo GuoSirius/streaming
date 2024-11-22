@@ -22,36 +22,17 @@ function open(responseAck, params, data, isBinary) {
   console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
 
   // 05-03-20200724-0010495759-4123382953
-  // const samIDBuffer = ref.alloc('char *')
-  // const samIDBuffer = ref.alloc('CString')
-  const samIDBuffer = ref.allocCString('')
+  const samIDCharArray = new CharArray(50)
 
-  console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDBuffer))
+  console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer))
 
-  const a = ref.alloc('int', 1000)
-  const b = ref.ref(a)
-  const c = a.ref()
-  const d = ref.alloc('int *')
-  const e = ref.alloc('int *', a)
-
-  console.log('a=======', a)
-  console.log('a=======', a.hexAddress())
-  console.log('b=======', b)
-  console.log('c=======', c)
-  console.log('d=======', d)
-  console.log('d=======', ref.set(d, 0, a), d)
-  console.log('d=======', ref.writePointer(d, 0, a), d)
-  console.log('e=======', e)
-
-  console.log('NULL_POINTER', ref.getType(ref.NULL_POINTER))
-
-  console.log('samIDBuffer===========================')
-  console.log(samIDBuffer)
-  console.log(samIDBuffer.length, samIDBuffer.toString())
-  console.log(ref.readCString(samIDBuffer))
-  console.log(ref.getType(samIDBuffer))
-  ref.set(samIDBuffer, 0, ref.NULL)
-  console.log('samIDBuffer===========================')
+  console.log('samIDCharArray===========================start')
+  console.log(samIDCharArray)
+  console.log(samIDCharArray.length, samIDCharArray.toString())
+  console.log(Buffer.from(samIDCharArray).toString())
+  console.log(samIDCharArray.ref().deref())
+  console.log(ref.getType(samIDCharArray))
+  console.log('samIDCharArray===========================end')
 
   // const licensePathBuffer = ref.alloc('uchar *')
   // const licensePathBuffer = ref.alloc('CString')
@@ -66,32 +47,27 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathBuffer, _licensePathLengthBuffer.deref()))
 
-  console.log('licensePathBuffer===========================')
+  console.log('licensePathBuffer===========================start')
   console.log(licensePathBuffer)
   console.log(licensePathBuffer.length, licensePathBuffer.toString())
   console.log(ref.readCString(licensePathBuffer))
   console.log(ref.getType(licensePathBuffer))
   console.log(Buffer.from(licensePathBuffer).toString())
-  console.log('licensePathBuffer===========================')
+  console.log('licensePathBuffer===========================end')
 
-  console.log('licensePathLengthBuffer===========================')
+  console.log('licensePathLengthBuffer===========================start')
   console.log(licensePathLengthBuffer)
   console.log(licensePathLengthBuffer.toString())
   console.log(ref.getType(licensePathLengthBuffer))
 
   console.log('deref===', licensePathLengthBuffer.deref())
   console.log('deref===', ref.deref(licensePathLengthBuffer))
-  // console.log('deref===', ref.deref(ref.deref(licensePathLengthBuffer)))
+  console.log('deref===', ref.deref(ref.deref(_licensePathLengthBuffer)))
 
   const length = ref.get(licensePathLengthBuffer)
 
-  console.log(length)
-  // console.log(ref.readPointer(licensePathBuffer, 0, length))
-  // console.log(ref.readPointer(ref.deref(licensePathBuffer), 0, length))
-  console.log('licensePathLengthBuffer===========================')
-
-  ref.set(licensePathBuffer, 0, ref.NULL)
-  ref.set(licensePathLengthBuffer, 0, ref.NULL)
+  console.log('length===', length)
+  console.log('licensePathLengthBuffer===========================end')
 
   console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
   console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
@@ -104,7 +80,7 @@ function read() {
 }
 
 function close() {
-  // body...
+  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
 }
 
 exports = module.exports = open

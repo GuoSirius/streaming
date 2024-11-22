@@ -3,6 +3,8 @@ const { Router } = require('express')
 const router = Router()
 
 const ref = require('ref-napi')
+const ArrayType = require('ref-array-di')(ref)
+
 
 router.get('/a', (request, response, next) => {
   response.json({
@@ -23,7 +25,27 @@ router.get('/b', (request, response, next) => {
 
   ref.set(charStarBuffer, 0, charBuffer)
 
+  const CharArray = ArrayType('char')
+  const charArray = new CharArray(100)
+  const charArrayRef = charArray.ref()
+  const charArrayType = ref.getType(charArray)
+  const charArrayRefType = ref.getType(charArrayRef)
+
+  console.log('ArrayType===', ArrayType)
+  console.log('CharArray===', CharArray)
+  console.log('charArray===', charArray)
+  console.log('charArrayRef===', charArrayRef)
+  console.log('charArrayType===', charArrayType)
+  console.log('charArrayType===', charArray.type)
+  console.log('charArrayRefType===', charArrayRefType)
+
   response.json({
+    ArrayType,
+    CharArray,
+    charArray,
+    charArrayRef,
+    charArrayType,
+    charArrayRefType,
     nullPointer: ref.coerceType(ref.NULL_POINTER.type),
     charPointer: ref.coerceType('char *'),
     cString: ref.coerceType('CString'),
@@ -42,9 +64,12 @@ router.get('/b', (request, response, next) => {
     charBuffer,
     charStarBuffer,
     charStar: ref.alloc('char *'),
+    charStarType: ref.getType(ref.alloc('char *')),
     charStarAlloc: ref.alloc('char *', charBuffer),
     alloc_CString: ref.alloc('CString'),
+    alloc_CStringType: ref.getType(ref.alloc('CString')),
     allocCString: ref.allocCString(''),
+    allocCStringType: ref.getType(ref.allocCString('')),
     // charStarValue: ref.writePointer(charStarBuffer, 0, charBuffer),
     refChar: ref.ref(charBuffer),
     blob: new Blob([123]),
