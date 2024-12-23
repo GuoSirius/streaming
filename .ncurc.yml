@@ -10,3 +10,6 @@ upgrade: true
 timeout: 300000
 reject:
   # - electron-serve
+
+  # module
+  # - vite # @5.4.11

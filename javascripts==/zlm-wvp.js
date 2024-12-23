@@ -946,6 +946,10 @@ $(function() {
   function createHEVCPlayer() {
     var _resolve = null
 
+    // TODO 可考虑移至全局 clear cache count
+    window.STATICE_MEM_playerCount = -1
+    window.STATICE_MEM_playerIndexPtr = 0
+
     $h5streamVideo.hide()
     $h5streamVideoBox.show()
 
