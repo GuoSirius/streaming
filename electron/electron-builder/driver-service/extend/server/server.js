@@ -8,6 +8,11 @@ const portfinder  = require('portfinder')
 
 const { WebSocketServer } = require('ws')
 
+const { Server } = require('socket.io')
+const sockjs = require('sockjs')
+
+const Stomp = require('stompjs')
+
 const helmet = require('helmet')
 const multer  = require('multer')
 
@@ -23,6 +28,7 @@ const bodyParser = require('body-parser')
 const cookieParser = require('cookie-parser')
 
 const merge = require('lodash/merge')
+const hasIn = require('lodash/hasIn')
 const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 const isInteger = require('lodash/isInteger')
@@ -41,6 +47,8 @@ let server = null
 
 let timerIdForHeartbeat = 0
 
+let isSockJS = false
+
 // https://expressjs.com/en/resources/middleware.html
 const app = express()
 
@@ -51,6 +59,9 @@ const CORS_OPTIONS = {
   // https://github.com/expressjs/cors?tab=readme-ov-file#configuring-cors-w-dynamic-origin
   origin: (origin, callback) => {
     origin = origin || '*'
+
+    // SockJS 有自己内部的跨域处理，此处会有冲突
+    if (isSockJS) return
 
     callback(null, origin)
   },
@@ -338,12 +349,93 @@ httpServer.on('upgrade', function upgrade(request, socket, head) {
   } else socket.destroy()
 })
 
-// httpServer.on('request', (request, response) => {
-//   response.writeHead(200, { 'Content-Type': 'application/json' })
-//   response.end(JSON.stringify({
-//     data: 'Hello World!'
-//   }))
-// })
+const socketIOServer = new Server(httpServer, {
+  path: '/socket.io',
+  transports: ['polling', 'websocket'],
+  addTrailingSlash: false,
+  upgradeTimeout: 10000,
+  connectTimeout: 45000,
+  pingInterval: 25000,
+  pingTimeout: 20000,
+  allowEIO3: false,
+  allowUpgrades: true,
+  maxHttpBufferSize: 1e10,
+})
+
+socketIOServer.on('connection', socket => {
+  console.log(socket)
+})
+
+socketIOServer.on('new_namespace', namespace => {
+  // TODO
+})
+
+const sockjsServer = sockjs.createServer({
+  // sockjs_url: 'https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js',
+  prefix: '/sockjs',
+  transports: [
+    // 'websocket',
+    'xhr-polling',
+    'iframe-xhr-polling',
+    'xhr-streaming',
+    'jsonp-polling',
+    // 'xdr-polling',
+    // 'xdr-streaming',
+    'eventsource',
+    'iframe-eventsource',
+    'htmlfile',
+    'iframe-htmlfile',
+  ],
+  response_limit: 1024 * 128,
+  heartbeat_delay: 25000,
+  disconnect_delay: 5000,
+  websocket: true,
+  jsessionid: true,
+  disable_cors: false,
+  // log: console.log,
+})
+
+sockjsServer.on('connection', function(connection) {
+  const { write } = connection
+
+  // https://github.com/sockjs/sockjs-node?tab=readme-ov-file#connection-instance
+  if (!hasIn(connection, 'send')) connection.send = write
+
+  const stompClient = Stomp.over(connection)
+
+  stompClient.connect({}, frame => {
+    console.log('connection@sockjsServer', frame)
+  })
+
+  if (isFunction(connection.onopen)) connection.onopen()
+
+  connection.on('data', function(message) {
+    console.log('message===', message)
+
+    connection.write(message)
+
+    if (connection.onmessage) connection.onmessage({ data: message })
+  })
+
+  connection.on('close', function() {
+    console.log('The connection is closed')
+
+    stompClient.disconnect()
+  })
+})
+
+sockjsServer.installHandlers(httpServer)
+
+httpServer.on('request', (request, response) => {
+  const { pathname } = request
+
+  isSockJS = /^\/sockjs\/.+$/.test(pathname)
+
+  // response.writeHead(200, { 'Content-Type': 'application/json' })
+  // response.end(JSON.stringify({
+  //   data: 'Hello World!'
+  // }))
+})
 
 httpServer.on('request', app)
 
