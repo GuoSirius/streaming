@@ -2,6 +2,8 @@
 // https://www.cnblogs.com/onesea/p/15879830.html
 // https://www.cnblogs.com/onesea/p/15875092.html
 // https://segmentfault.com/a/1190000039355462?sort=votes
+const iconv = require('iconv-lite')
+
 const ref = require('ref-napi')
 const ArrayType = require('ref-array-di')(ref)
 
@@ -25,6 +27,26 @@ function open(responseAck, params, data, isBinary) {
   const samIDCharArray = new CharArray(50)
 
   console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer))
+
+  console.log('CVR_Authenticate', linkedLibrary.CVR_Authenticate())
+  // console.log('CVR_AuthenticateForNoJudge', linkedLibrary.CVR_AuthenticateForNoJudge())
+
+  console.log('CVR_Read_Content===========================start')
+  console.log('CVR_Read_Content', linkedLibrary.CVR_Read_Content(1))
+  // console.log('CVR_Read_FPContent', linkedLibrary.CVR_Read_FPContent())
+
+  const contentLengthBuffer = ref.alloc('int')
+  const contentCharArray = new CharArray(255)
+
+  console.log('GetPeopleIDCode', linkedLibrary.GetPeopleIDCode(contentCharArray.buffer, contentLengthBuffer))
+  console.log('===GetPeopleIDCode', contentLengthBuffer.deref(), contentCharArray.toString())
+  console.log('GetPeopleIDCode===', Buffer.from(contentCharArray).toString())
+
+  console.log('GetPeopleName', linkedLibrary.GetPeopleName(contentCharArray.buffer, contentLengthBuffer))
+  console.log('===GetPeopleName', contentLengthBuffer.deref(), contentCharArray.toString())
+  console.log('GetPeopleName===', iconv.decode(Buffer.from(contentCharArray), 'gb2312'))
+
+  console.log('CVR_Read_Content===========================end')
 
   console.log('samIDCharArray===========================start')
   console.log(samIDCharArray)
