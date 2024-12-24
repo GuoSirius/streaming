@@ -403,6 +403,8 @@ sockjsServer.on('connection', function(connection) {
 
   const stompClient = Stomp.over(connection)
 
+  stompClient.debug = null
+
   stompClient.connect({}, frame => {
     console.log('connection@sockjsServer', frame)
   })
@@ -412,9 +414,14 @@ sockjsServer.on('connection', function(connection) {
   connection.on('data', function(message) {
     console.log('message===', message)
 
-    connection.write(message)
+    // 直接发送数据
+    // connection.write(message)
 
-    if (connection.onmessage) connection.onmessage({ data: message })
+    // 通过 stomp 协议发送数据
+    stompClient.send('xxx', {}, '123456789===')
+
+    // TODO 服务端没必要 处理这个逻辑
+    if (isFunction(connection.onmessage)) connection.onmessage({ data: message })
   })
 
   connection.on('close', function() {
