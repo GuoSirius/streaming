@@ -2,18 +2,21 @@
 // https://www.cnblogs.com/onesea/p/15879830.html
 // https://www.cnblogs.com/onesea/p/15875092.html
 // https://segmentfault.com/a/1190000039355462?sort=votes
-const iconv = require('iconv-lite')
-
 const ref = require('ref-napi')
 const ArrayType = require('ref-array-di')(ref)
+
+const iconv = require('iconv-lite')
 
 const { linkedLibrary, loadLinkLibrary } = require('./linked-library')
 
 const { PROTOCOL_TYPE } = require('./constant')
 
 const CharArray = ArrayType('char')
+const UCharArray = ArrayType('uchar')
 
 const moduleService = {}
+
+let isBusy = false
 
 function open(responseAck, params, data, isBinary) {
   console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
@@ -29,8 +32,27 @@ function open(responseAck, params, data, isBinary) {
   console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer))
 
   console.log('CVR_Authenticate', linkedLibrary.CVR_Authenticate())
-  // console.log('CVR_AuthenticateForNoJudge', linkedLibrary.CVR_AuthenticateForNoJudge())
+  console.log('CVR_AuthenticateForNoJudge', linkedLibrary.CVR_AuthenticateForNoJudge())
 
+  read()
+
+  console.log('samIDCharArray===========================start')
+  console.log(samIDCharArray)
+  console.log(samIDCharArray.length, samIDCharArray.toString())
+  console.log(Buffer.from(samIDCharArray).toString(), Buffer.from(samIDCharArray).toString().length)
+  console.log(samIDCharArray.ref().deref())
+  console.log(ref.getType(samIDCharArray))
+  console.log('samIDCharArray===========================end')
+
+  checkLicense()
+
+  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
+  console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
+
+  responseAck.json(linkedLibrary)
+}
+
+function read() {
   console.log('CVR_Read_Content===========================start')
   console.log('CVR_Read_Content', linkedLibrary.CVR_Read_Content(1))
   // console.log('CVR_Read_FPContent', linkedLibrary.CVR_Read_FPContent())
@@ -40,22 +62,22 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('GetPeopleIDCode', linkedLibrary.GetPeopleIDCode(contentCharArray.buffer, contentLengthBuffer))
   console.log('===GetPeopleIDCode', contentLengthBuffer.deref(), contentCharArray.toString())
-  console.log('GetPeopleIDCode===', Buffer.from(contentCharArray).toString())
+  console.log('GetPeopleIDCode===', Buffer.from(contentCharArray).toString(), ref.readCString(contentCharArray.buffer))
 
   console.log('GetPeopleName', linkedLibrary.GetPeopleName(contentCharArray.buffer, contentLengthBuffer))
   console.log('===GetPeopleName', contentLengthBuffer.deref(), contentCharArray.toString())
-  console.log('GetPeopleName===', iconv.decode(Buffer.from(contentCharArray), 'gb2312'))
+  console.log('GetPeopleName===', iconv.decode(Buffer.from(contentCharArray), 'GB2312'))
+  console.log('reinterpret', iconv.decode(ref.reinterpret(contentCharArray.buffer, contentLengthBuffer.deref()), 'GB2312'))
+  console.log('reinterpretUntilZeros', iconv.decode(ref.reinterpretUntilZeros(contentCharArray.buffer, 1), 'GB2312'))
 
   console.log('CVR_Read_Content===========================end')
+}
 
-  console.log('samIDCharArray===========================start')
-  console.log(samIDCharArray)
-  console.log(samIDCharArray.length, samIDCharArray.toString())
-  console.log(Buffer.from(samIDCharArray).toString())
-  console.log(samIDCharArray.ref().deref())
-  console.log(ref.getType(samIDCharArray))
-  console.log('samIDCharArray===========================end')
+function close() {
+  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
+}
 
+function checkLicense() {
   // const licensePathBuffer = ref.alloc('uchar *')
   // const licensePathBuffer = ref.alloc('CString')
   const licensePathBuffer = ref.allocCString('')
@@ -90,19 +112,6 @@ function open(responseAck, params, data, isBinary) {
 
   console.log('length===', length)
   console.log('licensePathLengthBuffer===========================end')
-
-  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
-  console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
-
-  responseAck.json(linkedLibrary)
-}
-
-function read() {
-  // body...
-}
-
-function close() {
-  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
 }
 
 exports = module.exports = open

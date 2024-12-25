@@ -98,7 +98,7 @@
     "ref-wchar-napi": "^1.0.3",
     "rotating-file-stream": "^3.2.5",
     "semver": "^7.6.3",
-    "serialport": "^12.0.0",
+    "serialport": "^13.0.0",
     "sharp": "^0.33.5",
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1",
