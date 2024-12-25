@@ -10,6 +10,8 @@
 /electron-minified/config/_mine.yaml
 /electron-minified/electron-builder/*/extend/config/_mine.yaml
 
+**/extend/server/license.dat
+
 node_modules
 
 .env

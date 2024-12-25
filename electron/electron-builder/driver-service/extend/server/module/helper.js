@@ -60,15 +60,7 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = platfo
 
   const inputPlatformArchitecture = platformArchitecture
 
-  const expectedPlatformArchitectureLists = [`${platform}/${arch}`]
-
-  if (IS_WINDOWS) {
-    expectedPlatformArchitectureLists.push('win32', 'win64')
-  } else if (IS_LINUX) {
-    expectedPlatformArchitectureLists.push('linux', 'openbsd', 'freebsd')
-  } else if (IS_MAC) {
-    expectedPlatformArchitectureLists.push('mac', 'darwin')
-  }
+  const expectedPlatformArchitectureLists = getExpectedPlatformArchitectureLists()
 
   forEach(expectedPlatformArchitectureLists, item => {
     if (item === inputPlatformArchitecture) return
@@ -85,14 +77,46 @@ function getLinkLibraryFilename(dirname, filename, platformArchitecture = platfo
   return linkLibraryFilename
 }
 
+function copyLicenseFile(dirname, filename, destination, platformArchitecture = platform) {
+  const licenseFilename = getLinkLibraryFilename(dirname, filename, platformArchitecture)
+
+  if (!licenseFilename) return false
+
+  if (!isString(destination)) destination = ''
+
+  destination = path.resolve(path.join(destination, filename))
+
+  fsExtra.ensureFileSync(destination)
+
+  fsExtra.copySync(licenseFilename, destination)
+
+  return true
+}
+
 function mergeLinkLibraryMethod(...rest) {
   return mergeWith(...rest, (destValue, srcValue, key, dest, src, stack) => {
     if (isArray(srcValue)) return cloneDeep(srcValue)
   })
 }
 
+function getExpectedPlatformArchitectureLists() {
+  const expectedPlatformArchitectureLists = [`${platform}/${arch}`]
+
+  if (IS_WINDOWS) {
+    expectedPlatformArchitectureLists.push('win32', 'win64')
+  } else if (IS_LINUX) {
+    expectedPlatformArchitectureLists.push('linux', 'openbsd', 'freebsd')
+  } else if (IS_MAC) {
+    expectedPlatformArchitectureLists.push('mac', 'darwin')
+  }
+
+  return expectedPlatformArchitectureLists
+}
+
 exports = module.exports = getLinkLibraryFilename
 
 exports.getLinkLibraryFilename = getLinkLibraryFilename
 
+exports.copyLicenseFile = copyLicenseFile
 exports.mergeLinkLibraryMethod = mergeLinkLibraryMethod
+exports.getExpectedPlatformArchitectureLists = getExpectedPlatformArchitectureLists

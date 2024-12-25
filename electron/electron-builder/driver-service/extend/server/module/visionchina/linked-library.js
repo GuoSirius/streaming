@@ -1,6 +1,3 @@
-// https://tootallnate.github.io/ref/
-// https://github.com/node-ffi/node-ffi/wiki/Node-FFI-Tutorial
-const ref = require('ref-napi')
 const ffi = require('ffi-napi')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
