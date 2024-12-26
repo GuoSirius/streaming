@@ -58,6 +58,7 @@ files:
   - 'package.json'
   - 'electron/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
   - 'electron/vendors/*vendors.js'
+  - '!electron/electron-builder/driver-service/.gitignore'
   - 'electron/electron-builder/driver-service/app/**/*'
   - 'electron/electron-builder/driver-service/extend/**/*'
   - 'electron/electron-builder/driver-service/resources/**/*'

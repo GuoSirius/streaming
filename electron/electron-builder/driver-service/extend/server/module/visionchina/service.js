@@ -1,3 +1,7 @@
+const path = require('node:path')
+
+const fsExtra = require('fs-extra')
+
 const ref = require('ref-napi')
 
 const dayjs = require('dayjs')
@@ -120,6 +124,7 @@ function read() {
     nation: '',
     nationCode: '',
     cardNo: '',
+    oldCardNo: '',
     foreignerOldCardNo: '',
     foreignerOldIDCode: '',
     certType: '',
@@ -133,8 +138,10 @@ function read() {
     startDate: '',
     endDate: '',
     avatar: null,
+    avatarData: [],
     avatarImage: '',
     avatarBase64: '',
+    fingerprintData: []
   }
 
   let isHKMTResidentPermit = false
@@ -318,12 +325,37 @@ function read() {
   }
 
   // TODO GetFPDate
-  console.log('GetFPDate', linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer))
-  console.log('===GetFPDate', contentLengthBuffer.deref(), contentUCharArray)
+  if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
+    ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
 
-  // TODO GetBMPData
+    result = linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer)
+
+    if (result !== SUCCESS_CODE) {
+      console.log('GetFPDate', result)
+
+      return false
+    }
+
+    let fingerprintData = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+
+    fingerprintData = Buffer.from(fingerprintData)
+
+    // userInformation.fingerprintData = fingerprintData
+    userInformation.fingerprintData = new Uint8Array(fingerprintData)
+
+    console.log('reinterpret@GetFPDate', fingerprintData)
+  }
+
+  // TODO isForeignerPermanentResidence???
+  ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
   console.log('GetBMPData', linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer))
   console.log('===GetBMPData', contentLengthBuffer.deref(), contentUCharArray)
+
+  const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
+
+  fsExtra.ensureFileSync(filename)
+
+  fsExtra.outputFileSync(filename, reinterpret(contentUCharArray, contentLengthBuffer.deref(), false))
 
   if (IS_WINDOWS) {
     invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
@@ -345,8 +377,8 @@ function read() {
     }
   } else {
     if (isForeignerPermanentResidence) {
-      invokeLibraryMethod('GetPeopleChineseName', 'chineseName')
-      invokeLibraryMethod('GetPeopleCertVersion', 'certVersion', void 0, false, false)
+      invokeLibraryMethod('GetPeopleChineseName', 'foreignerChineseName')
+      invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, false, false)
     }
 
     invokeLibraryMethod('GetPeopleOldIDCardNumber', 'oldCardNo', void 0, true, false)
