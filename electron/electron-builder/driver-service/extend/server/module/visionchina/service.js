@@ -1,5 +1,7 @@
 const ref = require('ref-napi')
 
+const dayjs = require('dayjs')
+
 const trim = require('lodash/trim')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
@@ -106,6 +108,9 @@ function read() {
   const userInformation = {
     name: '',
     username: '',
+    foreignerChineseName: '',
+    foreignerEnglishName: '',
+    standbyEnglishName: '',
     sex: '',
     sexCode: 0,
     gender: '',
@@ -115,7 +120,15 @@ function read() {
     nation: '',
     nationCode: '',
     cardNo: '',
+    foreignerOldCardNo: '',
+    foreignerOldIDCode: '',
+    certType: '',
+    certTypeName: '',
+    foreignerCertVersion: '',
+    passCheckID: '',
+    issueNumber: 0,
     addresss: '',
+    appendAddresss: '',
     department: '',
     startDate: '',
     endDate: '',
@@ -123,6 +136,10 @@ function read() {
     avatarImage: '',
     avatarBase64: '',
   }
+
+  let isHKMTResidentPermit = false
+  let isForeignerPermanentResidence = false
+  let isLatestForeignerPermanentResidence = false
 
   // result = linkedLibrary.CVR_Authenticate()
   result = linkedLibrary.CVR_AuthenticateForNoJudge()
@@ -154,7 +171,7 @@ function read() {
 
   console.log('CVR_Read_Content===========================start')
 
-  function handler(methodName, key = '', aliasKey = '', isUnsigned = false) {
+  function invokeLibraryMethod(methodName, key = '', aliasKey = '', isUnsigned = false, hasChinese = true) {
     if (!isFunction(linkedLibrary[methodName])) {
       console.log(`指定方法 ${methodName} 不存在`)
 
@@ -189,112 +206,153 @@ function read() {
 
     let content = null
 
-    if (isUnsigned) content = readCStringByChinese(contentUCharArray)
-    else content = readCStringByChinese(contentCharArray)
+    if (hasChinese) {
+      if (isUnsigned) content = readCStringByChinese(contentUCharArray)
+      else content = readCStringByChinese(contentCharArray)
+    } else {
+      if (isUnsigned) content = ref.readCString(contentUCharArray.buffer)
+      else content = ref.readCString(contentCharArray.buffer)
+    }
+
+    if (key === 'sexCode') {
+      if (isUnsigned) content = ref.get(contentUCharArray.buffer, 0, 'uchar')
+      else content = ref.get(contentUCharArray.buffer, 0, 'uchar')
+    }
 
     if (key) userInformation[key] = content
 
     if (aliasKey) userInformation[aliasKey] = content
 
-    if (key === 'sex') {
-      userInformation.sexCode = (content === '女') + 1
+    if (key === 'certType') {
+      if (IS_WINDOWS) {
+        isHKMTResidentPermit = content === 'J'
+        isForeignerPermanentResidence = content === 'I'
+        isLatestForeignerPermanentResidence = content === 'Y'
+      } else {
+        isHKMTResidentPermit = content === '2'
+        isForeignerPermanentResidence = content === '1'
+      }
+    }
+
+    if (hasChinese) console.log(`readCStringByChinese@${methodName}`, content)
+    else console.log(`ref.readCString@${methodName}`, content)
+
+    return true
+  }
+
+  function updateUserInformation() {
+    const { name, sex, sexCode, birthday, startDate, endDate, certType } = userInformation
+
+    if (isForeignerPermanentResidence || isLatestForeignerPermanentResidence) {
+      userInformation.foreignerEnglishName = name
+    }
+
+    if (!sexCode) {
+      userInformation.sexCode = (sex === '女') + 1
       userInformation.genderCode = userInformation.sexCode
     }
 
-    console.log(`readCStringByChinese@${methodName}`, content)
+    const endDateInstance = dayjs(endDate)
+    const birthdayDateInstance = dayjs(birthday)
+
+    userInformation.age = dayjs().diff(birthdayDateInstance, 'year')
+
+    userInformation.birthday = birthdayDateInstance.format('YYYY-MM-DD')
+    userInformation.startDate = dayjs(startDate).format('YYYY-MM-DD')
+
+    if (endDateInstance.isValid()) userInformation.endDate = endDateInstance.format('YYYY-MM-DD')
+
+    if (IS_WINDOWS) {
+      if (certType === '') userInformation.certTypeName = '身份证' // 红
+      else if (certType === 'I') userInformation.certTypeName = '外国人永居证' // 蓝
+      else if (certType === 'J') userInformation.certTypeName = '港澳台居民居住证' // 绿
+      else if (certType === 'Y') userInformation.certTypeName = '新版外国人' // 紫
+    } else {
+      if (certType === '0') userInformation.certTypeName = '身份证' // 红
+      else if (certType === '1') userInformation.certTypeName = '外国人永久居留身份证' // 蓝
+      else if (certType === '2') userInformation.certTypeName = '港澳台居民居住证' // 绿
+    }
+
+    userInformation.isHKMTResidentPermit = isHKMTResidentPermit
+    userInformation.isForeignerPermanentResidence = isForeignerPermanentResidence
+    userInformation.isLatestForeignerPermanentResidence = isLatestForeignerPermanentResidence
+
+    console.log(userInformation)
   }
 
-  handler('GetPeopleName', 'name', 'username')
-  handler('GetPeopleSex', 'sex', 'gender')
-  handler('GetPeopleNation', 'nation')
-  handler('GetDepartment', 'department')
-  handler('GetPeopleAddress', 'address', true)
+  invokeLibraryMethod('GetCertType', 'certType', void 0, true, false)
 
-  console.log('GetPeopleBirthday', linkedLibrary.GetPeopleBirthday(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleBirthday', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetPeopleBirthday===', readCString(contentCharArray), ref.readCString(contentCharArray.buffer))
+  invokeLibraryMethod('GetPeopleName', 'name', 'username')
+  invokeLibraryMethod('GetPeopleSex', 'sex', 'gender')
 
-  console.log('GetPeopleIDCode', linkedLibrary.GetPeopleIDCode(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleIDCode', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetPeopleIDCode===', readCString(contentCharArray), ref.readCString(contentCharArray.buffer))
+  invokeLibraryMethod('GetPeopleIDCode', 'cardNo', void 0, void 0, false)
+  invokeLibraryMethod('GetPeopleBirthday', 'birthday', void 0, void 0, false)
+  invokeLibraryMethod('GetStartDate', 'startDate', void 0, void 0, false)
+  invokeLibraryMethod('GetEndDate', 'endDate')
 
-  console.log('GetStartDate', linkedLibrary.GetStartDate(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetStartDate', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetStartDate===', readCString(contentCharArray), ref.readCString(contentCharArray.buffer))
+  if (isHKMTResidentPermit) invokeLibraryMethod('GetPassCheckID', 'passCheckID', void 0, true, false)
+  else invokeLibraryMethod('GetPeopleNation', 'nation')
 
-  console.log('GetEndDate', linkedLibrary.GetEndDate(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetEndDate', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetEndDate===', readCString(contentCharArray), ref.readCString(contentCharArray.buffer))
+  if (!isLatestForeignerPermanentResidence) invokeLibraryMethod('GetDepartment', 'department')
+
+  if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
+    invokeLibraryMethod('GetPeopleAddress', 'address')
+  }
+
+  if (isHKMTResidentPermit || isLatestForeignerPermanentResidence) {
+    if (IS_WINDOWS) {
+      result = linkedLibrary.GetIssuesNum(contentLengthBuffer)
+
+      if (result !== SUCCESS_CODE) {
+        console.log('GetIssuesNum', result)
+
+        return false
+      }
+
+      const issueNumber = contentLengthBuffer.deref()
+
+      console.log('deref@GetIssuesNum', issueNumber)
+
+      userInformation.issueNumber = issueNumber
+    } else invokeLibraryMethod('GetIssuesNum', 'issueNumber', void 0, void 0, false)
+  }
 
   // TODO GetFPDate
   console.log('GetFPDate', linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer))
   console.log('===GetFPDate', contentLengthBuffer.deref(), contentUCharArray)
-
-  console.log('GetCertType', linkedLibrary.GetCertType(contentUCharArray.buffer, contentLengthBuffer))
-  console.log('===GetCertType', contentLengthBuffer.deref(), contentUCharArray)
-  console.log('GetCertType===', readCStringByChinese(contentUCharArray))
-  console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
-
-  console.log('GetPassCheckID', linkedLibrary.GetPassCheckID(contentUCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPassCheckID', contentLengthBuffer.deref(), contentUCharArray)
-  console.log('GetPassCheckID===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
-
-  console.log('GetIssuesNum', linkedLibrary.GetIssuesNum(contentLengthBuffer))
-  console.log('===GetIssuesNum', contentLengthBuffer.deref())
 
   // TODO GetBMPData
   console.log('GetBMPData', linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer))
   console.log('===GetBMPData', contentLengthBuffer.deref(), contentUCharArray)
 
   if (IS_WINDOWS) {
-    console.log('GetPeopleChineseName', linkedLibrary.GetPeopleChineseName(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetPeopleChineseName', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetPeopleChineseName===', readCStringByChinese(contentUCharArray))
-    console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
+    invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
 
-    console.log('GetPeopleCertVersion', linkedLibrary.GetPeopleCertVersion(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetPeopleCertVersion', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetPeopleCertVersion===', readCStringByChinese(contentUCharArray))
-    console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
+    if (!isHKMTResidentPermit) invokeLibraryMethod('GetNationCode', 'nationCode', void 0, true, false)
 
-    console.log('GetSexCode', linkedLibrary.GetSexCode(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetSexCode', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetSexCode===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
+    if (isForeignerPermanentResidence || isLatestForeignerPermanentResidence) {
+      invokeLibraryMethod('GetPeopleChineseName ', 'foreignerChineseName', true)
+    }
 
-    console.log('GetNationCode', linkedLibrary.GetNationCode(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetNationCode', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetNationCode===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
+    if (isForeignerPermanentResidence) {
+      invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, true, false)
+    }
 
-    console.log('GetOldIDCardNumber', linkedLibrary.GetOldIDCardNumber(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetOldIDCardNumber', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetOldIDCardNumber===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
-
-    console.log('GetStandbyEName', linkedLibrary.GetStandbyEName(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetStandbyEName', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetStandbyEName===', readCStringByChinese(contentUCharArray))
-    console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
-
-    console.log('GetOldForeignerIDCode', linkedLibrary.GetOldForeignerIDCode(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetOldForeignerIDCode', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetOldForeignerIDCode===', readCStringByChinese(contentUCharArray))
-    console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
+    if (isLatestForeignerPermanentResidence) {
+      invokeLibraryMethod('GetStandbyEName', 'standbyEnglishName', void 0, true, false)
+      invokeLibraryMethod('GetOldIDCardNumber', 'foreignerOldCardNo', void 0, true, false)
+      invokeLibraryMethod('GetOldForeignerIDCode', 'foreignerOldIDCode', void 0, true, false)
+    }
   } else {
-    console.log('GetPeopleChineseName', linkedLibrary.GetPeopleChineseName(contentCharArray.buffer, contentLengthBuffer))
-    console.log('===GetPeopleChineseName', contentLengthBuffer.deref(), contentCharArray)
-    console.log('GetPeopleChineseName===', readCStringByChinese(contentCharArray))
-    console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
+    if (isForeignerPermanentResidence) {
+      invokeLibraryMethod('GetPeopleChineseName', 'chineseName')
+      invokeLibraryMethod('GetPeopleCertVersion', 'certVersion', void 0, false, false)
+    }
 
-    console.log('GetPeopleCertVersion', linkedLibrary.GetPeopleCertVersion(contentCharArray.buffer, contentLengthBuffer))
-    console.log('===GetPeopleCertVersion', contentLengthBuffer.deref(), contentCharArray)
-    console.log('GetPeopleCertVersion===', readCStringByChinese(contentCharArray))
-    console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
-
-    console.log('GetPeopleOldIDCardNumber', linkedLibrary.GetPeopleOldIDCardNumber(contentUCharArray.buffer, contentLengthBuffer))
-    console.log('===GetPeopleOldIDCardNumber', contentLengthBuffer.deref(), contentUCharArray)
-    console.log('GetPeopleOldIDCardNumber===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
+    invokeLibraryMethod('GetPeopleOldIDCardNumber', 'oldCardNo', void 0, true, false)
   }
 
-  console.log(userInformation)
+  updateUserInformation()
 
   console.log('CVR_Read_Content===========================end')
 }

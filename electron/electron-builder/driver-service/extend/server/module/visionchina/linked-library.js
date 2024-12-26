@@ -84,6 +84,8 @@ function loadLinkLibrary() {
 
       CVR_Read_FPContent: ['int', ['int']], // 读卡操作，含指纹
 
+      GetIssuesNum: ['int', ['char *', 'int *']], // 签发次数，4 字节
+
       GetPeopleChineseName: ['int', ['char *', 'int *']], // 得到外国人中文姓名
       GetPeopleCertVersion: ['int', ['char *', 'int *']], // 得到外国人证件版本
       // 重载版本 end
