@@ -18,21 +18,31 @@ const MAXIMUM_PATH_LENGTH = 2**15 // 32768
 const GENERAL_MEMORY_SIZE = 2**8 // 256
 const DEFAULT_MEMORY_SIZE = 2**16 // 65536
 
-function decodeByGB2312(buffer) {
+// GB2312 -> GBK -> GB18030
+function decodeByChinese(buffer, isLatestChinese = true) {
   if (!isString(buffer) && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer)
 
-  const content = iconv.decode(buffer, 'GB2312')
+  let codec = 'GB18030'
+
+  if (isLatestChinese == null) codec = 'GBK'
+  else if (!isLatestChinese) codec = 'GB2312'
+
+  const content = iconv.decode(buffer, codec)
 
   return content
 }
 
 function readCString(buffer, size, offset = 0) {
-  buffer = reinterpretByGB2312(buffer, size, offset, false)
+  if (isBoolean(size)) size = void 0
+
+  if (isBoolean(offset)) offset = 0
+
+  buffer = reinterpret(buffer, size, offset, false)
 
   return ref.readCString(buffer, 0)
 }
 
-function reinterpretByGB2312(buffer, size, offset = 0, needDecode = true) {
+function reinterpret(buffer, size, offset = 0, needDecode = true) {
   if (!isString(buffer) && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer)
 
   if (isBoolean(offset)) {
@@ -52,10 +62,18 @@ function reinterpretByGB2312(buffer, size, offset = 0, needDecode = true) {
 
   if (!needDecode) return buffer
 
-  return decodeByGB2312(buffer)
+  return decodeByChinese(buffer)
 }
 
-function reinterpretUntilZerosByGB2312(buffer, count = 1, offset = 0, needDecode = true) {
+function readCStringByChinese(buffer, count = 1, offset = 0) {
+  if (isBoolean(count)) count = 1
+
+  if (isBoolean(offset)) offset = 0
+
+  return reinterpretUntilZeros(buffer, count, offset)
+}
+
+function reinterpretUntilZeros(buffer, count = 1, offset = 0, needDecode = true) {
   if (!isString(buffer) && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer)
 
   if (isBoolean(offset)) {
@@ -75,12 +93,12 @@ function reinterpretUntilZerosByGB2312(buffer, count = 1, offset = 0, needDecode
 
   if (!needDecode) return buffer
 
-  return decodeByGB2312(buffer)
+  return decodeByChinese(buffer)
 }
 
-exports = module.exports = decodeByGB2312
+exports = module.exports = decodeByChinese
 
-exports.decodeByGB2312 = decodeByGB2312
+exports.decodeByChinese = decodeByChinese
 
 exports.CharArray = CharArray
 exports.UCharArray = UCharArray
@@ -91,6 +109,6 @@ exports.GENERAL_MEMORY_SIZE = GENERAL_MEMORY_SIZE
 exports.DEFAULT_MEMORY_SIZE = DEFAULT_MEMORY_SIZE
 
 exports.readCString = readCString
-exports.reinterpretByGB2312 = reinterpretByGB2312
-exports.readCStringByGB2312 = reinterpretUntilZerosByGB2312
-exports.reinterpretUntilZerosByGB2312 = reinterpretUntilZerosByGB2312
+exports.reinterpret = reinterpret
+exports.readCStringByChinese = readCStringByChinese
+exports.reinterpretUntilZeros = reinterpretUntilZeros

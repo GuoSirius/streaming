@@ -1,3 +1,4 @@
+const FAILURE_CODE = 0
 const SUCCESS_CODE = 1
 
 const BMP_DATA_BYTE_LENGTH = 38862
@@ -18,6 +19,7 @@ const PROTOCOL_TYPE = {
 }
 
 exports = module.exports = {
+  FAILURE_CODE,
   SUCCESS_CODE,
   BMP_DATA_BYTE_LENGTH,
   BMP_BASE64_BYTE_LENGTH,
