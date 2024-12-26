@@ -1,5 +1,10 @@
 const ref = require('ref-napi')
 
+const trim = require('lodash/trim')
+const isString = require('lodash/isString')
+const isBoolean = require('lodash/isBoolean')
+const isFunction = require('lodash/isFunction')
+
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
 
 const { copyLicenseFile } = require('../helper')
@@ -16,7 +21,7 @@ const {
 
 const { linkedLibrary, loadLinkLibrary } = require('./linked-library')
 
-const { FAILURE_CODE, SUCCESS_CODE, BMP_DATA_BYTE_LENGTH, PROTOCOL_TYPE } = require('./constant')
+const { FAILURE_CODE, SUCCESS_CODE, BMP_DATA_BYTE_LENGTH, PROTOCOL_TYPE, USB_PORT } = require('./constant')
 
 const moduleService = {}
 
@@ -29,18 +34,19 @@ function checkLicense() {
   if (!IS_WINDOWS) return true
 
   const licensePathUCharArray = new UCharArray(MAXIMUM_PATH_LENGTH)
-  const licensePathLengthBuffer = ref.alloc('int')
+  const licensePathLengthBuffer = ref.alloc('int', MAXIMUM_PATH_LENGTH)
 
-  console.log('GetLicensePath', linkedLibrary.GetLicensePath(licensePathUCharArray.buffer, licensePathLengthBuffer))
+  result = linkedLibrary.GetLicensePath(licensePathUCharArray.buffer, licensePathLengthBuffer)
+
+  if (result !== SUCCESS_CODE) {
+    console.log('GetLicensePath', result)
+
+    return false
+  }
 
   const licensePath = readCStringByChinese(licensePathUCharArray)
 
-  console.log('licensePathUCharArray===========================start')
-  console.log('licensePathLengthBuffer', licensePathLengthBuffer.deref())
-  console.log('reinterpret', reinterpret(licensePathUCharArray, licensePathLengthBuffer.deref() - 1))
-  console.log('readCStringByChinese', licensePath)
-  console.log('readCString', readCString(licensePathUCharArray, licensePathLengthBuffer.deref()))
-  console.log('licensePathUCharArray===========================end')
+  console.log('readCStringByChinese@GetLicensePath', licensePath)
 
   if (!licensePath) return false
 
@@ -48,32 +54,42 @@ function checkLicense() {
 }
 
 function open(responseAck, params, data, isBinary) {
-  console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
+  if (IS_WINDOWS) result = linkedLibrary.CVR_InitComm(USB_PORT)
+  else result = linkedLibrary.CVR_InitComm(ref.types.NULL, PROTOCOL_TYPE.USB_OTG)
 
-  if (IS_WINDOWS) console.log('CVR_InitComm', linkedLibrary.CVR_InitComm(1001))
-  else console.log('CVR_InitComm', linkedLibrary.CVR_InitComm(ref.types.NULL, PROTOCOL_TYPE.USB_OTG))
+  if (result !== SUCCESS_CODE) {
+    console.log('CVR_InitComm', result)
 
-  console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
+    return false
+  }
+
+  result = linkedLibrary.CVR_GetStatus()
+
+  if (result !== SUCCESS_CODE) {
+    console.log('CVR_GetStatus', result)
+
+    close()
+
+    return false
+  }
 
   // 05-03-20200724-0010495759-4123382953
   const samIDCharArray = new CharArray(GENERAL_MEMORY_SIZE)
-  const samIDLengthBuffer = ref.alloc('int')
+  const samIDLengthBuffer = ref.alloc('int', GENERAL_MEMORY_SIZE)
 
-  if (IS_WINDOWS) console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer))
-  else console.log('CVR_GetSAMID', linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer, samIDLengthBuffer))
+  if (IS_WINDOWS) result = linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer)
+  else result = linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer, samIDLengthBuffer)
 
-  console.log('samIDCharArray===========================start')
-  console.log('samIDLengthBuffer', samIDLengthBuffer.deref())
-  console.log('ref.readCString', ref.readCString(samIDCharArray.buffer))
-  console.log('readCString', readCString(samIDCharArray, samIDLengthBuffer.deref()))
-  console.log('reinterpret', reinterpret(samIDCharArray, samIDLengthBuffer.deref() -1 ))
-  console.log('readCStringByChinese', readCStringByChinese(samIDCharArray))
-  console.log(samIDCharArray.ref().deref())
-  console.log(ref.getType(samIDCharArray))
-  console.log('samIDCharArray===========================end')
+  if (result !== SUCCESS_CODE) {
+    console.log('CVR_GetSAMID', result)
 
-  console.log('CVR_Authenticate', linkedLibrary.CVR_Authenticate())
-  console.log('CVR_AuthenticateForNoJudge', linkedLibrary.CVR_AuthenticateForNoJudge())
+    return false
+  }
+
+  const samID = ref.readCString(samIDCharArray.buffer)
+
+  console.log('ref.readCString@CVR_GetSAMID', samID)
+  console.log('deref@samIDLengthBuffer', samIDLengthBuffer.deref())
 
   read()
 
@@ -83,32 +99,116 @@ function open(responseAck, params, data, isBinary) {
 }
 
 function read() {
-  console.log('CVR_Read_Content===========================start')
-
-  // if (IS_WINDOWS) console.log('CVR_Read_Content', linkedLibrary.CVR_Read_Content(1))
-  // else console.log('CVR_Read_Content', linkedLibrary.CVR_Read_Content(3))
-
-  if (IS_WINDOWS) console.log('CVR_Read_FPContent', linkedLibrary.CVR_Read_FPContent())
-  else console.log('CVR_Read_FPContent', linkedLibrary.CVR_Read_FPContent(7))
-
-  const contentLengthBuffer = ref.alloc('int')
   const contentCharArray = new CharArray(BMP_DATA_BYTE_LENGTH)
   const contentUCharArray = new UCharArray(BMP_DATA_BYTE_LENGTH)
+  const contentLengthBuffer = ref.alloc('int', BMP_DATA_BYTE_LENGTH)
 
-  console.log('GetPeopleName', linkedLibrary.GetPeopleName(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleName', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetPeopleName===', readCStringByChinese(contentCharArray))
-  console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
+  const userInformation = {
+    name: '',
+    username: '',
+    sex: '',
+    sexCode: 0,
+    gender: '',
+    genderCode: 0,
+    birthday: '',
+    age: 0,
+    nation: '',
+    nationCode: '',
+    cardNo: '',
+    addresss: '',
+    department: '',
+    startDate: '',
+    endDate: '',
+    avatar: null,
+    avatarImage: '',
+    avatarBase64: '',
+  }
 
-  console.log('GetPeopleSex', linkedLibrary.GetPeopleSex(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleSex', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetPeopleSex===', readCStringByChinese(contentCharArray))
-  console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
+  // result = linkedLibrary.CVR_Authenticate()
+  result = linkedLibrary.CVR_AuthenticateForNoJudge()
 
-  console.log('GetPeopleNation', linkedLibrary.GetPeopleNation(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleNation', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetPeopleNation===', readCStringByChinese(contentCharArray))
-  console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
+  if (result !== SUCCESS_CODE) {
+    // console.log('CVR_Authenticate', result)
+    console.log('CVR_AuthenticateForNoJudge', result)
+
+    return false
+  }
+
+  if (IS_WINDOWS) result = linkedLibrary.CVR_Read_Content(1)
+  else result = linkedLibrary.CVR_Read_Content(3)
+
+  if (result !== SUCCESS_CODE) {
+    console.log('CVR_Read_Content', result)
+
+    return false
+  }
+
+  // if (IS_WINDOWS) result = linkedLibrary.CVR_Read_FPContent()
+  // else result = linkedLibrary.CVR_Read_FPContent(7)
+
+  // if (result !== SUCCESS_CODE) {
+  //   console.log('CVR_Read_FPContent', result)
+
+  //   return false
+  // }
+
+  console.log('CVR_Read_Content===========================start')
+
+  function handler(methodName, key = '', aliasKey = '', isUnsigned = false) {
+    if (!isFunction(linkedLibrary[methodName])) {
+      console.log(`指定方法 ${methodName} 不存在`)
+
+      return false
+    }
+
+    if (isBoolean(aliasKey)) {
+      isUnsigned = aliasKey
+      aliasKey = ''
+    } else if (isBoolean(key)) {
+      isUnsigned = key
+      key = ''
+    }
+
+    if (!isString(key)) key = ''
+
+    if (!isString(aliasKey)) aliasKey = ''
+
+    key = trim(key)
+    aliasKey = trim(aliasKey)
+
+    ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
+
+    if (isUnsigned) result = linkedLibrary[methodName](contentUCharArray.buffer, contentLengthBuffer)
+    else result = linkedLibrary[methodName](contentCharArray.buffer, contentLengthBuffer)
+
+    if (result !== SUCCESS_CODE) {
+      console.log(methodName, result)
+
+      return false
+    }
+
+    let content = null
+
+    if (isUnsigned) content = readCStringByChinese(contentUCharArray)
+    else content = readCStringByChinese(contentCharArray)
+
+    if (key) userInformation[key] = content
+
+    if (aliasKey) userInformation[aliasKey] = content
+
+    if (key === 'sex') {
+      userInformation.sexCode = (content === '女') + 1
+      userInformation.genderCode = userInformation.sexCode
+    }
+
+    console.log(`readCStringByChinese@${methodName}`, content)
+  }
+
+  handler('GetPeopleName', 'name', 'username')
+  handler('GetPeopleSex', 'sex', 'gender')
+  handler('GetPeopleNation', 'nation')
+  handler('GetDepartment', 'department')
+  handler('GetPeopleAddress', 'address', true)
 
   console.log('GetPeopleBirthday', linkedLibrary.GetPeopleBirthday(contentCharArray.buffer, contentLengthBuffer))
   console.log('===GetPeopleBirthday', contentLengthBuffer.deref(), contentCharArray)
@@ -117,11 +217,6 @@ function read() {
   console.log('GetPeopleIDCode', linkedLibrary.GetPeopleIDCode(contentCharArray.buffer, contentLengthBuffer))
   console.log('===GetPeopleIDCode', contentLengthBuffer.deref(), contentCharArray)
   console.log('GetPeopleIDCode===', readCString(contentCharArray), ref.readCString(contentCharArray.buffer))
-
-  console.log('GetDepartment', linkedLibrary.GetDepartment(contentCharArray.buffer, contentLengthBuffer))
-  console.log('===GetDepartment', contentLengthBuffer.deref(), contentCharArray)
-  console.log('GetDepartment===', readCStringByChinese(contentCharArray))
-  console.log('reinterpret', reinterpret(contentCharArray, contentLengthBuffer.deref() - 1))
 
   console.log('GetStartDate', linkedLibrary.GetStartDate(contentCharArray.buffer, contentLengthBuffer))
   console.log('===GetStartDate', contentLengthBuffer.deref(), contentCharArray)
@@ -143,11 +238,6 @@ function read() {
   console.log('GetPassCheckID', linkedLibrary.GetPassCheckID(contentUCharArray.buffer, contentLengthBuffer))
   console.log('===GetPassCheckID', contentLengthBuffer.deref(), contentUCharArray)
   console.log('GetPassCheckID===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
-
-  console.log('GetPeopleAddress', linkedLibrary.GetPeopleAddress(contentUCharArray.buffer, contentLengthBuffer))
-  console.log('===GetPeopleAddress', contentLengthBuffer.deref(), contentUCharArray)
-  console.log('GetPeopleAddress===', readCStringByChinese(contentUCharArray))
-  console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
 
   console.log('GetIssuesNum', linkedLibrary.GetIssuesNum(contentLengthBuffer))
   console.log('===GetIssuesNum', contentLengthBuffer.deref())
@@ -188,13 +278,6 @@ function read() {
     console.log('===GetOldForeignerIDCode', contentLengthBuffer.deref(), contentUCharArray)
     console.log('GetOldForeignerIDCode===', readCStringByChinese(contentUCharArray))
     console.log('reinterpret', reinterpret(contentUCharArray, contentLengthBuffer.deref() - 1))
-
-    // GetJpgData: ['int', ['uchar *', 'int *']], // 获取jpg二进制数据
-    // Getbase64JpgData: ['int', ['uchar *', 'int *']], // U 得到头像照片 jpg 的 base64 编码，不超过 38862*2 字节
-    // Getbase64BMPData: ['int', ['uchar *', 'int *']], // U 得到头像照片 base64 编码，不超过 38862*4 字节
-    // console.log('GetBMPData', linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer))
-    // console.log('===GetBMPData', contentLengthBuffer.deref(), contentUCharArray)
-
   } else {
     console.log('GetPeopleChineseName', linkedLibrary.GetPeopleChineseName(contentCharArray.buffer, contentLengthBuffer))
     console.log('===GetPeopleChineseName', contentLengthBuffer.deref(), contentCharArray)
@@ -211,12 +294,19 @@ function read() {
     console.log('GetPeopleOldIDCardNumber===', readCString(contentUCharArray), ref.readCString(contentUCharArray.buffer))
   }
 
+  console.log(userInformation)
+
   console.log('CVR_Read_Content===========================end')
 }
 
 function close() {
-  console.log('CVR_CloseComm', linkedLibrary.CVR_CloseComm())
-  console.log('CVR_GetStatus', linkedLibrary.CVR_GetStatus())
+  result = linkedLibrary.CVR_CloseComm()
+
+  if (result === SUCCESS_CODE) return true
+
+  console.log('CVR_CloseComm', result)
+
+  return false
 }
 
 exports = module.exports = open

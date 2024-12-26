@@ -18,6 +18,9 @@ const PROTOCOL_TYPE = {
   USB_HID: 3
 }
 
+// 1001 ~ 1016
+const USB_PORT = 1001
+
 exports = module.exports = {
   FAILURE_CODE,
   SUCCESS_CODE,
@@ -25,5 +28,6 @@ exports = module.exports = {
   BMP_BASE64_BYTE_LENGTH,
   JPG_BASE64_BYTE_LENGTH,
   CERTIFICATE_TYPE,
-  PROTOCOL_TYPE
+  PROTOCOL_TYPE,
+  USB_PORT
 }
