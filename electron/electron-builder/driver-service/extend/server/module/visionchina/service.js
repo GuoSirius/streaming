@@ -303,7 +303,7 @@ function read(responseAck, params, data, isBinary) {
     userInformation.isForeignerPermanentResidence = isForeignerPermanentResidence
     userInformation.isLatestForeignerPermanentResidence = isLatestForeignerPermanentResidence
 
-    console.log(userInformation)
+    // console.log(userInformation)
   }
 
   invokeLibraryMethod('GetCertType', 'certType', void 0, true, false)
@@ -439,6 +439,7 @@ function close(responseAck, params, data, isBinary) {
 exports = module.exports = open
 
 exports.open = open
+
 exports.read = read
 exports.close = close
 

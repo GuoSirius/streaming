@@ -1,5 +1,8 @@
 const merge = require('lodash/merge')
 const noop = require('lodash/noop')
+const trim = require('lodash/trim')
+const forEach = require('lodash/forEach')
+const castArray = require('lodash/castArray')
 const isString = require('lodash/isString')
 const isInteger = require('lodash/isInteger')
 const isBoolean = require('lodash/isBoolean')
@@ -29,10 +32,12 @@ function sendMessage(websocket, data = '') {
 }
 
 function createResponseAck(data, callback) {
+  if (isFunction(data)) callback = data
+
   if (!isPlainObject(data)) data = {}
 
   if (!isFunction(callback)) {
-    if (isFunction(callback?.json)) callback = response.json.bind(response)
+    if (isFunction(callback?.json)) callback = callback.json.bind(callback)
     else callback = noop
   }
 
@@ -84,8 +89,55 @@ function createResponseAck(data, callback) {
   return responseAck
 }
 
+function registerModuleService(router, moduleService, httpGETMethodLists = []) {
+  if (!isFunction(router) || !isFunction(router.get) || !isFunction(router.post)) return false
+
+  if (!isPlainObject(moduleService)) moduleService = {}
+
+  httpGETMethodLists = castArray(httpGETMethodLists)
+    .filter(item => !!item && isString(item))
+    .map(item => trim(item))
+    .filter(item => !!item)
+
+  forEach(moduleService, (method, methodName) => {
+    const isGetMethod = httpGETMethodLists.includes(methodName)
+
+    const httpMethod = isGetMethod ? 'get' : 'post'
+
+    const path = `/${methodName}`
+
+    router[httpMethod](path, (request, response, next) => {
+      const { path, baseUrl, originalUrl, headers, params, query, body } = request
+
+      const module = trim(baseUrl, ' /')
+      const parameter = isGetMethod ? query : body
+
+      const responseAck = createResponseAck(null, response)
+
+      console.log(httpMethod, path, baseUrl, originalUrl, headers, params, query, body)
+
+      if (!isFunction(method)) {
+        const message = `指定模块方法 ${module}@${methodName} 不存在！！！`
+
+        console.log(message)
+
+        responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
+
+        return
+      }
+
+      try {
+        method(responseAck, parameter)
+      } catch (error) {
+        console.log(error)
+      }
+    })
+  })
+}
+
 exports = module.exports = sendMessage
 
 exports.sendMessage = sendMessage
 
 exports.createResponseAck = createResponseAck
+exports.registerModuleService = registerModuleService

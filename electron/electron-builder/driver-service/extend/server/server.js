@@ -82,24 +82,9 @@ app.use(helmet())
 // https://github.com/expressjs/cookie-parser?tab=readme-ov-file#cookieparsersecret-options
 app.use(cookieParser())
 
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserrawoptions
-app.use(bodyParser.raw({
-  type: 'application/octet-stream',
-  inflate: true,
-  limit: '1024kb'
-}))
-
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparsertextoptions
-app.use(bodyParser.text({
-  type: 'text/plain',
-  inflate: true,
-  limit: '1024kb',
-  defaultCharset: 'utf-8'
-}))
-
 // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserjsonoptions
 app.use(bodyParser.json({
-  type: 'application/json',
+  type: ['application/json', '*/json'],
   inflate: true,
   strict: true,
   limit: '1024kb'
@@ -107,7 +92,7 @@ app.use(bodyParser.json({
 
 // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserurlencodedoptions
 app.use(bodyParser.urlencoded({
-  type: 'application/x-www-form-urlencoded',
+  type: ['application/x-www-form-urlencoded', '*/x-www-form-urlencoded'],
   depth: 32,
   extended: true,
   inflate: true,
@@ -115,6 +100,21 @@ app.use(bodyParser.urlencoded({
   parameterLimit: 1000,
   defaultCharset: 'utf-8',
   interpretNumericEntities: true
+}))
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparsertextoptions
+app.use(bodyParser.text({
+  type: ['text/plain', 'text/*'],
+  inflate: true,
+  limit: '1024kb',
+  defaultCharset: 'utf-8'
+}))
+
+// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserrawoptions
+app.use(bodyParser.raw({
+  type: ['application/octet-stream', 'application/*', '*/*'],
+  inflate: true,
+  limit: '1024kb'
 }))
 
 // https://github.com/expressjs/morgan?tab=readme-ov-file#split--dual-logging
@@ -263,8 +263,6 @@ websocketServer.on('connection', function connection(websocket, request) {
 
       console.log(message)
 
-      responseAck(true)
-      responseAck([1, 2, 3])
       responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
 
       return
