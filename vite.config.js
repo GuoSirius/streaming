@@ -10,8 +10,14 @@ import commonjsExternals from 'vite-plugin-commonjs-externals'
 
 const commonjsPackages = []
 
-const NODE_MAJOR_VERSION = 'node20'
+const NODE_MAJOR_VERSION = 'node22'
 const LIBRARY_MAP = {
+  Visionchina: {
+    entry: resolve(__dirname, 'electron/electron-builder/driver-service/extend/server/server.js'),
+    name: 'Visionchina',
+    fileName: 'visionchina',
+    target: NODE_MAJOR_VERSION,
+  },
   JSVendors: {
     entry: resolve(__dirname, 'electron/vendors/js-esm-module.js'),
     name: 'JSVendors',

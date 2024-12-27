@@ -5,6 +5,7 @@ const fsExtra = require('fs-extra')
 const ref = require('ref-napi')
 
 const dayjs = require('dayjs')
+const { fromUint8Array } = require('js-base64')
 
 const trim = require('lodash/trim')
 const isString = require('lodash/isString')
@@ -97,14 +98,14 @@ function open(responseAck, params, data, isBinary) {
   console.log('ref.readCString@CVR_GetSAMID', samID)
   console.log('deref@samIDLengthBuffer', samIDLengthBuffer.deref())
 
-  read()
+  const userInformation = read()
 
   close()
 
-  responseAck.json(linkedLibrary)
+  responseAck.json(userInformation)
 }
 
-function read() {
+function read(responseAck, params, data, isBinary) {
   const contentCharArray = new CharArray(BMP_DATA_BYTE_LENGTH)
   const contentUCharArray = new UCharArray(BMP_DATA_BYTE_LENGTH)
   const contentLengthBuffer = ref.alloc('int', BMP_DATA_BYTE_LENGTH)
@@ -132,12 +133,13 @@ function read() {
     foreignerCertVersion: '',
     passCheckID: '',
     issueNumber: 0,
-    addresss: '',
-    appendAddresss: '',
+    address: '',
+    appendAddress: '',
     department: '',
     startDate: '',
     endDate: '',
     avatar: null,
+    avatarPrefix: 'data:image/bmp;base64,',
     avatarData: [],
     avatarImage: '',
     avatarBase64: '',
@@ -248,7 +250,19 @@ function read() {
   }
 
   function updateUserInformation() {
-    const { name, sex, sexCode, birthday, startDate, endDate, certType } = userInformation
+    const {
+      name,
+      sex,
+      sexCode,
+      birthday,
+      startDate,
+      endDate,
+      certType,
+      avatar,
+      avatarPrefix,
+      avatarImage,
+      avatarBase64
+    } = userInformation
 
     if (isForeignerPermanentResidence || isLatestForeignerPermanentResidence) {
       userInformation.foreignerEnglishName = name
@@ -278,6 +292,11 @@ function read() {
       if (certType === '0') userInformation.certTypeName = '身份证' // 红
       else if (certType === '1') userInformation.certTypeName = '外国人永久居留身份证' // 蓝
       else if (certType === '2') userInformation.certTypeName = '港澳台居民居住证' // 绿
+    }
+
+    if (avatarBase64) {
+      userInformation.avatarImage = avatarPrefix + avatarBase64
+      userInformation.avatar = userInformation.avatarImage
     }
 
     userInformation.isHKMTResidentPermit = isHKMTResidentPermit
@@ -341,21 +360,37 @@ function read() {
     fingerprintData = Buffer.from(fingerprintData)
 
     // userInformation.fingerprintData = fingerprintData
-    userInformation.fingerprintData = new Uint8Array(fingerprintData)
+    userInformation.fingerprintData = Array.from(fingerprintData)
 
-    console.log('reinterpret@GetFPDate', fingerprintData)
+    console.log('ref.reinterpret@GetFPDate', fingerprintData)
   }
 
   // TODO isForeignerPermanentResidence???
   ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
-  console.log('GetBMPData', linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer))
-  console.log('===GetBMPData', contentLengthBuffer.deref(), contentUCharArray)
+
+  result = linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer)
+
+  console.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
+
+  if (result !== SUCCESS_CODE) {
+    console.log('GetBMPData', result)
+
+    return false
+  }
+
+  let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+
+  avatarBmpBuffer = Buffer.from(avatarBmpBuffer)
+
+  const avatarBmpUint8Array = new Uint8Array(avatarBmpBuffer)
+  const avatarBase64 = fromUint8Array(avatarBmpUint8Array)
+
+  userInformation.avatarBase64 = avatarBase64
 
   const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
 
   fsExtra.ensureFileSync(filename)
-
-  fsExtra.outputFileSync(filename, reinterpret(contentUCharArray, contentLengthBuffer.deref(), false))
+  fsExtra.outputFileSync(filename, avatarBmpBuffer)
 
   if (IS_WINDOWS) {
     invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
@@ -387,9 +422,11 @@ function read() {
   updateUserInformation()
 
   console.log('CVR_Read_Content===========================end')
+
+  return  userInformation
 }
 
-function close() {
+function close(responseAck, params, data, isBinary) {
   result = linkedLibrary.CVR_CloseComm()
 
   if (result === SUCCESS_CODE) return true

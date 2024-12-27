@@ -32,6 +32,7 @@ const hasIn = require('lodash/hasIn')
 const isArray = require('lodash/isArray')
 const isString = require('lodash/isString')
 const isInteger = require('lodash/isInteger')
+const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
@@ -283,14 +284,21 @@ websocketServer.on('connection', function connection(websocket, request) {
     responseAck.json = function(data, code, message) {
       let result = { data }
 
-      if (isPlainObject(code)) result = merge({}, code, { message }, result)
-      else if (isString(code)) message = code
+      if (isBoolean(code)) {
+        if (code) code = exceptionMap.SUCCESS_CODE
+        else code = exceptionMap.FAILURE_CODE
+      } else if (isString(code)) {
+        if (isPlainObject(message)) message = merge({ message: code }, message)
+        else if (!isString(message)) message = code
+      }
 
-      if (!isInteger(code)) code = void 0
+      if (isInteger(code)) code = { code }
+      else if (!isPlainObject(code)) code = void 0
 
-      if (!isString(message)) message = void 0
+      if (isString(message)) message = { message }
+      else if (!isPlainObject(message)) message = void 0
 
-      result = merge({ code, message }, result)
+      result = merge({}, code, message, result)
 
       return responseAck(result)
     }
