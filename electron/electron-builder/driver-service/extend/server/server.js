@@ -27,20 +27,16 @@ const express = require('express')
 const bodyParser = require('body-parser')
 const cookieParser = require('cookie-parser')
 
-const merge = require('lodash/merge')
 const hasIn = require('lodash/hasIn')
-const isArray = require('lodash/isArray')
-const isString = require('lodash/isString')
-const isInteger = require('lodash/isInteger')
-const isBoolean = require('lodash/isBoolean')
+const partial = require('lodash/partial')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
 const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
 
 const exceptionMap = require('./exception')
-const { sendMessage } = require('./helper')
 const { mountRoute, moduleServiceMap } = require('./route')
+const { sendMessage, createResponseAck } = require('./helper')
 
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
 
@@ -260,48 +256,7 @@ websocketServer.on('connection', function connection(websocket, request) {
     const moduleService = moduleServiceMap[module]
     const method = moduleService?.[operation]
 
-    function responseAck(result) {
-      result = result == null ? {} : result
-
-      if (!isPlainObject(result)) return sendMessage(websocket, result)
-
-      result = merge({
-        code: exceptionMap.SUCCESS_CODE,
-        // message: exceptionMap.SUCCESS_MESSAGE,
-        // errorCode: exceptionMap.SUCCESS_CODE,
-        data: {}
-      }, result, { module, operation, params, uniqueId, model, version })
-
-      const { code, message } = result
-
-      const _message = message ?? exceptionMap[code] ?? ''
-
-      result.message = _message
-
-      return sendMessage(websocket, result)
-    }
-
-    responseAck.json = function(data, code, message) {
-      let result = { data }
-
-      if (isBoolean(code)) {
-        if (code) code = exceptionMap.SUCCESS_CODE
-        else code = exceptionMap.FAILURE_CODE
-      } else if (isString(code)) {
-        if (isPlainObject(message)) message = merge({ message: code }, message)
-        else if (!isString(message)) message = code
-      }
-
-      if (isInteger(code)) code = { code }
-      else if (!isPlainObject(code)) code = void 0
-
-      if (isString(message)) message = { message }
-      else if (!isPlainObject(message)) message = void 0
-
-      result = merge({}, code, message, result)
-
-      return responseAck(result)
-    }
+    const responseAck = createResponseAck(data, partial(sendMessage, websocket))
 
     if (!isFunction(method)) {
       const message = `指定模块方法 ${module}@${operation} 不存在！！！`

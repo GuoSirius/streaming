@@ -98,9 +98,9 @@ function open(responseAck, params, data, isBinary) {
   console.log('ref.readCString@CVR_GetSAMID', samID)
   console.log('deref@samIDLengthBuffer', samIDLengthBuffer.deref())
 
-  const userInformation = read()
+  const userInformation = read(responseAck, params, data, isBinary)
 
-  close()
+  close(responseAck, params, data, isBinary)
 
   responseAck.json(userInformation)
 }
@@ -387,10 +387,10 @@ function read(responseAck, params, data, isBinary) {
 
   userInformation.avatarBase64 = avatarBase64
 
-  const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
+  // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
 
-  fsExtra.ensureFileSync(filename)
-  fsExtra.outputFileSync(filename, avatarBmpBuffer)
+  // fsExtra.ensureFileSync(filename)
+  // fsExtra.outputFileSync(filename, avatarBmpBuffer)
 
   if (IS_WINDOWS) {
     invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
