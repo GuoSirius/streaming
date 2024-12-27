@@ -49,9 +49,9 @@ function createResponseAck(data, callback) {
     if (!isPlainObject(result)) return callback(result)
 
     result = merge({
-      code: exceptionMap.SUCCESS_CODE,
-      // message: exceptionMap.SUCCESS_MESSAGE,
-      // errorCode: exceptionMap.SUCCESS_CODE,
+      code: exceptionMap.SUCCESS_CODE, // 标识 请求是否正常
+      // message: exceptionMap.SUCCESS_MESSAGE, // 提示信息
+      // errorCode: exceptionMap.SUCCESS_CODE, // 标识 业务是否正常
       data: {}
     }, result, { module, operation, params, uniqueId, model, version })
 
@@ -116,23 +116,27 @@ function registerModuleService(router, moduleService, httpGETMethodLists = []) {
 
       console.log(httpMethod, path, baseUrl, originalUrl, headers, params, query, body)
 
-      if (!isFunction(method)) {
-        const message = `指定模块方法 ${module}@${methodName} 不存在！！！`
+      const message = `指定模块方法 ${module}@${methodName} 不存在！！！`
 
-        console.log(message)
-
-        responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
-
-        return
-      }
-
-      try {
-        method(responseAck, parameter)
-      } catch (error) {
-        console.log(error)
-      }
+      unifyResponseAck(method, responseAck, message, parameter)
     })
   })
+}
+
+function unifyResponseAck(method, responseAck, message, ...rest) {
+  if (!isFunction(method)) {
+    console.log(message)
+
+    if (isFunction(responseAck)) responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
+
+    return
+  }
+
+  try {
+    method(responseAck, ...rest)
+  } catch (error) {
+    console.log(error)
+  }
 }
 
 exports = module.exports = sendMessage
@@ -141,3 +145,4 @@ exports.sendMessage = sendMessage
 
 exports.createResponseAck = createResponseAck
 exports.registerModuleService = registerModuleService
+exports.unifyResponseAck = unifyResponseAck

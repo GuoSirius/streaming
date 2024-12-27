@@ -258,21 +258,9 @@ websocketServer.on('connection', function connection(websocket, request) {
 
     const responseAck = createResponseAck(data, partial(sendMessage, websocket))
 
-    if (!isFunction(method)) {
-      const message = `指定模块方法 ${module}@${operation} 不存在！！！`
+    const message = `指定模块方法 ${module}@${operation} 不存在！！！`
 
-      console.log(message)
-
-      responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
-
-      return
-    }
-
-    try {
-      method(responseAck, params, data, isBinary)
-    } catch (error) {
-      console.log(error)
-    }
+    unifyResponseAck(method, responseAck, message, params, data, isBinary)
   })
 })
 
