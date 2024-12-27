@@ -13,6 +13,7 @@ const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
+const { getResponseAck } = require('../../helper')
 
 const { copyLicenseFile } = require('../helper')
 const {
@@ -33,6 +34,7 @@ const { FAILURE_CODE, SUCCESS_CODE, BMP_DATA_BYTE_LENGTH, PROTOCOL_TYPE, USB_POR
 const moduleService = {}
 
 let result = FAILURE_CODE
+
 let isBusy = !checkLicense()
 
 let isOpened = false
@@ -60,25 +62,75 @@ function checkLicense() {
   return copyLicenseFile(__dirname, 'license.dat', licensePath)
 }
 
-function open(responseAck, params, data, isBinary) {
+function checkConnectionStatus(responseAck) {
+  responseAck = getResponseAck(responseAck)
+
+  if (isOpened) return true
+
+  responseAck({}, false, 'PC与华视电子第二代居民身份证阅读器尚未连接，请先连接')
+
+  return false
+}
+
+function connect(responseAck, params, data, isBinary) {
+  responseAck = getResponseAck(responseAck)
+
+  if (isOpened) {
+    responseAck({}, true, 'PC与华视电子第二代居民身份证阅读器已连接，请勿重复操作')
+
+    return true
+  }
+
   if (IS_WINDOWS) result = linkedLibrary.CVR_InitComm(USB_PORT)
   else result = linkedLibrary.CVR_InitComm(ref.types.NULL, PROTOCOL_TYPE.USB_OTG)
 
   if (result !== SUCCESS_CODE) {
-    console.log('CVR_InitComm', result)
+    if (IS_WINDOWS) {
+      if (result === 2) responseAck({}, false, { errorCode: result, message: '端口打开失败' })
+      else if (result === 0) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未知错误' })
+      else if (result === -2) responseAck({}, false, { errorCode: result, message: '动态库加载失败' })
+      else responseAck({}, null, { errorCode: result })
 
-    return false
+      return false
+    } else if (result !== 2) {
+      // if (result === 2) responseAck({}, true, { errorCode: result, message: '重复操作，设备已打开' })
+      if (result === 3) responseAck({}, false, { errorCode: result, message: '未识别的协议类型' })
+      else if (result === 4) responseAck({}, false, { errorCode: result, message: '打开设备路径文件失败' })
+      else if (result === 5) responseAck({}, false, { errorCode: result, message: '设备初始化失败' })
+      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未知错误' })
+      else responseAck({}, null, { errorCode: result })
+
+      return false
+    }
   }
 
   result = linkedLibrary.CVR_GetStatus()
 
   if (result !== SUCCESS_CODE) {
-    console.log('CVR_GetStatus', result)
+    if (IS_WINDOWS) {
+      if (result === -1) responseAck({}, false, { errorCode: result, message: '状态异常' })
+      else responseAck({}, null, { errorCode: result })
+    } else {
+      if (result === 0) responseAck({}, false, { errorCode: result, message: '状态异常' })
+      else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+      else responseAck({}, null, { errorCode: result })
+    }
 
-    close()
+    disconnect()
 
     return false
   }
+
+  isOpened = true
+
+  responseAck({}, true, { errorCode: result, message: 'PC与华视电子第二代居民身份证阅读器已连接' })
+}
+
+function readSamID(responseAck, params, data, isBinary) {
+  if (!checkConnectionStatus(responseAck)) return false
+
+  responseAck = getResponseAck(responseAck)
 
   // 05-03-20200724-0010495759-4123382953
   const samIDCharArray = new CharArray(GENERAL_MEMORY_SIZE)
@@ -88,24 +140,25 @@ function open(responseAck, params, data, isBinary) {
   else result = linkedLibrary.CVR_GetSAMID(samIDCharArray.buffer, samIDLengthBuffer)
 
   if (result !== SUCCESS_CODE) {
-    console.log('CVR_GetSAMID', result)
+    if (IS_WINDOWS) {
+      if (result === 0) responseAck({}, false, { errorCode: result, message: '读安全模块号失败' })
+      else responseAck({}, null, { errorCode: result })
+    } else {
+      if (result === -2) responseAck({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
+      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === 0) responseAck({}, false, { errorCode: result, message: '读安全模块号失败' })
+      else responseAck({}, null, { errorCode: result })
+    }
 
     return false
   }
 
   const samID = ref.readCString(samIDCharArray.buffer)
 
-  console.log('ref.readCString@CVR_GetSAMID', samID)
-  console.log('deref@samIDLengthBuffer', samIDLengthBuffer.deref())
-
-  const userInformation = read(responseAck, params, data, isBinary)
-
-  close(responseAck, params, data, isBinary)
-
-  responseAck.json(userInformation)
+  responseAck({ samID }, true, { errorCode: result, message: '成功读取安全模块号' })
 }
 
-function read(responseAck, params, data, isBinary) {
+function readCard(responseAck, params, data, isBinary) {
   const contentCharArray = new CharArray(BMP_DATA_BYTE_LENGTH)
   const contentUCharArray = new UCharArray(BMP_DATA_BYTE_LENGTH)
   const contentLengthBuffer = ref.alloc('int', BMP_DATA_BYTE_LENGTH)
@@ -423,28 +476,60 @@ function read(responseAck, params, data, isBinary) {
 
   console.log('CVR_Read_Content===========================end')
 
+  responseAck.json(userInformation)
+
   return  userInformation
 }
 
-function close(responseAck, params, data, isBinary) {
+function disconnect(responseAck, params, data, isBinary) {
+  responseAck = getResponseAck(responseAck)
+
+  if (!isOpened) {
+    responseAck({}, true, 'PC到阅读器的连接早已关闭，请勿重复操作')
+
+    return true
+  }
+
   result = linkedLibrary.CVR_CloseComm()
 
-  if (result === SUCCESS_CODE) return true
+  if (result === SUCCESS_CODE) {
+    isOpened = false
 
-  console.log('CVR_CloseComm', result)
+    if (responseAck) responseAck({}, true, { errorCode: result, message: '已关闭PC到阅读器的连接' })
+
+    return true
+  }
+
+  if (IS_WINDOWS) {
+    if (result === 0) responseAck({}, false, { errorCode: result, message: '端口号不合法' })
+    else if (result === -1) {
+      isOpened = false
+
+      responseAck({}, true, { errorCode: result, message: '端口已经关闭' })
+
+      return true
+    } else if (result === -2) responseAck({}, false, { errorCode: result, message: '动态库加载失败' })
+    else responseAck({}, null, { errorCode: result })
+  } else {
+    if (result === 0) responseAck({}, false, { errorCode: result, message: '关闭失败' })
+    else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+    else responseAck({}, null, { errorCode: result })
+  }
 
   return false
 }
 
-exports = module.exports = open
+exports = module.exports = connect
 
-exports.open = open
+exports.connect = connect
 
-exports.read = read
-exports.close = close
+exports.readSamID = readSamID
+exports.readCard = readCard
+exports.disconnect = disconnect
 
 exports.moduleService = moduleService
 
-moduleService.open = open
-moduleService.read = read
-moduleService.close = close
+moduleService.connect = connect
+moduleService.readSamID = readSamID
+moduleService.readCard = readCard
+moduleService.disconnect = disconnect

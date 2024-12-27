@@ -31,6 +31,30 @@ function sendMessage(websocket, data = '') {
   return true
 }
 
+function getResponseAck(responseAck, needJSON = true) {
+  if (!isFunction(responseAck)) return null
+
+  if (!needJSON) return responseAck
+
+  return getResponseAck(responseAck.json, false)
+}
+
+function unifyResponseAck(method, responseAck, message, ...rest) {
+  if (!isFunction(method)) {
+    console.log(message)
+
+    if (isFunction(responseAck)) responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
+
+    return
+  }
+
+  try {
+    method(responseAck, ...rest)
+  } catch (error) {
+    console.log(error)
+  }
+}
+
 function createResponseAck(data, callback) {
   if (isFunction(data)) callback = data
 
@@ -73,7 +97,7 @@ function createResponseAck(data, callback) {
     } else if (isString(code)) {
       if (isPlainObject(message)) message = merge({ message: code }, message)
       else if (!isString(message)) message = code
-    }
+    } else if (code === null) code = exceptionMap.UNKNOWN_CODE
 
     if (isInteger(code)) code = { code }
     else if (!isPlainObject(code)) code = void 0
@@ -123,26 +147,11 @@ function registerModuleService(router, moduleService, httpGETMethodLists = []) {
   })
 }
 
-function unifyResponseAck(method, responseAck, message, ...rest) {
-  if (!isFunction(method)) {
-    console.log(message)
-
-    if (isFunction(responseAck)) responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
-
-    return
-  }
-
-  try {
-    method(responseAck, ...rest)
-  } catch (error) {
-    console.log(error)
-  }
-}
-
 exports = module.exports = sendMessage
 
 exports.sendMessage = sendMessage
 
+exports.getResponseAck = getResponseAck
+exports.unifyResponseAck = unifyResponseAck
 exports.createResponseAck = createResponseAck
 exports.registerModuleService = registerModuleService
-exports.unifyResponseAck = unifyResponseAck

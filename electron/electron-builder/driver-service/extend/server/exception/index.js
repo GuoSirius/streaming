@@ -34,6 +34,10 @@ function loadExceptionMap() {
   return loadExceptionMap
 }
 
+loadExceptionMap.UNKNOWN_CODE = 1
+loadExceptionMap.UNKNOWN_MESSAGE = 'UNKNOWN'
+loadExceptionMap[loadExceptionMap.UNKNOWN_CODE] = loadExceptionMap.UNKNOWN_MESSAGE
+
 loadExceptionMap.SUCCESS_CODE = 0
 loadExceptionMap.SUCCESS_MESSAGE = 'SUCCESS'
 loadExceptionMap[loadExceptionMap.SUCCESS_CODE] = loadExceptionMap.SUCCESS_MESSAGE

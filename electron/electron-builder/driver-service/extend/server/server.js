@@ -36,7 +36,7 @@ const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendo
 
 const exceptionMap = require('./exception')
 const { mountRoute, moduleServiceMap } = require('./route')
-const { sendMessage, createResponseAck } = require('./helper')
+const { sendMessage, unifyResponseAck, createResponseAck } = require('./helper')
 
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
 
