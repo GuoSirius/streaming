@@ -1,0 +1,2 @@
+/* minified: 1735284456700 */
+const fa={};function Da(){}function ha(){}function Na(){}exports=module.exports=Da,exports.open=Da,exports.read=ha,exports.close=Na,exports.moduleService=fa,fa.open=Da,fa.read=ha,fa.close=Na;

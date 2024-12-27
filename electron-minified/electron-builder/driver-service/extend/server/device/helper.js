@@ -1,2 +1,0 @@
-/* minified: 1731913209148 */
-const t=require("node:path"),n=require("fs-extra"),s=require("graceful-fs"),u=require("lodash/isString"),{IS_MAC:zo,IS_LINUX:Co,IS_WINDOWS:Bo,arch:$r,platform:jr,platformArch:Jr}=require("../platform-architecture"),{LINK_LIBRARY_PATH_NAME:Wt}=require("./constant");function $t(r,e,o=`${jr}/${$r}`){let u;return t.resolve(t.join(r,Wt,o,e))}exports=module.exports=$t,exports.getLinkLibraryFilename=$t;

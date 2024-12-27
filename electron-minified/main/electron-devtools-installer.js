@@ -1,2 +1,2 @@
-/* minified: 1731913209148 */
+/* minified: 1735284456700 */
 const{app:H}=require("electron"),ee=require("../preload/electron-log");function Sr(){try{const{default:e,VUEJS_DEVTOOLS:r,VUEJS3_DEVTOOLS:o,REACT_DEVELOPER_TOOLS:t}=require("electron-devtools-installer");H.whenReady().then((()=>{e([r,o,t]).then((e=>ee.log("Added Extension: ",e))).catch((e=>ee.error("An error occurred: ",e)))}))}catch(e){}}exports=module.exports=Sr,exports.electronDevtoolsInstaller=Sr;

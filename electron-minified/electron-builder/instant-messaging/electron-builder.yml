@@ -58,6 +58,7 @@ files:
   - 'package.json'
   - 'electron-minified/config/{global-config,${env.APP_CONFIG},${env.BUILD_CONFIG}}.yaml'
   - 'electron-minified/vendors/*vendors.js'
+  - '!electron-minified/electron-builder/instant-messaging/.gitignore'
   - 'electron-minified/electron-builder/instant-messaging/app/**/*'
   - 'electron-minified/electron-builder/instant-messaging/extend/**/*'
   - 'electron-minified/electron-builder/instant-messaging/resources/**/*'
