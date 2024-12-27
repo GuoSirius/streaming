@@ -411,6 +411,7 @@ function readCard(responseAck, params, data, isBinary) {
     }
 
     if (isHKMTResidentPermit || isLatestForeignerPermanentResidence) {
+      // 示例中统一使用的是 Windows 风格调用
       if (IS_WINDOWS) {
         result = linkedLibrary.GetIssuesNum(contentLengthBuffer)
 
