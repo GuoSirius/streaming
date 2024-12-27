@@ -159,6 +159,10 @@ function readSamID(responseAck, params, data, isBinary) {
 }
 
 function readCard(responseAck, params, data, isBinary) {
+  if (!checkConnectionStatus(responseAck)) return false
+
+  responseAck = getResponseAck(responseAck)
+
   const contentCharArray = new CharArray(BMP_DATA_BYTE_LENGTH)
   const contentUCharArray = new UCharArray(BMP_DATA_BYTE_LENGTH)
   const contentLengthBuffer = ref.alloc('int', BMP_DATA_BYTE_LENGTH)
@@ -207,8 +211,11 @@ function readCard(responseAck, params, data, isBinary) {
   result = linkedLibrary.CVR_AuthenticateForNoJudge()
 
   if (result !== SUCCESS_CODE) {
-    // console.log('CVR_Authenticate', result)
-    console.log('CVR_AuthenticateForNoJudge', result)
+    if (result === 2) responseAck({}, false, { errorCode: result, message: '寻卡失败' })
+    if (result === 3) responseAck({}, false, { errorCode: result, message: '选卡失败' })
+    if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+    if (result === 0) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
+    else responseAck({}, null, { errorCode: result })
 
     return false
   }
@@ -217,7 +224,19 @@ function readCard(responseAck, params, data, isBinary) {
   else result = linkedLibrary.CVR_Read_Content(3)
 
   if (result !== SUCCESS_CODE) {
-    console.log('CVR_Read_Content', result)
+    if (IS_WINDOWS) {
+      if (result === 0) responseAck({}, false, { errorCode: result, message: '错误，读身份证失败' })
+      if (result === 4) responseAck({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
+      if (result === 99) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
+      else responseAck({}, null, { errorCode: result })
+    } else {
+      if (result === 0) responseAck({}, false, { errorCode: result, message: '读卡错误' })
+      else if (result === 2) responseAck({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
+      else if (result === 3) responseAck({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
+      else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === 5) responseAck({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
+      else responseAck({}, null, { errorCode: result })
+    }
 
     return false
   }
@@ -226,7 +245,19 @@ function readCard(responseAck, params, data, isBinary) {
   // else result = linkedLibrary.CVR_Read_FPContent(7)
 
   // if (result !== SUCCESS_CODE) {
-  //   console.log('CVR_Read_FPContent', result)
+  //   if (IS_WINDOWS) {
+  //     if (result === 0) responseAck({}, false, { errorCode: result, message: '错误，读身份证失败' })
+  //     if (result === 4) responseAck({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
+  //     if (result === 99) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
+  //     else responseAck({}, null, { errorCode: result })
+  //   } else {
+  //     if (result === 0) responseAck({}, false, { errorCode: result, message: '读卡错误' })
+  //     else if (result === 2) responseAck({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
+  //     else if (result === 3) responseAck({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
+  //     else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+  //     else if (result === 5) responseAck({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
+  //     else responseAck({}, null, { errorCode: result })
+  //   }
 
   //   return false
   // }
@@ -261,7 +292,7 @@ function readCard(responseAck, params, data, isBinary) {
     else result = linkedLibrary[methodName](contentCharArray.buffer, contentLengthBuffer)
 
     if (result !== SUCCESS_CODE) {
-      console.log(methodName, result)
+      throw result
 
       return false
     }
@@ -359,124 +390,117 @@ function readCard(responseAck, params, data, isBinary) {
     // console.log(userInformation)
   }
 
-  invokeLibraryMethod('GetCertType', 'certType', void 0, true, false)
+  try {
+    invokeLibraryMethod('GetCertType', 'certType', void 0, true, false)
 
-  invokeLibraryMethod('GetPeopleName', 'name', 'username')
-  invokeLibraryMethod('GetPeopleSex', 'sex', 'gender')
+    invokeLibraryMethod('GetPeopleName', 'name', 'username')
+    invokeLibraryMethod('GetPeopleSex', 'sex', 'gender')
 
-  invokeLibraryMethod('GetPeopleIDCode', 'cardNo', void 0, void 0, false)
-  invokeLibraryMethod('GetPeopleBirthday', 'birthday', void 0, void 0, false)
-  invokeLibraryMethod('GetStartDate', 'startDate', void 0, void 0, false)
-  invokeLibraryMethod('GetEndDate', 'endDate')
+    invokeLibraryMethod('GetPeopleIDCode', 'cardNo', void 0, void 0, false)
+    invokeLibraryMethod('GetPeopleBirthday', 'birthday', void 0, void 0, false)
+    invokeLibraryMethod('GetStartDate', 'startDate', void 0, void 0, false)
+    invokeLibraryMethod('GetEndDate', 'endDate')
 
-  if (isHKMTResidentPermit) invokeLibraryMethod('GetPassCheckID', 'passCheckID', void 0, true, false)
-  else invokeLibraryMethod('GetPeopleNation', 'nation')
+    if (isHKMTResidentPermit) invokeLibraryMethod('GetPassCheckID', 'passCheckID', void 0, true, false)
+    else invokeLibraryMethod('GetPeopleNation', 'nation')
 
-  if (!isLatestForeignerPermanentResidence) invokeLibraryMethod('GetDepartment', 'department')
+    if (!isLatestForeignerPermanentResidence) invokeLibraryMethod('GetDepartment', 'department')
 
-  if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
-    invokeLibraryMethod('GetPeopleAddress', 'address')
-  }
+    if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
+      invokeLibraryMethod('GetPeopleAddress', 'address')
+    }
 
-  if (isHKMTResidentPermit || isLatestForeignerPermanentResidence) {
-    if (IS_WINDOWS) {
-      result = linkedLibrary.GetIssuesNum(contentLengthBuffer)
+    if (isHKMTResidentPermit || isLatestForeignerPermanentResidence) {
+      if (IS_WINDOWS) {
+        result = linkedLibrary.GetIssuesNum(contentLengthBuffer)
 
-      if (result !== SUCCESS_CODE) {
-        console.log('GetIssuesNum', result)
+        if (result !== SUCCESS_CODE) throw result
 
-        return false
-      }
+        const issueNumber = contentLengthBuffer.deref()
 
-      const issueNumber = contentLengthBuffer.deref()
+        userInformation.issueNumber = issueNumber
+      } else invokeLibraryMethod('GetIssuesNum', 'issueNumber', void 0, void 0, false)
+    }
 
-      console.log('deref@GetIssuesNum', issueNumber)
+    // TODO GetFPDate
+    if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
+      ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
 
-      userInformation.issueNumber = issueNumber
-    } else invokeLibraryMethod('GetIssuesNum', 'issueNumber', void 0, void 0, false)
-  }
+      result = linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer)
 
-  // TODO GetFPDate
-  if (!isForeignerPermanentResidence && !isLatestForeignerPermanentResidence) {
+      if (result !== SUCCESS_CODE) throw result
+
+      let fingerprintData = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+
+      fingerprintData = Buffer.from(fingerprintData)
+
+      // userInformation.fingerprintData = fingerprintData
+      userInformation.fingerprintData = Array.from(fingerprintData)
+    }
+
+    // TODO isForeignerPermanentResidence???
     ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
 
-    result = linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer)
+    result = linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer)
 
-    if (result !== SUCCESS_CODE) {
-      console.log('GetFPDate', result)
+    // console.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
 
-      return false
+    if (result !== SUCCESS_CODE) throw result
+
+    let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+
+    avatarBmpBuffer = Buffer.from(avatarBmpBuffer)
+
+    const avatarBmpUint8Array = new Uint8Array(avatarBmpBuffer)
+    const avatarBase64 = fromUint8Array(avatarBmpUint8Array)
+
+    userInformation.avatarBase64 = avatarBase64
+
+    // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
+
+    // fsExtra.ensureFileSync(filename)
+    // fsExtra.outputFileSync(filename, avatarBmpBuffer)
+
+    if (IS_WINDOWS) {
+      invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
+
+      if (!isHKMTResidentPermit) invokeLibraryMethod('GetNationCode', 'nationCode', void 0, true, false)
+
+      if (isForeignerPermanentResidence || isLatestForeignerPermanentResidence) {
+        invokeLibraryMethod('GetPeopleChineseName ', 'foreignerChineseName', true)
+      }
+
+      if (isForeignerPermanentResidence) {
+        invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, true, false)
+      }
+
+      if (isLatestForeignerPermanentResidence) {
+        invokeLibraryMethod('GetStandbyEName', 'standbyEnglishName', void 0, true, false)
+        invokeLibraryMethod('GetOldIDCardNumber', 'foreignerOldCardNo', void 0, true, false)
+        invokeLibraryMethod('GetOldForeignerIDCode', 'foreignerOldIDCode', void 0, true, false)
+      }
+    } else {
+      if (isForeignerPermanentResidence) {
+        invokeLibraryMethod('GetPeopleChineseName', 'foreignerChineseName')
+        invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, false, false)
+      }
+
+      invokeLibraryMethod('GetPeopleOldIDCardNumber', 'oldCardNo', void 0, true, false)
     }
-
-    let fingerprintData = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
-
-    fingerprintData = Buffer.from(fingerprintData)
-
-    // userInformation.fingerprintData = fingerprintData
-    userInformation.fingerprintData = Array.from(fingerprintData)
-
-    console.log('ref.reinterpret@GetFPDate', fingerprintData)
-  }
-
-  // TODO isForeignerPermanentResidence???
-  ref.set(contentLengthBuffer, 0, BMP_DATA_BYTE_LENGTH)
-
-  result = linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer)
-
-  console.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
-
-  if (result !== SUCCESS_CODE) {
-    console.log('GetBMPData', result)
+  } catch (error) {
+    if (result === -2) responseAck({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
+    else if (result === -1) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
+    else if (result === -0) responseAck({}, false, { errorCode: result, message: '失败' })
+    else responseAck({}, null, { errorCode: result })
 
     return false
-  }
-
-  let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
-
-  avatarBmpBuffer = Buffer.from(avatarBmpBuffer)
-
-  const avatarBmpUint8Array = new Uint8Array(avatarBmpBuffer)
-  const avatarBase64 = fromUint8Array(avatarBmpUint8Array)
-
-  userInformation.avatarBase64 = avatarBase64
-
-  // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
-
-  // fsExtra.ensureFileSync(filename)
-  // fsExtra.outputFileSync(filename, avatarBmpBuffer)
-
-  if (IS_WINDOWS) {
-    invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
-
-    if (!isHKMTResidentPermit) invokeLibraryMethod('GetNationCode', 'nationCode', void 0, true, false)
-
-    if (isForeignerPermanentResidence || isLatestForeignerPermanentResidence) {
-      invokeLibraryMethod('GetPeopleChineseName ', 'foreignerChineseName', true)
-    }
-
-    if (isForeignerPermanentResidence) {
-      invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, true, false)
-    }
-
-    if (isLatestForeignerPermanentResidence) {
-      invokeLibraryMethod('GetStandbyEName', 'standbyEnglishName', void 0, true, false)
-      invokeLibraryMethod('GetOldIDCardNumber', 'foreignerOldCardNo', void 0, true, false)
-      invokeLibraryMethod('GetOldForeignerIDCode', 'foreignerOldIDCode', void 0, true, false)
-    }
-  } else {
-    if (isForeignerPermanentResidence) {
-      invokeLibraryMethod('GetPeopleChineseName', 'foreignerChineseName')
-      invokeLibraryMethod('GetPeopleCertVersion', 'foreignerCertVersion', void 0, false, false)
-    }
-
-    invokeLibraryMethod('GetPeopleOldIDCardNumber', 'oldCardNo', void 0, true, false)
   }
 
   updateUserInformation()
 
   console.log('CVR_Read_Content===========================end')
 
-  responseAck.json(userInformation)
+  responseAck(userInformation)
 
   return  userInformation
 }
