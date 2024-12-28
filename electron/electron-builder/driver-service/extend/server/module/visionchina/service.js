@@ -521,7 +521,7 @@ function readCard(responseAck, params, data, isBinary) {
 
   console.log('CVR_Read_Content===========================end')
 
-  responseJson(userInformation, '成功获取卡片信息')
+  responseJson(userInformation, '成功读取卡片信息')
 
   return  userInformation
 }
