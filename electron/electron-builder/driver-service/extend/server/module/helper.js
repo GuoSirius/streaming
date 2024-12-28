@@ -14,6 +14,8 @@ const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('
 
 const { LINK_LIBRARY_PATH_NAME } = require('./constant')
 
+const CHARSET = IS_WINDOWS ? void 0 : 'utf8'
+
 // win32 win64 platform/architecture mac darwin
 function getLinkLibraryFilename(dirname, filename, platformArchitecture = platform) {
   if (!isString(dirname)) dirname = __dirname
@@ -116,6 +118,8 @@ function getExpectedPlatformArchitectureLists() {
 exports = module.exports = getLinkLibraryFilename
 
 exports.getLinkLibraryFilename = getLinkLibraryFilename
+
+exports.CHARSET = CHARSET
 
 exports.copyLicenseFile = copyLicenseFile
 exports.mergeLinkLibraryMethod = mergeLinkLibraryMethod

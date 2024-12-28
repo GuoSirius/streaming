@@ -16,15 +16,13 @@ const isFunction = require('lodash/isFunction')
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
 const { getResponseAck } = require('../../helper')
 
-const { copyLicenseFile } = require('../helper')
+const { CHARSET, copyLicenseFile } = require('../helper')
 const {
   decodeByChinese,
   CharArray,
   UCharArray,
   MAXIMUM_PATH_LENGTH,
   GENERAL_MEMORY_SIZE,
-  readCString,
-  reinterpret,
   readCStringByChinese
 } = require('../ffi-ref')
 
@@ -54,7 +52,7 @@ function checkLicense() {
     return false
   }
 
-  const licensePath = readCStringByChinese(licensePathUCharArray)
+  const licensePath = readCStringByChinese(licensePathUCharArray, CHARSET)
 
   console.log('readCStringByChinese@GetLicensePath', licensePath)
 
@@ -84,7 +82,7 @@ function connect(responseAck, params, data, isBinary, needResponse = true) {
   }
 
   if (IS_WINDOWS) result = linkedLibrary.CVR_InitComm(USB_PORT)
-  else result = linkedLibrary.CVR_InitComm(ref.types.NULL, PROTOCOL_TYPE.USB_OTG)
+  else result = linkedLibrary.CVR_InitComm(ref.NULL, PROTOCOL_TYPE.USB_OTG)
 
   if (result !== SUCCESS_CODE) {
     if (IS_WINDOWS) {
@@ -310,7 +308,7 @@ function readCard(responseAck, params, data, isBinary) {
     else result = linkedLibrary[methodName](contentCharArray.buffer, contentLengthBuffer)
 
     if (result !== SUCCESS_CODE) {
-      throw result
+      if (result !== FAILURE_CODE) throw result
 
       return false
     }
@@ -318,8 +316,8 @@ function readCard(responseAck, params, data, isBinary) {
     let content = null
 
     if (hasChinese) {
-      if (isUnsigned) content = readCStringByChinese(contentUCharArray)
-      else content = readCStringByChinese(contentCharArray)
+      if (isUnsigned) content = readCStringByChinese(contentUCharArray, CHARSET)
+      else content = readCStringByChinese(contentCharArray, CHARSET)
     } else {
       if (isUnsigned) content = ref.readCString(contentUCharArray.buffer)
       else content = ref.readCString(contentCharArray.buffer)
@@ -447,14 +445,14 @@ function readCard(responseAck, params, data, isBinary) {
 
       result = linkedLibrary.GetFPDate(contentUCharArray.buffer, contentLengthBuffer)
 
-      if (result !== SUCCESS_CODE) throw result
+      if (result === SUCCESS_CODE) {
+        let fingerprintData = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
 
-      let fingerprintData = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+        fingerprintData = Buffer.from(fingerprintData)
 
-      fingerprintData = Buffer.from(fingerprintData)
-
-      // userInformation.fingerprintData = fingerprintData
-      userInformation.fingerprintData = Array.from(fingerprintData)
+        // userInformation.fingerprintData = fingerprintData
+        userInformation.fingerprintData = Array.from(fingerprintData)
+      } else if (result !== FAILURE_CODE) throw result
     }
 
     // TODO isForeignerPermanentResidence???
@@ -464,21 +462,22 @@ function readCard(responseAck, params, data, isBinary) {
 
     // console.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
 
-    if (result !== SUCCESS_CODE) throw result
+    if (result === SUCCESS_CODE) {
+      let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
 
-    let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
+      avatarBmpBuffer = Buffer.from(avatarBmpBuffer)
 
-    avatarBmpBuffer = Buffer.from(avatarBmpBuffer)
+      const avatarBmpUint8Array = new Uint8Array(avatarBmpBuffer)
+      const avatarBase64 = fromUint8Array(avatarBmpUint8Array)
 
-    const avatarBmpUint8Array = new Uint8Array(avatarBmpBuffer)
-    const avatarBase64 = fromUint8Array(avatarBmpUint8Array)
+      userInformation.avatarBase64 = avatarBase64
 
-    userInformation.avatarBase64 = avatarBase64
+      // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
 
-    // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
+      // fsExtra.ensureFileSync(filename)
+      // fsExtra.outputFileSync(filename, avatarBmpBuffer)
+    } else if (result !== FAILURE_CODE) throw result
 
-    // fsExtra.ensureFileSync(filename)
-    // fsExtra.outputFileSync(filename, avatarBmpBuffer)
 
     if (IS_WINDOWS) {
       invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
@@ -509,7 +508,7 @@ function readCard(responseAck, params, data, isBinary) {
   } catch (error) {
     if (result === -2) responseJson({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
     else if (result === -1) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
-    else if (result === -0) responseJson({}, false, { errorCode: result, message: '失败' })
+    else if (result === 0) responseJson({}, false, { errorCode: result, message: '失败' })
     else responseJson({}, null, { errorCode: result })
 
     disconnect()

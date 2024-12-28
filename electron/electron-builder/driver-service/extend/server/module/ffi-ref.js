@@ -26,6 +26,7 @@ function decodeByChinese(buffer, isLatestChinese = true) {
 
   if (isLatestChinese == null) codec = 'GBK'
   else if (!isLatestChinese) codec = 'GB2312'
+  else if (/^\s*utf-?8\s*$/.test(isLatestChinese)) codec = 'utf8'
 
   const content = iconv.decode(buffer, codec)
 

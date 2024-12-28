@@ -90,7 +90,7 @@ function loadLinkLibrary() {
       GetPeopleCertVersion: ['int', ['char *', 'int *']], // 得到外国人证件版本
       // 重载版本 end
 
-      CVR_LogSwitch: ['void', ['bool']], // 日志开关（带日志版特有函数）
+      // CVR_LogSwitch: ['void', ['bool']], // 日志开关（带日志版特有函数）
       CVR_GetUID: ['int', ['char *', 'int *']],
 
       CVR_AnalysisCardInfo: ['int', ['uchar *', 'int']], // 解析读卡二进制数据
