@@ -18,7 +18,7 @@ const MAXIMUM_PATH_LENGTH = 2**15 // 32768
 const GENERAL_MEMORY_SIZE = 2**8 // 256
 const DEFAULT_MEMORY_SIZE = 2**16 // 65536
 
-// GB2312 -> GBK -> GB18030
+// GB2312 -> GBK -> GB18030 -> utf8
 function decodeByChinese(buffer, isLatestChinese = true) {
   if (!isString(buffer) && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer)
 
@@ -26,7 +26,8 @@ function decodeByChinese(buffer, isLatestChinese = true) {
 
   if (isLatestChinese == null) codec = 'GBK'
   else if (!isLatestChinese) codec = 'GB2312'
-  else if (/^\s*utf-?8\s*$/i.test(isLatestChinese)) codec = 'utf8'
+  else if (/^\s*utf\s*-?\s*8\s*$/i.test(isLatestChinese)) codec = 'utf8'
+  else if (iconv.encodingExists(isLatestChinese)) codec = isLatestChinese
 
   const content = iconv.decode(buffer, codec)
 
@@ -66,12 +67,19 @@ function reinterpret(buffer, size, offset = 0, needDecode = true) {
   return decodeByChinese(buffer)
 }
 
-function readCStringByChinese(buffer, count = 1, offset = 0) {
+function readCStringByChinese(buffer, count = 1, offset = 0, charset = void 0) {
+  if (charset === void 0) {
+    if (offset === null || isString(offset) || isBoolean(offset)) charset = offset
+    else if (count === null || isString(count) || isBoolean(count)) charset = count
+  }
+
   if (isBoolean(count)) count = 1
 
   if (isBoolean(offset)) offset = 0
 
-  return reinterpretUntilZeros(buffer, count, offset)
+  buffer = reinterpretUntilZeros(buffer, count, offset, false)
+
+  return decodeByChinese(buffer, charset)
 }
 
 function reinterpretUntilZeros(buffer, count = 1, offset = 0, needDecode = true) {
