@@ -34,9 +34,13 @@ function sendMessage(websocket, data = '') {
 function getResponseAck(responseAck, needJSON = true) {
   if (!isFunction(responseAck)) return null
 
-  if (!needJSON) return responseAck
-
-  return getResponseAck(responseAck.json, false)
+  if (needJSON) {
+    if (isFunction(responseAck.responseJson)) return responseAck.responseJson
+    else return responseAck
+  } else {
+    if (isFunction(responseAck.responseAck)) return responseAck.responseAck
+    else return responseAck
+  }
 }
 
 function unifyResponseAck(method, responseAck, message, ...rest) {
@@ -88,7 +92,7 @@ function createResponseAck(data, callback) {
     return callback(result)
   }
 
-  responseAck.json = function(data, code, message) {
+  function responseJson(data, code, message) {
     let result = { data }
 
     if (isBoolean(code)) {
@@ -109,6 +113,10 @@ function createResponseAck(data, callback) {
 
     return responseAck(result)
   }
+
+  responseAck.json = responseJson
+  responseJson.responseAck = responseAck
+  responseAck.responseJson = responseJson
 
   return responseAck
 }

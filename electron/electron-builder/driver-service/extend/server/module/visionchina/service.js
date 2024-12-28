@@ -7,6 +7,7 @@ const ref = require('ref-napi')
 const dayjs = require('dayjs')
 const { fromUint8Array } = require('js-base64')
 
+const noop = require('lodash/noop')
 const trim = require('lodash/trim')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
@@ -62,21 +63,22 @@ function checkLicense() {
   return copyLicenseFile(__dirname, 'license.dat', licensePath)
 }
 
-function checkConnectionStatus(responseAck) {
-  responseAck = getResponseAck(responseAck)
+function checkConnectionStatus(responseAck, needResponse = false) {
+  const responseJson = getResponseAck(responseAck) || noop
 
   if (isOpened) return true
 
-  responseAck({}, false, 'PC与华视电子第二代居民身份证阅读器尚未连接，请先连接')
+  if (needResponse) responseJson({}, false, 'PC与华视电子第二代居民身份证阅读器尚未连接，请先连接')
+  else return connect(responseAck, void 0, void 0, void 0, false)
 
   return false
 }
 
-function connect(responseAck, params, data, isBinary) {
-  responseAck = getResponseAck(responseAck)
+function connect(responseAck, params, data, isBinary, needResponse = true) {
+  const responseJson = getResponseAck(responseAck) || noop
 
   if (isOpened) {
-    responseAck({}, true, 'PC与华视电子第二代居民身份证阅读器已连接，请勿重复操作')
+    responseJson({}, true, 'PC与华视电子第二代居民身份证阅读器已连接，请勿重复操作')
 
     return true
   }
@@ -86,20 +88,24 @@ function connect(responseAck, params, data, isBinary) {
 
   if (result !== SUCCESS_CODE) {
     if (IS_WINDOWS) {
-      if (result === 2) responseAck({}, false, { errorCode: result, message: '端口打开失败' })
-      else if (result === 0) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未知错误' })
-      else if (result === -2) responseAck({}, false, { errorCode: result, message: '动态库加载失败' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === 2) responseJson({}, false, { errorCode: result, message: '端口打开失败' })
+      else if (result === 0) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === -1) responseJson({}, false, { errorCode: result, message: '未知错误' })
+      else if (result === -2) responseJson({}, false, { errorCode: result, message: '动态库加载失败' })
+      else responseJson({}, null, { errorCode: result })
+
+      disconnect()
 
       return false
     } else if (result !== 2) {
-      // if (result === 2) responseAck({}, true, { errorCode: result, message: '重复操作，设备已打开' })
-      if (result === 3) responseAck({}, false, { errorCode: result, message: '未识别的协议类型' })
-      else if (result === 4) responseAck({}, false, { errorCode: result, message: '打开设备路径文件失败' })
-      else if (result === 5) responseAck({}, false, { errorCode: result, message: '设备初始化失败' })
-      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未知错误' })
-      else responseAck({}, null, { errorCode: result })
+      // if (result === 2) responseJson({}, true, { errorCode: result, message: '重复操作，设备已打开' })
+      if (result === 3) responseJson({}, false, { errorCode: result, message: '未识别的协议类型' })
+      else if (result === 4) responseJson({}, false, { errorCode: result, message: '打开设备路径文件失败' })
+      else if (result === 5) responseJson({}, false, { errorCode: result, message: '设备初始化失败' })
+      else if (result === -1) responseJson({}, false, { errorCode: result, message: '未知错误' })
+      else responseJson({}, null, { errorCode: result })
+
+      disconnect()
 
       return false
     }
@@ -109,12 +115,12 @@ function connect(responseAck, params, data, isBinary) {
 
   if (result !== SUCCESS_CODE) {
     if (IS_WINDOWS) {
-      if (result === -1) responseAck({}, false, { errorCode: result, message: '状态异常' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === -1) responseJson({}, false, { errorCode: result, message: '状态异常' })
+      else responseJson({}, null, { errorCode: result })
     } else {
-      if (result === 0) responseAck({}, false, { errorCode: result, message: '状态异常' })
-      else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === 0) responseJson({}, false, { errorCode: result, message: '状态异常' })
+      else if (result === 4) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+      else responseJson({}, null, { errorCode: result })
     }
 
     disconnect()
@@ -124,13 +130,15 @@ function connect(responseAck, params, data, isBinary) {
 
   isOpened = true
 
-  responseAck({}, true, { errorCode: result, message: 'PC与华视电子第二代居民身份证阅读器已连接' })
+  if (needResponse) responseJson({}, true, { errorCode: result, message: 'PC与华视电子第二代居民身份证阅读器已连接' })
+
+  return true
 }
 
 function readSamID(responseAck, params, data, isBinary) {
   if (!checkConnectionStatus(responseAck)) return false
 
-  responseAck = getResponseAck(responseAck)
+  const responseJson = getResponseAck(responseAck)
 
   // 05-03-20200724-0010495759-4123382953
   const samIDCharArray = new CharArray(GENERAL_MEMORY_SIZE)
@@ -141,27 +149,31 @@ function readSamID(responseAck, params, data, isBinary) {
 
   if (result !== SUCCESS_CODE) {
     if (IS_WINDOWS) {
-      if (result === 0) responseAck({}, false, { errorCode: result, message: '读安全模块号失败' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === 0) responseJson({}, false, { errorCode: result, message: '读安全模块号失败' })
+      else responseJson({}, null, { errorCode: result })
     } else {
-      if (result === -2) responseAck({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
-      else if (result === -1) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-      else if (result === 0) responseAck({}, false, { errorCode: result, message: '读安全模块号失败' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === -2) responseJson({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
+      else if (result === -1) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === 0) responseJson({}, false, { errorCode: result, message: '读安全模块号失败' })
+      else responseJson({}, null, { errorCode: result })
     }
+
+    disconnect()
 
     return false
   }
 
   const samID = ref.readCString(samIDCharArray.buffer)
 
-  responseAck({ samID }, true, { errorCode: result, message: '成功读取安全模块号' })
+  responseJson({ samID }, true, { errorCode: result, message: '成功读取安全模块号' })
+
+  return samID
 }
 
 function readCard(responseAck, params, data, isBinary) {
   if (!checkConnectionStatus(responseAck)) return false
 
-  responseAck = getResponseAck(responseAck)
+  const responseJson = getResponseAck(responseAck)
 
   const contentCharArray = new CharArray(BMP_DATA_BYTE_LENGTH)
   const contentUCharArray = new UCharArray(BMP_DATA_BYTE_LENGTH)
@@ -211,11 +223,13 @@ function readCard(responseAck, params, data, isBinary) {
   result = linkedLibrary.CVR_AuthenticateForNoJudge()
 
   if (result !== SUCCESS_CODE) {
-    if (result === 2) responseAck({}, false, { errorCode: result, message: '寻卡失败' })
-    if (result === 3) responseAck({}, false, { errorCode: result, message: '选卡失败' })
-    if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-    if (result === 0) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
-    else responseAck({}, null, { errorCode: result })
+    if (result === 2) responseJson({}, false, { errorCode: result, message: '寻卡失败' })
+    else if (result === 3) responseJson({}, false, { errorCode: result, message: '选卡失败' })
+    else if (result === 4) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+    else if (result === 0) responseJson({}, false, { errorCode: result, message: '动态库未加载' })
+    else responseJson({}, null, { errorCode: result })
+
+    disconnect()
 
     return false
   }
@@ -225,18 +239,20 @@ function readCard(responseAck, params, data, isBinary) {
 
   if (result !== SUCCESS_CODE) {
     if (IS_WINDOWS) {
-      if (result === 0) responseAck({}, false, { errorCode: result, message: '错误，读身份证失败' })
-      if (result === 4) responseAck({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
-      if (result === 99) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === 0) responseJson({}, false, { errorCode: result, message: '错误，读身份证失败' })
+      else if (result === 4) responseJson({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
+      else if (result === 99) responseJson({}, false, { errorCode: result, message: '动态库未加载' })
+      else responseJson({}, null, { errorCode: result })
     } else {
-      if (result === 0) responseAck({}, false, { errorCode: result, message: '读卡错误' })
-      else if (result === 2) responseAck({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
-      else if (result === 3) responseAck({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
-      else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-      else if (result === 5) responseAck({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
-      else responseAck({}, null, { errorCode: result })
+      if (result === 0) responseJson({}, false, { errorCode: result, message: '读卡错误' })
+      else if (result === 2) responseJson({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
+      else if (result === 3) responseJson({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
+      else if (result === 4) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+      else if (result === 5) responseJson({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
+      else responseJson({}, null, { errorCode: result })
     }
+
+    disconnect()
 
     return false
   }
@@ -246,18 +262,20 @@ function readCard(responseAck, params, data, isBinary) {
 
   // if (result !== SUCCESS_CODE) {
   //   if (IS_WINDOWS) {
-  //     if (result === 0) responseAck({}, false, { errorCode: result, message: '错误，读身份证失败' })
-  //     if (result === 4) responseAck({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
-  //     if (result === 99) responseAck({}, false, { errorCode: result, message: '动态库未加载' })
-  //     else responseAck({}, null, { errorCode: result })
+  //     if (result === 0) responseJson({}, false, { errorCode: result, message: '错误，读身份证失败' })
+  //     else if (result === 4) responseJson({}, false, { errorCode: result, message: '错误，身份证读卡器未连接' })
+  //     else if (result === 99) responseJson({}, false, { errorCode: result, message: '动态库未加载' })
+  //     else responseJson({}, null, { errorCode: result })
   //   } else {
-  //     if (result === 0) responseAck({}, false, { errorCode: result, message: '读卡错误' })
-  //     else if (result === 2) responseAck({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
-  //     else if (result === 3) responseAck({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
-  //     else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-  //     else if (result === 5) responseAck({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
-  //     else responseAck({}, null, { errorCode: result })
+  //     if (result === 0) responseJson({}, false, { errorCode: result, message: '读卡错误' })
+  //     else if (result === 2) responseJson({}, false, { errorCode: result, message: '保存文本信息(./wz.txt)出错' })
+  //     else if (result === 3) responseJson({}, false, { errorCode: result, message: '保存证件照片(./zp.bmp)出错' })
+  //     else if (result === 4) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+  //     else if (result === 5) responseJson({}, false, { errorCode: result, message: '保存指纹信息(./fp.dat)出错' })
+  //     else responseJson({}, null, { errorCode: result })
   //   }
+
+  //   disconnect()
 
   //   return false
   // }
@@ -489,10 +507,12 @@ function readCard(responseAck, params, data, isBinary) {
       invokeLibraryMethod('GetPeopleOldIDCardNumber', 'oldCardNo', void 0, true, false)
     }
   } catch (error) {
-    if (result === -2) responseAck({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
-    else if (result === -1) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-    else if (result === -0) responseAck({}, false, { errorCode: result, message: '失败' })
-    else responseAck({}, null, { errorCode: result })
+    if (result === -2) responseJson({}, false, { errorCode: result, message: '第一个参数分配的内存空间不足或为空指针' })
+    else if (result === -1) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+    else if (result === -0) responseJson({}, false, { errorCode: result, message: '失败' })
+    else responseJson({}, null, { errorCode: result })
+
+    disconnect()
 
     return false
   }
@@ -501,16 +521,16 @@ function readCard(responseAck, params, data, isBinary) {
 
   console.log('CVR_Read_Content===========================end')
 
-  responseAck(userInformation)
+  responseJson(userInformation, '成功获取卡片信息')
 
   return  userInformation
 }
 
 function disconnect(responseAck, params, data, isBinary) {
-  responseAck = getResponseAck(responseAck)
+  const responseJson = getResponseAck(responseAck) || noop
 
   if (!isOpened) {
-    responseAck({}, true, 'PC到阅读器的连接早已关闭，请勿重复操作')
+    responseJson({}, true, 'PC到阅读器的连接早已关闭，请勿重复操作')
 
     return true
   }
@@ -520,25 +540,25 @@ function disconnect(responseAck, params, data, isBinary) {
   if (result === SUCCESS_CODE) {
     isOpened = false
 
-    if (responseAck) responseAck({}, true, { errorCode: result, message: '已关闭PC到阅读器的连接' })
+    responseJson({}, true, { errorCode: result, message: '已关闭PC到阅读器的连接' })
 
     return true
   }
 
   if (IS_WINDOWS) {
-    if (result === 0) responseAck({}, false, { errorCode: result, message: '端口号不合法' })
+    if (result === 0) responseJson({}, false, { errorCode: result, message: '端口号不合法' })
     else if (result === -1) {
       isOpened = false
 
-      responseAck({}, true, { errorCode: result, message: '端口已经关闭' })
+      responseJson({}, true, { errorCode: result, message: '端口已经关闭' })
 
       return true
-    } else if (result === -2) responseAck({}, false, { errorCode: result, message: '动态库加载失败' })
-    else responseAck({}, null, { errorCode: result })
+    } else if (result === -2) responseJson({}, false, { errorCode: result, message: '动态库加载失败' })
+    else responseJson({}, null, { errorCode: result })
   } else {
-    if (result === 0) responseAck({}, false, { errorCode: result, message: '关闭失败' })
-    else if (result === 4) responseAck({}, false, { errorCode: result, message: '未连接读卡器' })
-    else responseAck({}, null, { errorCode: result })
+    if (result === 0) responseJson({}, false, { errorCode: result, message: '关闭失败' })
+    else if (result === 4) responseJson({}, false, { errorCode: result, message: '未连接读卡器' })
+    else responseJson({}, null, { errorCode: result })
   }
 
   return false
