@@ -2,8 +2,6 @@ const path = require('node:path')
 
 const { globSync } = require('glob')
 
-const express = require('express')
-
 const isEmpty = require('lodash/isEmpty')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
