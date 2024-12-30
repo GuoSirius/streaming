@@ -1,1 +1,3 @@
-require('./server')
+const { createHTTPServer } = require('./server')
+
+createHTTPServer()

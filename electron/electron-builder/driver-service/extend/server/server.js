@@ -2,9 +2,9 @@ const path = require('node:path')
 const process = require('node:process')
 const { createServer } = require('node:http')
 
-// const publicIP = require('public-ip')
-// const internalIP = require('internal-ip')
-const portfinder  = require('portfinder')
+const portfinder = require('portfinder')
+// const { publicIp } = require('public-ip')
+const { internalIpV4Sync } = require('internal-ip')
 
 const { WebSocketServer } = require('ws')
 
@@ -14,9 +14,9 @@ const sockjs = require('sockjs')
 const Stomp = require('stompjs')
 
 const helmet = require('helmet')
-const multer  = require('multer')
+const multer = require('multer')
 
-const compression   = require('compression')
+const compression = require('compression')
 const methodOverride = require('method-override')
 
 const morgan = require('morgan')
@@ -32,8 +32,6 @@ const partial = require('lodash/partial')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
-const { publicIpv4, internalIpV4Sync } = require('../../../../vendors/node-vendors')
-
 const exceptionMap = require('./exception')
 const { mountRoute, moduleServiceMap } = require('./route')
 const { sendMessage, unifyResponseAck, createResponseAck } = require('./helper')
@@ -42,14 +40,17 @@ const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant'
 
 let hasCreated = false
 
+let netServer = null
 let httpServer = null
 
-function createHTTPServer() {
-  let netServer = null
+let closeNetHttpServerPromise = null
 
-  let timerIdForHeartbeat = 0
+async function createHTTPServer() {
+  if (netServer || httpServer) await closeNetHttpServer()
 
   let isSockJS = false
+
+  let timerIdForHeartbeat = 0
 
   /* application start */
   // https://expressjs.com/en/resources/middleware.html
@@ -188,8 +189,7 @@ function createHTTPServer() {
   })
 
   httpServer.on('close', () => {
-    netServer = null
-    httpServer = null
+    closeNetHttpServer()
 
     console.log('The http.Server has closed')
   })
@@ -400,6 +400,7 @@ function createHTTPServer() {
   })
 
   sockjsServer.installHandlers(httpServer)
+  /* SockJS end */
 
   httpServer.on('request', (request, response) => {
     const { pathname } = request
@@ -411,19 +412,15 @@ function createHTTPServer() {
     //   data: 'Hello World!'
     // }))
   })
-  /* SockJS end */
 
   httpServer.on('request', app)
 
-  portfinder.getPort({
-    port: DEFAULT_SERVER_PORT, // minimum port
-    stopPort: 65535 // maximum port
-  }, (error, port) => {
-    if (error) {
-      console.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
-
-      return
-    }
+  // portfinder.getPort({
+  //   port: DEFAULT_SERVER_PORT, // minimum port
+  //   stopPort: 65535 // maximum port
+  // }, (error, port) => {})
+  try {
+    const port = await portfinder.getPortPromise({ port: DEFAULT_SERVER_PORT, stopPort: 65535 })
 
     const internalIPV4 = internalIpV4Sync() || '127.0.0.1'
 
@@ -435,7 +432,15 @@ function createHTTPServer() {
     }, () => {
       console.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
     })
-  })
+  } catch (error) {
+    console.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
+  }
+
+  if (!netServer) {
+    await closeNetHttpServer()
+
+    console.log('The net.Server is unavailable')
+  }
 
   if (hasCreated) return httpServer
 
@@ -446,10 +451,9 @@ function createHTTPServer() {
     if (!netServer) return
 
     netServer.close(() => {
-      netServer = null
-      httpServer = null
+      closeNetHttpServer()
 
-      console.log('The net.Server has closed')
+      console.log('The net.Server is shutting down')
     })
   })
 
@@ -468,6 +472,35 @@ function createHTTPServer() {
   return httpServer
 }
 
+function closeNetHttpServer() {
+  if (closeNetHttpServerPromise) return closeNetHttpServerPromise
+
+  closeNetHttpServerPromise = new Promise((resolve, reject) => {
+    console.log('The net(http).Server is shutting down')
+
+    function handler() {
+      netServer = null
+      httpServer = null
+
+      resolve()
+
+      console.log('The net(http).Server is closed successfully')
+    }
+
+    if (isFunction(httpServer?.close)) httpServer.close(handler)
+    else if (isFunction(netServer?.close)) netServer.close(handler)
+    else handler()
+  })
+
+  closeNetHttpServerPromise = closeNetHttpServerPromise.finally(() => {
+    closeNetHttpServerPromise = null
+  })
+
+  return closeNetHttpServerPromise
+}
+
 exports = module.exports = createHTTPServer
 
 exports.createHTTPServer = createHTTPServer
+
+exports.closeNetHttpServer = closeNetHttpServer
