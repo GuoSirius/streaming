@@ -4,6 +4,8 @@ const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('
 
 const { getLinkLibraryFilename, mergeLinkLibraryMethod } = require('../helper')
 
+const { LINK_LIBRARY_DIRNAME } = require('./constant')
+
 const commonLinkLibraryMethodMap = {
   CVR_InitComm: ['int', ['int']], // 初始化连接
   CVR_CloseComm: ['int', []], // 关闭连接
@@ -51,7 +53,7 @@ function loadLinkLibrary() {
   let linkLibraryMethodMap = {}
 
   if (IS_WINDOWS) {
-    linkLibraryFilename = getLinkLibraryFilename(__dirname, 'Termb.dll')
+    linkLibraryFilename = getLinkLibraryFilename(LINK_LIBRARY_DIRNAME, 'Termb.dll')
 
     linkLibraryMethodMap = mergeLinkLibraryMethod({}, commonLinkLibraryMethodMap, {
       CVR_Read_SDT: ['int', ['char *', 'uchar *', 'int *', 'uchar *', 'int *']], // 获取证件原始数据输出
@@ -74,7 +76,7 @@ function loadLinkLibrary() {
       GetOldForeignerIDCode: ['int', ['uchar *', 'int *']], // U 获取旧版外国人号码
     })
   } else if (IS_LINUX) {
-    linkLibraryFilename = getLinkLibraryFilename(__dirname, 'lib100UD.so')
+    linkLibraryFilename = getLinkLibraryFilename(LINK_LIBRARY_DIRNAME, 'lib100UD.so')
 
     linkLibraryMethodMap = mergeLinkLibraryMethod({}, commonLinkLibraryMethodMap, {
       // 重载版本 start

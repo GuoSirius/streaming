@@ -27,7 +27,14 @@ const {
 
 const { linkedLibrary, loadLinkLibrary } = require('./linked-library')
 
-const { FAILURE_CODE, SUCCESS_CODE, BMP_DATA_BYTE_LENGTH, PROTOCOL_TYPE, USB_PORT } = require('./constant')
+const {
+  FAILURE_CODE,
+  SUCCESS_CODE,
+  BMP_DATA_BYTE_LENGTH,
+  LINK_LIBRARY_DIRNAME,
+  PROTOCOL_TYPE,
+  USB_PORT
+} = require('./constant')
 
 const moduleService = {}
 
@@ -57,7 +64,7 @@ function checkLicense() {
 
   if (!licensePath) return false
 
-  return copyLicenseFile(__dirname, 'license.dat', licensePath)
+  return copyLicenseFile(LINK_LIBRARY_DIRNAME, 'license.dat', licensePath)
 }
 
 function checkConnectionStatus(responseAck, needResponse = false) {
@@ -471,7 +478,7 @@ function readCard(responseAck, params, data, isBinary) {
 
       userInformation.avatarBase64 = avatarBase64
 
-      // const filename = path.resolve(path.join(__dirname, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
+      // const filename = path.resolve(path.join(LINK_LIBRARY_DIRNAME, `temp/${dayjs().format('YYYY-MM-DD HH_mm_ss')}.bmp`))
 
       // fsExtra.ensureFileSync(filename)
       // fsExtra.outputFileSync(filename, avatarBmpBuffer)
