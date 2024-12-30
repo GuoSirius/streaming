@@ -4,3 +4,4 @@
 4、icon.ico (Windows app icon) or icon.png. Icon size should be at least 256x256.
 5、Linux icon set will be generated automatically based on the macOS icns file or common icon.png. The filename must contain the size (e.g. 256x256.png) of the icon). Recommended sizes: 16, 32, 48, 64, 128, 256 (or just 512).
 6、It is important to provide icon.ico (or icon.png), as otherwise the default Electron icon will be used.
+7、https://www.electronjs.org/zh/docs/latest/api/native-image#支持的格式

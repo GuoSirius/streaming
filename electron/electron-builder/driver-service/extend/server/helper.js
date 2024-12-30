@@ -32,7 +32,7 @@ function sendMessage(websocket, data = '') {
 }
 
 function getResponseAck(responseAck, needJSON = true) {
-  if (!isFunction(responseAck)) return null
+  if (!isFunction(responseAck)) return needJSON === null ? noop : null
 
   if (needJSON) {
     if (isFunction(responseAck.responseJson)) return responseAck.responseJson

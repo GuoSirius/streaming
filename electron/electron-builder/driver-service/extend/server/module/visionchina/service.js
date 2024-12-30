@@ -7,7 +7,6 @@ const ref = require('ref-napi')
 const dayjs = require('dayjs')
 const { fromUint8Array } = require('js-base64')
 
-const noop = require('lodash/noop')
 const trim = require('lodash/trim')
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
@@ -62,7 +61,7 @@ function checkLicense() {
 }
 
 function checkConnectionStatus(responseAck, needResponse = false) {
-  const responseJson = getResponseAck(responseAck) || noop
+  const responseJson = getResponseAck(responseAck, null)
 
   if (isOpened) return true
 
@@ -73,7 +72,7 @@ function checkConnectionStatus(responseAck, needResponse = false) {
 }
 
 function connect(responseAck, params, data, isBinary, needResponse = true) {
-  const responseJson = getResponseAck(responseAck) || noop
+  const responseJson = getResponseAck(responseAck, null)
 
   if (isOpened) {
     responseJson({}, true, 'PC与华视电子第二代居民身份证阅读器已连接，请勿重复操作')
@@ -369,7 +368,7 @@ function readCard(responseAck, params, data, isBinary) {
     }
 
     if (!sexCode) {
-      userInformation.sexCode = (sex === '女') + 1
+      userInformation.sexCode = +(sex === '男')
       userInformation.genderCode = userInformation.sexCode
     }
 
@@ -526,7 +525,7 @@ function readCard(responseAck, params, data, isBinary) {
 }
 
 function disconnect(responseAck, params, data, isBinary) {
-  const responseJson = getResponseAck(responseAck) || noop
+  const responseJson = getResponseAck(responseAck, null)
 
   if (!isOpened) {
     responseJson({}, true, 'PC到阅读器的连接早已关闭，请勿重复操作')
