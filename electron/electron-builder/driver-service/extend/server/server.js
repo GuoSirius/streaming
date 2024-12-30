@@ -40,402 +40,434 @@ const { sendMessage, unifyResponseAck, createResponseAck } = require('./helper')
 
 const { DEFAULT_SERVER_PORT, DEFAULT_HEARTBEAT_INTERVAL } = require('./constant')
 
-let server = null
+let hasCreated = false
 
-let timerIdForHeartbeat = 0
+let httpServer = null
 
-let isSockJS = false
+function createHTTPServer() {
+  let netServer = null
 
-// https://expressjs.com/en/resources/middleware.html
-const app = express()
+  let timerIdForHeartbeat = 0
 
-app.disable('x-powered-by')
+  let isSockJS = false
 
-// https://github.com/expressjs/cors?tab=readme-ov-file#configuration-options
-const CORS_OPTIONS = {
-  // https://github.com/expressjs/cors?tab=readme-ov-file#configuring-cors-w-dynamic-origin
-  origin: (origin, callback) => {
-    origin = origin || '*'
+  /* application start */
+  // https://expressjs.com/en/resources/middleware.html
+  const app = express()
 
-    // SockJS 有自己内部的跨域处理，此处会有冲突
-    if (isSockJS) return
+  app.disable('x-powered-by')
 
-    callback(null, origin)
-  },
-  credentials: true,
-  maxAge: 1728000,
-  // preflightContinue: true,
-  // optionsSuccessStatus: 204,
-  methods: ['POST', 'GET', 'OPTIONS', 'PUT', 'DELETE', 'PATCH', 'HEAD'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Token'],
-  exposedHeaders: ['Content-Range', 'X-Content-Range', 'Token'],
-}
+  // https://github.com/expressjs/cors?tab=readme-ov-file#configuration-options
+  const CORS_OPTIONS = {
+    // https://github.com/expressjs/cors?tab=readme-ov-file#configuring-cors-w-dynamic-origin
+    origin: (origin, callback) => {
+      origin = origin || '*'
 
-app.use(cors(CORS_OPTIONS))
+      // SockJS 有自己内部的跨域处理，此处会有冲突
+      if (isSockJS) return
 
-// https://github.com/expressjs/cors?tab=readme-ov-file#enabling-cors-pre-flight
-// app.options('*', cors(CORS_OPTIONS))
-
-// https://github.com/helmetjs/helmet?tab=readme-ov-file#helmet
-app.use(helmet())
-
-// https://github.com/expressjs/cookie-parser?tab=readme-ov-file#cookieparsersecret-options
-app.use(cookieParser())
-
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserjsonoptions
-app.use(bodyParser.json({
-  type: ['application/json', '*/json'],
-  inflate: true,
-  strict: true,
-  limit: '1024kb'
-}))
-
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserurlencodedoptions
-app.use(bodyParser.urlencoded({
-  type: ['application/x-www-form-urlencoded', '*/x-www-form-urlencoded'],
-  depth: 32,
-  extended: true,
-  inflate: true,
-  limit: '1024kb',
-  parameterLimit: 1000,
-  defaultCharset: 'utf-8',
-  interpretNumericEntities: true
-}))
-
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparsertextoptions
-app.use(bodyParser.text({
-  type: ['text/plain', 'text/*'],
-  inflate: true,
-  limit: '1024kb',
-  defaultCharset: 'utf-8'
-}))
-
-// https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserrawoptions
-app.use(bodyParser.raw({
-  type: ['application/octet-stream', 'application/*', '*/*'],
-  inflate: true,
-  limit: '1024kb'
-}))
-
-// https://github.com/expressjs/morgan?tab=readme-ov-file#split--dual-logging
-app.use(morgan('dev', {
-  skip: function (request, response) {
-    const { statusCode } = request
-
-    return statusCode < 400
+      callback(null, origin)
+    },
+    credentials: true,
+    maxAge: 1728000,
+    // preflightContinue: true,
+    // optionsSuccessStatus: 204,
+    methods: ['POST', 'GET', 'OPTIONS', 'PUT', 'DELETE', 'PATCH', 'HEAD'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Token'],
+    exposedHeaders: ['Content-Range', 'X-Content-Range', 'Token'],
   }
-}))
 
-// https://github.com/expressjs/morgan?tab=readme-ov-file#options
-app.use(morgan('combined', { immediate: true, stream: process.stdout }))
+  app.use(cors(CORS_OPTIONS))
 
-// https://github.com/expressjs/compression?tab=readme-ov-file#compressionoptions
-app.use(compression({
-  level: -1, // 6
-  chunkSize: 16384,
-  threshold: '1kb',
-  filter: function shouldCompress (request, response) {
-    const { headers } = request
+  // https://github.com/expressjs/cors?tab=readme-ov-file#enabling-cors-pre-flight
+  // app.options('*', cors(CORS_OPTIONS))
 
-    // don't compress responses with this request header
-    if (headers['x-no-compression']) return false
+  // https://github.com/helmetjs/helmet?tab=readme-ov-file#helmet
+  app.use(helmet())
 
-    // fallback to standard filter function
-    return compression.filter(request, response)
-  }
-}))
+  // https://github.com/expressjs/cookie-parser?tab=readme-ov-file#cookieparsersecret-options
+  app.use(cookieParser())
 
-// https://github.com/expressjs/method-override?tab=readme-ov-file#methodoverridegetter-options
-app.use(methodOverride('X-HTTP-Method')) // Microsoft
-app.use(methodOverride('X-HTTP-Method-Override')) // Google/GData
-app.use(methodOverride('X-Method-Override')) // IBM
+  // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserjsonoptions
+  app.use(bodyParser.json({
+    type: ['application/json', '*/json'],
+    inflate: true,
+    strict: true,
+    limit: '1024kb'
+  }))
 
-// https://expressjs.com/en/guide/error-handling.html
-app.use((error, request, response, next) => {
-  console.error(error.stack)
+  // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserurlencodedoptions
+  app.use(bodyParser.urlencoded({
+    type: ['application/x-www-form-urlencoded', '*/x-www-form-urlencoded'],
+    depth: 32,
+    extended: true,
+    inflate: true,
+    limit: '1024kb',
+    parameterLimit: 1000,
+    defaultCharset: 'utf-8',
+    interpretNumericEntities: true
+  }))
 
-  response.status(500).send('Something broke!')
-})
+  // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparsertextoptions
+  app.use(bodyParser.text({
+    type: ['text/plain', 'text/*'],
+    inflate: true,
+    limit: '1024kb',
+    defaultCharset: 'utf-8'
+  }))
 
-// https://expressjs.com/en/starter/static-files.html
-app.use(express.static(path.join(__dirname, 'static')))
-app.use(express.static(path.join(__dirname, 'public')))
-app.use('/static', express.static(path.join(__dirname, 'public')))
+  // https://github.com/expressjs/body-parser?tab=readme-ov-file#bodyparserrawoptions
+  app.use(bodyParser.raw({
+    type: ['application/octet-stream', 'application/*', '*/*'],
+    inflate: true,
+    limit: '1024kb'
+  }))
 
-mountRoute(app)
+  // https://github.com/expressjs/morgan?tab=readme-ov-file#split--dual-logging
+  app.use(morgan('dev', {
+    skip: function (request, response) {
+      const { statusCode } = request
 
-// https://nodejs.org/docs/latest/api/http.html#httpcreateserveroptions-requestlistener
-const httpServer = createServer({
-  noDelay: true,
-  keepAlive: true,
-  keepAliveTimeout: 5000,
-  keepAliveInitialDelay: 0,
-  requireHostHeader: true,
-  insecureHTTPParser: false,
-  joinDuplicateHeaders: false,
-  rejectNonStandardBodyWrites: false,
-  maxHeaderSize: 16384,
-  headersTimeout: 60000,
-  requestTimeout: 300000,
-  connectionsCheckingInterval: 30000,
-})
+      return statusCode < 400
+    }
+  }))
 
-// https://github.com/websockets/ws/blob/master/doc/ws.md#new-websocketserveroptions-callback
-const websocketServer = new WebSocketServer({
-  // path: '/websocket',
-  noServer: true,
-  autoPong: true,
-  clientTracking: true,
-  allowSynchronousEvents: true,
-})
+  // https://github.com/expressjs/morgan?tab=readme-ov-file#options
+  app.use(morgan('combined', { immediate: true, stream: process.stdout }))
 
-// https://github.com/websockets/ws?tab=readme-ov-file#multiple-servers-sharing-a-single-https-server
-websocketServer.on('connection', function connection(websocket, request) {
-  const { socket, headers } = request
-  const { remoteAddress } = socket
-  const { 'x-forwarded-for': xForwardedFor = '' } = headers
+  // https://github.com/expressjs/compression?tab=readme-ov-file#compressionoptions
+  app.use(compression({
+    level: -1, // 6
+    chunkSize: 16384,
+    threshold: '1kb',
+    filter: function shouldCompress (request, response) {
+      const { headers } = request
 
-  const ip = xForwardedFor.split(',')[0].trim() || remoteAddress
+      // don't compress responses with this request header
+      if (headers['x-no-compression']) return false
 
-  console.log(`IP: ${ip}`)
+      // fallback to standard filter function
+      return compression.filter(request, response)
+    }
+  }))
 
-  websocket.isAlive = true
+  // https://github.com/expressjs/method-override?tab=readme-ov-file#methodoverridegetter-options
+  app.use(methodOverride('X-HTTP-Method')) // Microsoft
+  app.use(methodOverride('X-HTTP-Method-Override')) // Google/GData
+  app.use(methodOverride('X-Method-Override')) // IBM
 
-  websocket.on('pong', data => {
-    // console.log(`Pong: ${data}`)
+  // https://expressjs.com/en/guide/error-handling.html
+  app.use((error, request, response, next) => {
+    console.error(error.stack)
+
+    response.status(500).send('Something broke!')
+  })
+
+  // https://expressjs.com/en/starter/static-files.html
+  app.use(express.static(path.join(__dirname, 'static')))
+  app.use(express.static(path.join(__dirname, 'public')))
+  app.use('/static', express.static(path.join(__dirname, 'public')))
+
+  mountRoute(app)
+  /* application end */
+
+  // https://nodejs.org/docs/latest/api/http.html#httpcreateserveroptions-requestlistener
+  httpServer = createServer({
+    noDelay: true,
+    keepAlive: true,
+    keepAliveTimeout: 5000,
+    keepAliveInitialDelay: 0,
+    requireHostHeader: true,
+    insecureHTTPParser: false,
+    joinDuplicateHeaders: false,
+    rejectNonStandardBodyWrites: false,
+    maxHeaderSize: 16384,
+    headersTimeout: 60000,
+    requestTimeout: 300000,
+    connectionsCheckingInterval: 30000,
+  })
+
+  httpServer.on('close', () => {
+    netServer = null
+    httpServer = null
+
+    console.log('The http.Server has closed')
+  })
+
+  /* websocket start */
+  // https://github.com/websockets/ws/blob/master/doc/ws.md#new-websocketserveroptions-callback
+  const websocketServer = new WebSocketServer({
+    // path: '/websocket',
+    noServer: true,
+    autoPong: true,
+    clientTracking: true,
+    allowSynchronousEvents: true,
+  })
+
+  // https://github.com/websockets/ws?tab=readme-ov-file#multiple-servers-sharing-a-single-https-server
+  websocketServer.on('connection', function connection(websocket, request) {
+    const { socket, headers } = request
+    const { remoteAddress } = socket
+    const { 'x-forwarded-for': xForwardedFor = '' } = headers
+
+    const ip = xForwardedFor.split(',')[0].trim() || remoteAddress
+
+    console.log(`IP: ${ip}`)
 
     websocket.isAlive = true
-  })
 
-  websocket.on('ping', data => {
-    console.log(`Ping: ${data}`)
-  })
+    websocket.on('pong', data => {
+      // console.log(`Pong: ${data}`)
 
-  websocket.on('error', error => {
-    console.log(`连接发生异常: ${error}`)
-  })
+      websocket.isAlive = true
+    })
 
-  websocket.on('close', (code, reason) => {
-    console.log(`连接已关闭: ${code}@${reason}`)
-  })
+    websocket.on('ping', data => {
+      console.log(`Ping: ${data}`)
+    })
 
-  websocket.on('open', () => {
-    console.log('连接已建立')
-  })
+    websocket.on('error', error => {
+      console.log(`连接发生异常: ${error}`)
+    })
 
-  websocket.on('unexpected-response', (request, response) => {
-    console.log('unexpected-response', response)
-  })
+    websocket.on('close', (code, reason) => {
+      console.log(`连接已关闭: ${code}@${reason}`)
+    })
 
-  websocket.on('message', (data, isBinary) => {
-    if (!isBinary) {
-      data = data.toString()
+    websocket.on('open', () => {
+      console.log('连接已建立')
+    })
 
-      try {
-        data = JSON.parse(data)
-      } catch (error) {
-        // TODO JSON 解析异常
+    websocket.on('unexpected-response', (request, response) => {
+      console.log('unexpected-response', response)
+    })
+
+    websocket.on('message', (data, isBinary) => {
+      if (!isBinary) {
+        data = data.toString()
+
+        try {
+          data = JSON.parse(data)
+        } catch (error) {
+          // TODO JSON 解析异常
+        }
       }
-    }
 
-    console.log(data, isBinary)
+      console.log(data, isBinary)
 
-    if (!isPlainObject(data)) {
-      sendMessage(websocket, {
-        code: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
-        message: exceptionMap.PARAMETER_TYPE_INVALID_MESSAGE,
-        // errorCode: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
-        data: {}
+      if (!isPlainObject(data)) {
+        sendMessage(websocket, {
+          code: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
+          message: exceptionMap.PARAMETER_TYPE_INVALID_MESSAGE,
+          // errorCode: exceptionMap.PARAMETER_TYPE_INVALID_CODE,
+          data: {}
+        })
+
+        return
+      }
+
+      const { module, operation, params, uniqueId, model, version } = data
+
+      const moduleService = moduleServiceMap[module]
+      const method = moduleService?.[operation]
+
+      const responseAck = createResponseAck(data, partial(sendMessage, websocket))
+
+      const message = `指定模块方法 ${module}@${operation} 不存在！！！`
+
+      unifyResponseAck(method, responseAck, message, params, data, isBinary)
+    })
+  })
+
+  timerIdForHeartbeat = setInterval(function ping() {
+    websocketServer.clients.forEach(function each(websocket) {
+      if (websocket.isAlive === false) return void websocket.terminate()
+
+      websocket.isAlive = false
+      websocket.ping()
+    })
+  }, DEFAULT_HEARTBEAT_INTERVAL)
+
+  websocketServer.on('error', function error(error) {
+    clearInterval(timerIdForHeartbeat)
+
+    timerIdForHeartbeat = 0
+  })
+
+  websocketServer.on('close', function close() {
+    clearInterval(timerIdForHeartbeat)
+
+    timerIdForHeartbeat = 0
+  })
+
+  httpServer.on('upgrade', function upgrade(request, socket, head) {
+    const { url } = request
+    const { localAddress, localPort } = socket
+
+    const { pathname } = new URL(url, `http://${localAddress}:${localPort}`)
+
+    if (/^\/(ws|websocket)(\/|$)/i.test(pathname)) {
+      websocketServer.handleUpgrade(request, socket, head, function done(websocket, request) {
+        websocketServer.emit('connection', websocket, request)
       })
+    } else socket.destroy()
+  })
+  /* websocket end */
+
+  /* socket.io start */
+  const socketIOServer = new Server(httpServer, {
+    path: '/socket.io',
+    transports: ['polling', 'websocket'],
+    addTrailingSlash: false,
+    upgradeTimeout: 10000,
+    connectTimeout: 45000,
+    pingInterval: 25000,
+    pingTimeout: 20000,
+    allowEIO3: false,
+    allowUpgrades: true,
+    maxHttpBufferSize: 1e10,
+  })
+
+  socketIOServer.on('connection', socket => {
+    console.log(socket)
+  })
+
+  socketIOServer.on('new_namespace', namespace => {
+    // TODO
+  })
+  /* socket.io end */
+
+  /* SockJS start */
+  const sockjsServer = sockjs.createServer({
+    // sockjs_url: 'https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js',
+    prefix: '/sockjs',
+    transports: [
+      // 'websocket',
+      'xhr-polling',
+      'iframe-xhr-polling',
+      'xhr-streaming',
+      'jsonp-polling',
+      // 'xdr-polling',
+      // 'xdr-streaming',
+      'eventsource',
+      'iframe-eventsource',
+      'htmlfile',
+      'iframe-htmlfile',
+    ],
+    response_limit: 1024 * 128,
+    heartbeat_delay: 25000,
+    disconnect_delay: 5000,
+    websocket: true,
+    jsessionid: true,
+    disable_cors: false,
+    // log: console.log,
+  })
+
+  sockjsServer.on('connection', function(connection) {
+    const { write } = connection
+
+    // https://github.com/sockjs/sockjs-node?tab=readme-ov-file#connection-instance
+    if (!hasIn(connection, 'send')) connection.send = write
+
+    const stompClient = Stomp.over(connection)
+
+    stompClient.debug = null
+
+    stompClient.connect({}, frame => {
+      console.log('connection@sockjsServer', frame)
+    })
+
+    if (isFunction(connection.onopen)) connection.onopen()
+
+    connection.on('data', function(message) {
+      console.log('message===', message)
+
+      // 直接发送数据
+      // connection.write(message)
+
+      // 通过 stomp 协议发送数据
+      stompClient.send('xxx', {}, '123456789===')
+
+      // TODO 服务端没必要 处理这个逻辑
+      if (isFunction(connection.onmessage)) connection.onmessage({ data: message })
+    })
+
+    connection.on('close', function() {
+      console.log('The connection is closed')
+
+      stompClient.disconnect()
+    })
+  })
+
+  sockjsServer.installHandlers(httpServer)
+
+  httpServer.on('request', (request, response) => {
+    const { pathname } = request
+
+    isSockJS = /^\/sockjs\/.+$/.test(pathname)
+
+    // response.writeHead(200, { 'Content-Type': 'application/json' })
+    // response.end(JSON.stringify({
+    //   data: 'Hello World!'
+    // }))
+  })
+  /* SockJS end */
+
+  httpServer.on('request', app)
+
+  portfinder.getPort({
+    port: DEFAULT_SERVER_PORT, // minimum port
+    stopPort: 65535 // maximum port
+  }, (error, port) => {
+    if (error) {
+      console.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
 
       return
     }
 
-    const { module, operation, params, uniqueId, model, version } = data
+    const internalIPV4 = internalIpV4Sync() || '127.0.0.1'
 
-    const moduleService = moduleServiceMap[module]
-    const method = moduleService?.[operation]
-
-    const responseAck = createResponseAck(data, partial(sendMessage, websocket))
-
-    const message = `指定模块方法 ${module}@${operation} 不存在！！！`
-
-    unifyResponseAck(method, responseAck, message, params, data, isBinary)
-  })
-})
-
-timerIdForHeartbeat = setInterval(function ping() {
-  websocketServer.clients.forEach(function each(websocket) {
-    if (websocket.isAlive === false) return void websocket.terminate()
-
-    websocket.isAlive = false
-    websocket.ping()
-  })
-}, DEFAULT_HEARTBEAT_INTERVAL)
-
-websocketServer.on('error', function error(error) {
-  clearInterval(timerIdForHeartbeat)
-
-  timerIdForHeartbeat = 0
-})
-
-websocketServer.on('close', function close() {
-  clearInterval(timerIdForHeartbeat)
-
-  timerIdForHeartbeat = 0
-})
-
-httpServer.on('upgrade', function upgrade(request, socket, head) {
-  const { url } = request
-  const { localAddress, localPort } = socket
-
-  const { pathname } = new URL(url, `http://${localAddress}:${localPort}`)
-
-  if (/^\/(ws|websocket)(\/|$)/i.test(pathname)) {
-    websocketServer.handleUpgrade(request, socket, head, function done(websocket, request) {
-      websocketServer.emit('connection', websocket, request)
+    netServer = httpServer.listen({
+      port,
+      host: '0.0.0.0',
+      ipv6Only: false,
+      exclusive: false,
+    }, () => {
+      console.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
     })
-  } else socket.destroy()
-})
-
-const socketIOServer = new Server(httpServer, {
-  path: '/socket.io',
-  transports: ['polling', 'websocket'],
-  addTrailingSlash: false,
-  upgradeTimeout: 10000,
-  connectTimeout: 45000,
-  pingInterval: 25000,
-  pingTimeout: 20000,
-  allowEIO3: false,
-  allowUpgrades: true,
-  maxHttpBufferSize: 1e10,
-})
-
-socketIOServer.on('connection', socket => {
-  console.log(socket)
-})
-
-socketIOServer.on('new_namespace', namespace => {
-  // TODO
-})
-
-const sockjsServer = sockjs.createServer({
-  // sockjs_url: 'https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js',
-  prefix: '/sockjs',
-  transports: [
-    // 'websocket',
-    'xhr-polling',
-    'iframe-xhr-polling',
-    'xhr-streaming',
-    'jsonp-polling',
-    // 'xdr-polling',
-    // 'xdr-streaming',
-    'eventsource',
-    'iframe-eventsource',
-    'htmlfile',
-    'iframe-htmlfile',
-  ],
-  response_limit: 1024 * 128,
-  heartbeat_delay: 25000,
-  disconnect_delay: 5000,
-  websocket: true,
-  jsessionid: true,
-  disable_cors: false,
-  // log: console.log,
-})
-
-sockjsServer.on('connection', function(connection) {
-  const { write } = connection
-
-  // https://github.com/sockjs/sockjs-node?tab=readme-ov-file#connection-instance
-  if (!hasIn(connection, 'send')) connection.send = write
-
-  const stompClient = Stomp.over(connection)
-
-  stompClient.debug = null
-
-  stompClient.connect({}, frame => {
-    console.log('connection@sockjsServer', frame)
   })
 
-  if (isFunction(connection.onopen)) connection.onopen()
+  if (hasCreated) return httpServer
 
-  connection.on('data', function(message) {
-    console.log('message===', message)
+  // https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
+  process.on('SIGTERM', () => {
+    console.log('SIGTERM signal received: closing HTTP server')
 
-    // 直接发送数据
-    // connection.write(message)
+    if (!netServer) return
 
-    // 通过 stomp 协议发送数据
-    stompClient.send('xxx', {}, '123456789===')
+    netServer.close(() => {
+      netServer = null
+      httpServer = null
 
-    // TODO 服务端没必要 处理这个逻辑
-    if (isFunction(connection.onmessage)) connection.onmessage({ data: message })
+      console.log('The net.Server has closed')
+    })
   })
 
-  connection.on('close', function() {
-    console.log('The connection is closed')
-
-    stompClient.disconnect()
+  process.on('beforeExit', code => {
+    console.log('Process beforeExit event with code: ', code)
   })
-})
 
-sockjsServer.installHandlers(httpServer)
-
-httpServer.on('request', (request, response) => {
-  const { pathname } = request
-
-  isSockJS = /^\/sockjs\/.+$/.test(pathname)
-
-  // response.writeHead(200, { 'Content-Type': 'application/json' })
-  // response.end(JSON.stringify({
-  //   data: 'Hello World!'
-  // }))
-})
-
-httpServer.on('request', app)
-
-portfinder.getPort({
-  port: DEFAULT_SERVER_PORT, // minimum port
-  stopPort: 65535 // maximum port
-}, (error, port) => {
-  if (error) {
-    console.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
-
-    return
-  }
-
-  const internalIPV4 = internalIpV4Sync() || '127.0.0.1'
-
-  server = httpServer.listen({
-    port,
-    host: '0.0.0.0',
-    ipv6Only: false,
-    exclusive: false,
-  }, () => {
-    console.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
+  process.on('exit', code => {
+    console.log('Process exit event with code: ', code)
   })
-})
 
-// https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
-process.on('SIGTERM', () => {
-  console.log('SIGTERM signal received: closing HTTP server')
-
-  if (!server) return
-
-  server.close(() => {
-    console.log('HTTP server closed')
+  process.on('disconnect', () => {
+    console.log('Process disconnect')
   })
-})
 
-process.on('beforeExit', code => {
-  console.log('Process beforeExit event with code: ', code)
-})
+  return httpServer
+}
 
-process.on('exit', code => {
-  console.log('Process exit event with code: ', code)
-})
+exports = module.exports = createHTTPServer
 
-process.on('disconnect', () => {
-  console.log('Process disconnect')
-})
+exports.createHTTPServer = createHTTPServer
