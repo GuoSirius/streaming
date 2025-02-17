@@ -155,7 +155,7 @@
     "electron-builder": "^25.1.8",
     "electron-devtools-installer": "^4.0.0",
     "electron-reloader": "^1.2.3",
-    "electron-vite": "^2.3.0",
+    "electron-vite": "^3.0.0",
     "husky": "^9.1.7",
     "inquirer": "^12.4.2",
     "node-gyp": "^11.1.0",
