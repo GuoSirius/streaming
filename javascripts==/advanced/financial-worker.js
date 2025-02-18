@@ -31,11 +31,11 @@ self.onmessage = function(messageEvent) {
   }
 }
 
-let count = 0
+// let count = 0
 
-setInterval(function(e) {
-  console.log('I am from the worker', ++count)
-}, 1000)
+// setInterval(function(e) {
+//   console.log('I am from the worker', ++count)
+// }, 1000)
 
 function getDualColouredBallSequence() {
   var blueCodeLists = []

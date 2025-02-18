@@ -1,0 +1,2 @@
+/* minified: 1739870057358 */
+const{app:H,Menu:mr,Tray:wr,nativeImage:Br,BrowserWindow:ne}=require("electron"),Y=require("lodash/merge"),u=require("lodash/isString"),K=require("lodash/isBoolean"),Q=require("lodash/isPlainObject");function br(){}function jr(){}exports=module.exports=jr,exports.initializeTray=jr,exports.createTray=br;

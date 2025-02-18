@@ -2994,7 +2994,8 @@ $(function() {
           } else if (operationCode === CONSTANT.START_RECORD) {
             isRecording = isRecording || isSuccess
 
-            // if (isSuccess) deviceInstance.startPreview()
+            // 20250218 预览有问题的话，可以暂时注释掉
+            if (isSuccess) deviceInstance.startPreview()
 
             if (!isRecording) dealRecordResult(null, true)
           } else if (operationCode === CONSTANT.STOP_RECORD) {

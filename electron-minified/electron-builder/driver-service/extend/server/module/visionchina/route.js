@@ -1,2 +1,2 @@
-/* minified: 1735375574982 */
-const{Router:ri}=require("express"),{registerModuleService:Jo}=require("../../helper"),{moduleService:Ko}=require("./service"),ui=ri();Jo(ui,Ko),exports=module.exports=ui;
+/* minified: 1739870057358 */
+const{Router:ri}=require("express"),{registerModuleService:Jo}=require("../../helper"),{moduleService:Qo}=require("./service"),ui=ri();Jo(ui,Qo),exports=module.exports=ui;
