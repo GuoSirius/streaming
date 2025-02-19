@@ -261,10 +261,9 @@
 .device-control-dialog {
   width: 480px;
   height: 360px;
-  position: absolute;  /* top: 0;
-                                                        right: 0; */
-  top: 42px;
-  left: 2px;
+  position: absolute;
+  top: 42px;/*   left: 2px; */
+  right: 36px;
   border: 1px solid #0df;
   background-color: rgba(72, 72, 72, 0.30);
 }

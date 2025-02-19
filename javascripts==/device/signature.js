@@ -75,6 +75,7 @@ $(function() {
   ]
 
   /**
+   * [only-]name[-(fp|signature|fingerprint)][-pdf][-video][-network]
    * name: sfp
    * *name-pdf*: with pdf
    * *name*-video: with video
@@ -109,6 +110,7 @@ $(function() {
 
   var DEVICE_NAME_MAP = {
     'only-hanvon-signature': DEVICE_NAME_FOR_ONLY_HANVON,
+    'jieyu-pdf-video-network': DEVICE_NAME_FOR_JIEYU_PDF_VIDEO,
     'only-zhongkong-fp': DEVICE_NAME_FOR_ONLY_ZHONGKONG_FP
   }
 
@@ -188,6 +190,8 @@ $(function() {
   var device = getDeviceNameAndAlias(deviceName)
   var isValidAliasName = device.isValidAliasName
   var isValidDeviceName = device.isValidDeviceName
+
+  var isNetworkDevice = /-network$/.test(deviceName)
 
   var deviceIp = queryString.deviceIp || void 0
   var devicePort = queryString.devicePort || void 0
@@ -2049,6 +2053,10 @@ $(function() {
       containment: true
     })
 
+    draggabillyInstance.once('dragStart', function(event, pointer) {
+      $(element).css({ right: 'auto' })
+    })
+
     return draggabillyInstance
   }
 
@@ -2937,7 +2945,18 @@ $(function() {
 
         console.log('context', isSuccess, data, context)
 
-        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) updateDeviceInstance(_deviceInstance)
+        if (messageType === CONSTANT.MESSAGE_TYPE_OPEN) {
+          updateDeviceInstance(_deviceInstance)
+
+          if (!deviceInstance) return
+
+          if (deviceName === DEVICE_NAME_FOR_JIEYU_PDF_VIDEO) {
+            if (isNetworkDevice) deviceInstance.setMode(CONSTANT.COMMUNICATION_MODE_NETWORK)
+            else deviceInstance.setMode(CONSTANT.COMMUNICATION_MODE_HID)
+
+            // if (isNetworkDevice) deviceInstance.setIP('10.74.127.221')
+          }
+        }
 
         if (!deviceInstance) return
 
@@ -3189,6 +3208,8 @@ $(function() {
       signatureBase64: '',
       fingerprintBase64: '',
 
+      realtimePreviewImage: '',
+
       isPDFSFPing: false,
       pdfPreviewUrl: '',
       videoPreviewUrl: '',
@@ -3253,6 +3274,8 @@ $(function() {
       clearPreview: function(state, isPDFSFPing) {
         isPDFSFPing = isPDFSFPing == null ? false : !!isPDFSFPing
 
+        state.realtimePreviewImage = ''
+
         state.isPDFSFPing = isPDFSFPing
         state.pdfPreviewUrl = ''
         state.videoPreviewUrl = ''
@@ -3267,10 +3290,20 @@ $(function() {
         state.pdfPreviewUrl = ''
       },
       clearVideoPreview: function(state) {
+        state.realtimePreviewImage = ''
+
         state.videoPreviewUrl = ''
         state.videoPreviewUrl01 = ''
         state.videoPreviewUrl02 = ''
         state.videoPreviewUrl03 = ''
+      },
+      clearRealtimePreviewImage: function(state) {
+        state.realtimePreviewImage = ''
+      },
+      setRealtimePreviewImage: function(state, realtimePreviewImage) {
+        realtimePreviewImage = realtimePreviewImage == null ? '' : realtimePreviewImage
+
+        state.realtimePreviewImage = realtimePreviewImage
       },
       setPDFSFPStatus: function(state, isPDFSFPing) {
         isPDFSFPing = isPDFSFPing == null ? true : !!isPDFSFPing
