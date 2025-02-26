@@ -1,4 +1,10 @@
+const { USE_KOFFI } = require('../constant')
+
 const router = require('./route')
-const service = require('./service')
+
+let service = null
+
+if (USE_KOFFI) service = require('./koffi-service')
+else service = require('./service')
 
 exports = module.exports = { router, service }

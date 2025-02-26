@@ -13,19 +13,15 @@ const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
+const electronLog = require('../../log')
 const { getResponseAck } = require('../../helper')
 
 const { CHARSET, copyLicenseFile } = require('../helper')
-const {
-  decodeByChinese,
-  CharArray,
-  UCharArray,
-  MAXIMUM_PATH_LENGTH,
-  GENERAL_MEMORY_SIZE,
-  readCStringByChinese
-} = require('../ffi-ref')
+const { CharArray, UCharArray, readCStringByChinese } = require('../ffi-ref')
 
 const { linkedLibrary, loadLinkLibrary } = require('./linked-library')
+
+const { MAXIMUM_PATH_LENGTH, GENERAL_MEMORY_SIZE } = require('../constant')
 
 const {
   FAILURE_CODE,
@@ -53,14 +49,14 @@ function checkLicense() {
   result = linkedLibrary.GetLicensePath(licensePathUCharArray.buffer, licensePathLengthBuffer)
 
   if (result !== SUCCESS_CODE) {
-    console.log('GetLicensePath', result)
+    electronLog.log('GetLicensePath', result)
 
     return false
   }
 
   const licensePath = readCStringByChinese(licensePathUCharArray, CHARSET)
 
-  console.log('readCStringByChinese@GetLicensePath', licensePath)
+  // electronLog.log('readCStringByChinese@GetLicensePath', licensePath)
 
   if (!licensePath) return false
 
@@ -284,11 +280,11 @@ function readCard(responseAck, params, data, isBinary) {
   //   return false
   // }
 
-  console.log('CVR_Read_Content===========================start')
+  // electronLog.log('CVR_Read_Content===========================start')
 
   function invokeLibraryMethod(methodName, key = '', aliasKey = '', isUnsigned = false, hasChinese = true) {
     if (!isFunction(linkedLibrary[methodName])) {
-      console.log(`指定方法 ${methodName} 不存在`)
+      electronLog.log(`指定方法 ${methodName} 不存在`)
 
       return false
     }
@@ -349,8 +345,8 @@ function readCard(responseAck, params, data, isBinary) {
       }
     }
 
-    if (hasChinese) console.log(`readCStringByChinese@${methodName}`, content)
-    else console.log(`ref.readCString@${methodName}`, content)
+    // if (hasChinese) electronLog.log(`readCStringByChinese@${methodName}`, content)
+    // else electronLog.log(`ref.readCString@${methodName}`, content)
 
     return true
   }
@@ -409,7 +405,7 @@ function readCard(responseAck, params, data, isBinary) {
     userInformation.isForeignerPermanentResidence = isForeignerPermanentResidence
     userInformation.isLatestForeignerPermanentResidence = isLatestForeignerPermanentResidence
 
-    // console.log(userInformation)
+    // electronLog.log(userInformation)
   }
 
   try {
@@ -466,7 +462,7 @@ function readCard(responseAck, params, data, isBinary) {
 
     result = linkedLibrary.GetBMPData(contentUCharArray.buffer, contentLengthBuffer)
 
-    // console.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
+    // electronLog.log('GetBMPData===', contentLengthBuffer.deref(), contentUCharArray)
 
     if (result === SUCCESS_CODE) {
       let avatarBmpBuffer = ref.reinterpret(contentUCharArray.buffer, contentLengthBuffer.deref())
@@ -524,7 +520,7 @@ function readCard(responseAck, params, data, isBinary) {
 
   updateUserInformation()
 
-  console.log('CVR_Read_Content===========================end')
+  // electronLog.log('CVR_Read_Content===========================end')
 
   responseJson(userInformation, '成功读取卡片信息')
 

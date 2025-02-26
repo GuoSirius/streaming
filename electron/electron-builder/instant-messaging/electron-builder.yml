@@ -1,7 +1,7 @@
 # 全局通用配置 ${env.BUILD_CONFIG}
 appId: com.electron.instant-messaging
 productName: 即时通讯
-copyright: Copyright © year 2024-2025 ${author}
+copyright: Copyright © year 2024-2026 ${author}
 
 directories:
   buildResources: electron/electron-builder/instant-messaging/resources

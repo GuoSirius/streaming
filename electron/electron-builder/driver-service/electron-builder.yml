@@ -1,7 +1,7 @@
 # 全局通用配置 ${env.BUILD_CONFIG}
 appId: com.electron.driver-service
 productName: 驱动服务
-copyright: Copyright © year 2024-2025 ${author}
+copyright: Copyright © year 2024-2026 ${author}
 
 directories:
   buildResources: electron/electron-builder/driver-service/resources
@@ -39,6 +39,7 @@ asarUnpack:
   - package.json
   - electron/concept/*
   # - node_modules/electron-util/**/*
+  - electron/electron-builder/driver-service/extend/server/module/*/link-library/**/*
 
 # https://www.electron.build/configuration/contents#files
 # https://www.electron.build/configuration/contents#filesetto

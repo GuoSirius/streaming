@@ -13,7 +13,7 @@ if (IS_WINDOWS) {
   // https://nodejs.org/dist/latest/docs/api/process.html#processarch
   if (arch === 'ia32') platformArch += '32'
   else if (arch === 'x64') platformArch += '64'
-  // else if (arch === 'arm' || arch === 'arm64') platformArch = 'arm64'
+  else if (arch === 'arm' || arch === 'arm64') platformArch = arch
 } else if (IS_MAC) platformArch = 'mac'
 
 exports.IS_MAC = IS_MAC

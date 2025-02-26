@@ -1,2 +1,2 @@
-/* minified: 1739870057358 */
+/* minified: 1740548904051 */
 function e(e,...n){"undefined"!=typeof __electronLog&&__electronLog.log("hasWakeuped",...n)}"undefined"!=typeof electronMainBridge&&electronMainBridge.handleProtocolWakeup(e);

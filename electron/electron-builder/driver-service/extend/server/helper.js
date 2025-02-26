@@ -11,6 +11,7 @@ const isTypedArray = require('lodash/isTypedArray')
 const isArrayBuffer = require('lodash/isArrayBuffer')
 const isPlainObject = require('lodash/isPlainObject')
 
+const electronLog = require('./log')
 const exceptionMap = require('./exception')
 
 function sendMessage(websocket, data = '') {
@@ -45,7 +46,6 @@ function getResponseAck(responseAck, needJSON = true) {
 
 function unifyResponseAck(method, responseAck, message, ...rest) {
   if (!isFunction(method)) {
-    console.log(message)
 
     if (isFunction(responseAck)) responseAck({ code: exceptionMap.MODULE_METHOD_NOT_EXIST_CODE, message })
 
@@ -55,7 +55,7 @@ function unifyResponseAck(method, responseAck, message, ...rest) {
   try {
     method(responseAck, ...rest)
   } catch (error) {
-    console.log(error)
+    electronLog.log(error)
   }
 }
 
@@ -146,7 +146,7 @@ function registerModuleService(router, moduleService, httpGETMethodLists = []) {
 
       const responseAck = createResponseAck(null, response)
 
-      console.log(httpMethod, path, baseUrl, originalUrl, headers, params, query, body)
+      // electronLog.log(httpMethod, path, baseUrl, originalUrl, headers, params, query, body)
 
       const message = `指定模块方法 ${module}@${methodName} 不存在！！！`
 

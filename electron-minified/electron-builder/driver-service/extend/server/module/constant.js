@@ -1,2 +1,2 @@
-/* minified: 1739870057358 */
-const Yt="link-library";exports=module.exports={LINK_LIBRARY_PATH_NAME:Yt};
+/* minified: 1740548904051 */
+const ti=!0,Zt="link-library",Ko=4096,No=32768,Ro=256,Ho=65536;exports=module.exports={USE_KOFFI:ti,LINK_LIBRARY_PATH_NAME:Zt},exports.GENERAL_PATH_LENGTH=Ko,exports.MAXIMUM_PATH_LENGTH=No,exports.GENERAL_MEMORY_SIZE=Ro,exports.DEFAULT_MEMORY_SIZE=Ho;

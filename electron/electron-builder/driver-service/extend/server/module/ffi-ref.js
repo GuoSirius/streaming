@@ -1,7 +1,7 @@
 const isString = require('lodash/isString')
 const isBoolean = require('lodash/isBoolean')
 
-const iconv = require('iconv-lite')
+const { decodeByChinese } = require('./helper')
 
 // https://tootallnate.github.io/ref/
 // https://github.com/node-ffi/node-ffi/wiki/Node-FFI-Tutorial
@@ -12,27 +12,6 @@ const ArrayType = require('ref-array-di')(ref)
 
 const CharArray = ArrayType('char')
 const UCharArray = ArrayType('uchar')
-
-const GENERAL_PATH_LENGTH = 2**12 // 4096
-const MAXIMUM_PATH_LENGTH = 2**15 // 32768
-const GENERAL_MEMORY_SIZE = 2**8 // 256
-const DEFAULT_MEMORY_SIZE = 2**16 // 65536
-
-// GB2312 -> GBK -> GB18030 -> utf8
-function decodeByChinese(buffer, isLatestChinese = true) {
-  if (!isString(buffer) && !Buffer.isBuffer(buffer)) buffer = Buffer.from(buffer)
-
-  let codec = 'GB18030'
-
-  if (isLatestChinese == null) codec = 'GBK'
-  else if (!isLatestChinese) codec = 'GB2312'
-  else if (/^\s*utf\s*-?\s*8\s*$/i.test(isLatestChinese)) codec = 'utf8'
-  else if (iconv.encodingExists(isLatestChinese)) codec = isLatestChinese
-
-  const content = iconv.decode(buffer, codec)
-
-  return content
-}
 
 function readCString(buffer, size, offset = 0) {
   if (isBoolean(size)) size = void 0
@@ -111,11 +90,6 @@ exports.decodeByChinese = decodeByChinese
 
 exports.CharArray = CharArray
 exports.UCharArray = UCharArray
-
-exports.GENERAL_PATH_LENGTH = GENERAL_PATH_LENGTH
-exports.MAXIMUM_PATH_LENGTH = MAXIMUM_PATH_LENGTH
-exports.GENERAL_MEMORY_SIZE = GENERAL_MEMORY_SIZE
-exports.DEFAULT_MEMORY_SIZE = DEFAULT_MEMORY_SIZE
 
 exports.readCString = readCString
 exports.reinterpret = reinterpret

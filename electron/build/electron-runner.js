@@ -13,7 +13,10 @@ printCfonts()
 
 const platformArgs = ['electron', '--inspect', '--trace-deprecation', '--inspect-brk-electron', '.']
 
-const { main = 'electron/main/index.js' } = loadYAML(path.join(__dirname, '../electron-builder/${BUILD_CONFIG}/config.yaml'))
+const { main = 'electron/main/index.js' } = loadYAML(path.join(__dirname, `../electron-builder/${BUILD_CONFIG}/config.yaml`))
+
+console.log(main)
+console.log(path.join(__dirname, `../electron-builder/${BUILD_CONFIG}/config.yaml`))
 
 platformArgs.pop()
 platformArgs.push(main)

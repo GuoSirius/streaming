@@ -1,2 +1,2 @@
-/* minified: 1739870057358 */
-const{createHTTPServer:Gt}=require("./server");Gt();
+/* minified: 1740548904051 */
+const{createHTTPServer:Wt}=require("./server");Wt();

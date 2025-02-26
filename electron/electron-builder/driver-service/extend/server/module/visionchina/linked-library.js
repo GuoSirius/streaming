@@ -1,4 +1,5 @@
-const ffi = require('ffi-napi')
+// const ffi = require('ffi-napi')
+const ffi = require('../ffi')
 
 const { IS_MAC, IS_LINUX, IS_WINDOWS, arch, platform, platformArch } = require('../../platform-architecture')
 
@@ -111,7 +112,7 @@ function loadLinkLibrary() {
 
   if (!linkLibraryFilename) return linkedLibraryMethodMap
 
-  ffi.Library(linkLibraryFilename, linkLibraryMethodMap, linkedLibraryMethodMap)
+  ffi.Library(linkLibraryFilename, linkLibraryMethodMap, linkedLibraryMethodMap, true)
 
   return linkedLibraryMethodMap
 }

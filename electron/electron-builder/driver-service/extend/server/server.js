@@ -4,7 +4,10 @@ const { createServer } = require('node:http')
 
 const portfinder = require('portfinder')
 // const { publicIp } = require('public-ip')
-const { internalIpV4Sync } = require('internal-ip')
+// const { internalIpV4Sync } = require('internal-ip')
+
+const { v4 } = require('internal-ip')
+const internalIpV4Sync = v4.sync
 
 const { WebSocketServer } = require('ws')
 
@@ -32,6 +35,9 @@ const partial = require('lodash/partial')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
+// const { internalIpV4Sync } = require('../../../../vendors/node-vendors')
+
+const electronLog = require('./log')
 const exceptionMap = require('./exception')
 const { mountRoute, moduleServiceMap } = require('./route')
 const { sendMessage, unifyResponseAck, createResponseAck } = require('./helper')
@@ -159,7 +165,7 @@ async function createHTTPServer() {
 
   // https://expressjs.com/en/guide/error-handling.html
   app.use((error, request, response, next) => {
-    console.error(error.stack)
+    electronLog.error(error.stack)
 
     response.status(500).send('Something broke!')
   })
@@ -191,7 +197,7 @@ async function createHTTPServer() {
   httpServer.on('close', () => {
     closeNetHttpServer()
 
-    console.log('The http.Server has closed')
+    electronLog.log('The http.Server has closed')
   })
 
   /* websocket start */
@@ -212,34 +218,34 @@ async function createHTTPServer() {
 
     const ip = xForwardedFor.split(',')[0].trim() || remoteAddress
 
-    console.log(`IP: ${ip}`)
+    electronLog.log(`IP: ${ip}`)
 
     websocket.isAlive = true
 
     websocket.on('pong', data => {
-      // console.log(`Pong: ${data}`)
+      // electronLog.log(`Pong: ${data}`)
 
       websocket.isAlive = true
     })
 
     websocket.on('ping', data => {
-      console.log(`Ping: ${data}`)
+      // electronLog.log(`Ping: ${data}`)
     })
 
     websocket.on('error', error => {
-      console.log(`连接发生异常: ${error}`)
+      electronLog.log(`连接发生异常: ${error}`)
     })
 
     websocket.on('close', (code, reason) => {
-      console.log(`连接已关闭: ${code}@${reason}`)
+      // electronLog.log(`连接已关闭: ${code}@${reason}`)
     })
 
     websocket.on('open', () => {
-      console.log('连接已建立')
+      // electronLog.log('连接已建立')
     })
 
     websocket.on('unexpected-response', (request, response) => {
-      console.log('unexpected-response', response)
+      electronLog.log('unexpected-response', response)
     })
 
     websocket.on('message', (data, isBinary) => {
@@ -253,7 +259,7 @@ async function createHTTPServer() {
         }
       }
 
-      console.log(data, isBinary)
+      // electronLog.log(data, isBinary)
 
       if (!isPlainObject(data)) {
         sendMessage(websocket, {
@@ -329,7 +335,7 @@ async function createHTTPServer() {
   })
 
   socketIOServer.on('connection', socket => {
-    console.log(socket)
+    // electronLog.log(socket)
   })
 
   socketIOServer.on('new_namespace', namespace => {
@@ -360,7 +366,7 @@ async function createHTTPServer() {
     websocket: true,
     jsessionid: true,
     disable_cors: false,
-    // log: console.log,
+    // log: electronLog.log,
   })
 
   sockjsServer.on('connection', function(connection) {
@@ -374,13 +380,13 @@ async function createHTTPServer() {
     stompClient.debug = null
 
     stompClient.connect({}, frame => {
-      console.log('connection@sockjsServer', frame)
+      // electronLog.log('connection@sockjsServer', frame)
     })
 
     if (isFunction(connection.onopen)) connection.onopen()
 
     connection.on('data', function(message) {
-      console.log('message===', message)
+      // electronLog.log('message===', message)
 
       // 直接发送数据
       // connection.write(message)
@@ -393,7 +399,7 @@ async function createHTTPServer() {
     })
 
     connection.on('close', function() {
-      console.log('The connection is closed')
+      // electronLog.log('The connection is closed')
 
       stompClient.disconnect()
     })
@@ -430,43 +436,43 @@ async function createHTTPServer() {
       ipv6Only: false,
       exclusive: false,
     }, () => {
-      console.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
+      electronLog.log(`服务已启动，服务地址: ${internalIPV4}:${port}`)
     })
   } catch (error) {
-    console.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
+    electronLog.log(`暂无可用端口: ${DEFAULT_SERVER_PORT}@${error}`)
   }
 
   if (!netServer) {
-    await closeNetHttpServer()
+    electronLog.log('The net.Server is unavailable')
 
-    console.log('The net.Server is unavailable')
+    await closeNetHttpServer()
   }
 
   if (hasCreated) return httpServer
 
   // https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html
   process.on('SIGTERM', () => {
-    console.log('SIGTERM signal received: closing HTTP server')
+    electronLog.log('SIGTERM signal received: closing HTTP server')
 
     if (!netServer) return
 
     netServer.close(() => {
       closeNetHttpServer()
 
-      console.log('The net.Server is shutting down')
+      electronLog.log('The net.Server is shutting down')
     })
   })
 
   process.on('beforeExit', code => {
-    console.log('Process beforeExit event with code: ', code)
+    electronLog.log('Process beforeExit event with code: ', code)
   })
 
   process.on('exit', code => {
-    console.log('Process exit event with code: ', code)
+    electronLog.log('Process exit event with code: ', code)
   })
 
   process.on('disconnect', () => {
-    console.log('Process disconnect')
+    electronLog.log('Process disconnect')
   })
 
   return httpServer
@@ -476,7 +482,7 @@ function closeNetHttpServer() {
   if (closeNetHttpServerPromise) return closeNetHttpServerPromise
 
   closeNetHttpServerPromise = new Promise((resolve, reject) => {
-    console.log('The net(http).Server is shutting down')
+    electronLog.log('The net(http).Server is shutting down')
 
     function handler() {
       netServer = null
@@ -484,7 +490,7 @@ function closeNetHttpServer() {
 
       resolve()
 
-      console.log('The net(http).Server is closed successfully')
+      electronLog.log('The net(http).Server is closed successfully')
     }
 
     if (isFunction(httpServer?.close)) httpServer.close(handler)
