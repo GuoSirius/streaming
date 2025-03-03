@@ -1,2 +1,2 @@
-/* minified: 1740548904051 */
-const{Router:ui}=require("express"),{registerModuleService:Fo}=require("../../helper"),{USE_KOFFI:ti}=require("../constant");let si=null;si=ti?require("./koffi-service"):require("./service");const{moduleService:ra}=si,ci=ui();Fo(ci,ra),exports=module.exports=ci;
+/* minified: 1740986982748 */
+const{Router:ui}=require("express"),{registerModuleService:Fo}=require("../../helper"),{USE_KOFFI:ti}=require("../constant");let si=null;si=ti?require("./koffi-service"):require("./service");const{moduleService:Qo}=si,ci=ui();Fo(ci,Qo),exports=module.exports=ci;

@@ -9,6 +9,8 @@ const isBoolean = require('lodash/isBoolean')
 const isFunction = require('lodash/isFunction')
 const isPlainObject = require('lodash/isPlainObject')
 
+const dayjs= require('dayjs')
+
 const IS_MAIN = typeof process === 'object' && process.type === 'browser'
 const IS_RENDERER = typeof process === 'undefined' || process.type === 'renderer' || process.type === 'worker'
 
@@ -35,7 +37,7 @@ function resolveElectronLogPath(pathVariables, logInformation, filename = '') {
 
   const { fileName, libraryDefaultDir } = pathVariables
 
-  const subPath = IS_ELECTRON_DEVELOPMENT ? 'development-mode' : ''
+  const subPath = IS_ELECTRON_DEVELOPMENT ? 'development-mode' : dayjs().format('YYYY-MM-DD')
 
   if (filename && isString(filename)) {
     filename = trim(filename)
