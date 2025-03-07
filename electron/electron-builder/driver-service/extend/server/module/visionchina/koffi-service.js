@@ -477,7 +477,6 @@ function readCard(responseAck, params, data, isBinary) {
       // fsExtra.outputFileSync(filename, avatarBmpBuffer)
     } else if (result !== FAILURE_CODE) throw result
 
-
     if (IS_WINDOWS) {
       invokeLibraryMethod('GetSexCode', 'sexCode', 'genderCode', true, false)
 
