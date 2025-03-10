@@ -8,7 +8,7 @@ const isString = require('lodash/isString')
 const isPlainObject = require('lodash/isPlainObject')
 
 // 为了兼容 ffi-napi
-function Library(linkLibraryFilename, linkLibraryMethodMap, linkedLibraryMethodMap, needCLikePrototype = false) {
+function Library(linkLibraryFilename, linkLibraryMethodMap, linkedLibraryMethodMap = {}, needCLikePrototype = false) {
   const linkLibrary = koffi.load(linkLibraryFilename)
 
   if (!isPlainObject(linkedLibraryMethodMap)) linkedLibraryMethodMap = {}
