@@ -11,6 +11,8 @@
 /electron-minified/electron-builder/*/extend/config/_mine.yaml
 
 node_modules
+/.node_modules
+/node_modules*
 
 .env
 package-lock.json
