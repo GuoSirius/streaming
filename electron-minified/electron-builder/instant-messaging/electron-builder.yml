@@ -184,12 +184,18 @@ linux:
   icon: electron-minified/electron-builder/instant-messaging/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
-    Name: 即时通讯
-    Comment: 即时通讯
-    Icon: electron-minified/electron-builder/instant-messaging/resources/icons/256x256.png
-    Keywords: 即时通讯
-    Terminal: false
-    StartupNotify: true
+    desktopActions:
+      Name: 即时通讯
+      # Exec: app --new-window
+
+    entry:
+      Name: 即时通讯
+      Comment: 即时通讯
+      # Exec: app --new-window
+      Icon: electron-minified/electron-builder/instant-messaging/resources/icons/256x256.png
+      Keywords: 即时通讯
+      Terminal: false
+      StartupNotify: true
 
   vendor: ${author}
   maintainer: ${author}

@@ -1,2 +1,2 @@
-/* minified: 1740986982748 */
+/* minified: 1743046625003 */
 const i=require("node:path"),{globSync:Eo}=require("glob"),Ye=require("lodash/isEmpty"),d=require("lodash/isFunction"),oe=require("lodash/isPlainObject"),Mt={};function Dt(e){const o=void 0;Eo(["module/*/index.js"],{cwd:__dirname,stat:!0,posix:!0,dotRelative:!0}).forEach((o=>{const r=require(o),s=i.basename(i.dirname(o)),t=`/${s}`,n=r?.router,u=r?.service,l=u?.moduleService;d(n)&&e.use(t,n),oe(l)&&!Ye(l)&&(Mt[s]=l)}))}exports=module.exports=Dt,exports.mountRoute=Dt,exports.moduleServiceMap=Mt;

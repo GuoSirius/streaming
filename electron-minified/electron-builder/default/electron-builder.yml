@@ -185,12 +185,18 @@ linux:
   icon: electron-minified/electron-builder/default/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
-    Name: 流媒体播放器
-    Comment: 流媒体播放器
-    Icon: electron-minified/electron-builder/default/resources/icons/256x256.png
-    Keywords: 流媒体播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
-    Terminal: false
-    StartupNotify: true
+    desktopActions:
+      Name: 流媒体播放器
+      # Exec: app --new-window
+
+    entry:
+      Name: 流媒体播放器
+      Comment: 流媒体播放器
+      # Exec: app --new-window
+      Icon: electron-minified/electron-builder/default/resources/icons/256x256.png
+      Keywords: 流媒体播放器，设备调用，支持签字、拍照、读卡、扫描、打印等设备
+      Terminal: false
+      StartupNotify: true
 
   vendor: ${author}
   maintainer: ${author}

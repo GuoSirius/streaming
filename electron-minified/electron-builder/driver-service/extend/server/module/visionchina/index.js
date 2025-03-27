@@ -1,2 +1,2 @@
-/* minified: 1740986982748 */
+/* minified: 1743046625003 */
 const{USE_KOFFI:ti}=require("../constant"),ci=require("./route");let si=null;si=ti?require("./koffi-service"):require("./service"),exports=module.exports={router:ci,service:si};

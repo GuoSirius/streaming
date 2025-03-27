@@ -185,12 +185,18 @@ linux:
   icon: electron-minified/electron-builder/driver-service/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
-    Name: 驱动服务
-    Comment: 驱动服务
-    Icon: electron-minified/electron-builder/driver-service/resources/icons/256x256.png
-    Keywords: 驱动服务
-    Terminal: false
-    StartupNotify: true
+    desktopActions:
+      Name: 驱动服务
+      # Exec: app --new-window
+
+    entry:
+      Name: 驱动服务
+      Comment: 驱动服务
+      # Exec: app --new-window
+      Icon: electron-minified/electron-builder/driver-service/resources/icons/256x256.png
+      Keywords: 驱动服务
+      Terminal: false
+      StartupNotify: true
 
   vendor: ${author}
   maintainer: ${author}

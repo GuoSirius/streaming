@@ -184,12 +184,18 @@ linux:
   icon: electron/electron-builder/information-room/resources/icons/256x256.png
   # https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html#desktop-files
   desktop:
-    Name: 讯询问室
-    Comment: 讯询问室
-    Icon: electron/electron-builder/information-room/resources/icons/256x256.png
-    Keywords: 讯询问室
-    Terminal: false
-    StartupNotify: true
+    desktopActions:
+      Name: 讯询问室
+      # Exec: app --new-window
+
+    entry:
+      Name: 讯询问室
+      Comment: 讯询问室
+      # Exec: app --new-window
+      Icon: electron/electron-builder/information-room/resources/icons/256x256.png
+      Keywords: 讯询问室
+      Terminal: false
+      StartupNotify: true
 
   vendor: ${author}
   maintainer: ${author}
