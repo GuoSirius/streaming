@@ -1,0 +1,13 @@
+{
+  "verbose": true,
+  "delay": 1000,
+  "restartable": "rs",
+  "ext": "js,json",
+  "execMap": {
+    "js": "node --harmony"
+  },
+  "watch": ["**/*"],
+  "ignore": [],
+  "env": {},
+  "events": {}
+}

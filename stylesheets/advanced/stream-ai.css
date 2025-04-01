@@ -1,0 +1,72 @@
+#app {
+}
+
+.qa-lists {
+}
+
+.qa-item {
+  user-select: auto;
+}
+
+.user-question-area {
+}
+
+.user-question-avatar {
+}
+
+.user-question-datetime {
+  padding-top: 8px;
+}
+
+.user-question-content {
+}
+
+.ai-answer-area {
+}
+
+.ai-answer-avatar {
+}
+
+.ai-answer-datetime {
+}
+
+.ai-answer-content {
+}
+
+.ai-answer-content > *, .ai-answer-content > details  * {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.ai-answer-content hr, .ai-answer-content h1, .ai-answer-content h2, .ai-answer-content h3, .ai-answer-content h4, .ai-answer-content h5, .ai-answer-content h6 {
+  font-size: initial;
+  font-weight: initial;
+}
+
+.ai-answer-content table {
+  width: 100%;
+  table-layout: auto;
+  border: 1px solid #ccc;
+  border-collapse: collapse;
+}
+
+.ai-answer-content table thead {
+}
+
+.ai-answer-content table tbody {
+}
+
+.ai-answer-content table tr {
+}
+
+.ai-answer-content table th, .ai-answer-content table td {
+  padding: 3px 5px;
+  text-align: initial;
+  border: 1px solid #ccc;
+}
+
+.ai-answer-content table th {
+}
+
+.ai-answer-content table td {
+}

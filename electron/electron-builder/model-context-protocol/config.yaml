@@ -1,0 +1,6 @@
+name: model-context-protocol
+version: 1.0.0
+author: DearSeeWe
+keywords: 模型上下文协议
+description: 模型上下文协议
+main: electron/electron-builder/model-context-protocol/extend/main/index.js

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>StreamAI</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="shortcut icon" href="../favicon.ico" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/font-awesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-shims.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v5-font-face.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/element-ui/index.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/viewerjs/viewer.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/buttons.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/element-ui.css" />
+
+    <script src="../vendors/tailwindcss/tailwindcss.min.js"></script>
+    <style type="text/tailwindcss"></style>
+
+    <link rel="stylesheet" type="text/css" href="../owner/stream-ai/css/main.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/device/device.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/advanced/advanced.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/advanced/stream-ai.css" />
+  </head>
+
+  <body>
+    <div v-cloak ref="app" id="app">
+      <el-container class="device-container">
+        <el-aside width="360px" class="device-aside p-[12px] border-r border-gray-300"></el-aside>
+
+        <el-container>
+          <el-main class="device-main p-[12px] pr-0">
+            <div class="device-content">
+              <div v-if="hasQA" class="qa-lists w-full h-full pr-[12px] overflow-auto">
+                <div v-for="item in qaLists" :key="item.id" class="qa-item">
+                  <div :id="'User_' + item.id" :ref="'User_' + item.id" class="user-question-area flex flex-col mb-[12px]">
+                    <div class="flex flex-row-reverse justify-start">
+                      <i class="fa-solid fa-user-astronaut pl-[12px] text-2xl user-question-avatar"></i>
+                      <span class="text-base text-gray-500 user-question-datetime">{{ item.questionDatetime }}</span>
+                    </div>
+
+                    <div class="flex justify-end user-question-content">{{ item.question }}</div>
+                  </div>
+
+                  <div :id="'AI_' + item.id" :ref="'AI_' + item.id" class="ai-answer-area">
+                    <div>
+                      <i class="fa-solid fa-robot pr-[8px] text-2xl ai-answer-avatar"></i>
+                      <span>{{ item.thinkingStatusText }}</span>
+                      <span class="text-base text-gray-500 ai-answer-datetime">{{ item.answerDatetime }}</span>
+                    </div>
+
+                    <div :id="'AI_' + item.id + '_content'" :ref="'AI_' + item.id + '_content'" class="ai-answer-content"></div>
+                  </div>
+                </div>
+              </div>
+              <el-empty v-else description="可以开始提问对话啦！！！" class="empty"></el-empty>
+            </div>
+          </el-main>
+
+          <el-footer height="160px" class="device-footer flex flex-col p-[12px] border-t border-gray-300">
+            <div
+              class="flex-auto"
+              @keydown.enter.exact="enterHandler($event)"
+              @keydown.ctrl.enter.exact="crlfHandler($event)"
+            >
+              <el-input
+                type="textarea"
+                v-model="userQuestion"
+                autofocus
+                resize="none"
+                :autosize="{ minRows: 3, maxRows: 3 }"
+                placeholder="请输入你的对话内容, 使用 Ctrl + Enter 发送消息……"
+              ></el-input>
+            </div>
+
+            <div class="flex-none flex justify-end pb-[12px]">
+              <el-button
+                type="primary"
+                size="small"
+                @click="scrollHandler(!enableAutoScroll)"
+              >{{ scrollButtonText }}</el-button>
+
+              <el-button
+                :type="isAnswerQuestion ? 'danger' : 'success'"
+                size="small"
+                :disabled="!hasQuestion && !isAnswerQuestion"
+                @click="sendHandler(true)"
+              >{{ sendButtonText }}</el-button>
+            </div>
+          </el-footer>
+        </el-container>
+      </el-container>
+    </div>
+
+    <script src="../vendors/jquery.min.js"></script>
+    <script src="../vendors/console-ban/console-ban.min.js"></script>
+    <script src="../vendors/store2/store2.min.js"></script>
+    <script src="../vendors/store2/extensions/store.on.js"></script>
+    <script src="../vendors/store2/extensions/store.dom.js"></script>
+    <script src="../vendors/store2/extensions/store.deep.js"></script>
+    <script src="../vendors/store2/extensions/store.array.js"></script>
+    <script src="../vendors/store2/extensions/store.cache.js"></script>
+    <script src="../vendors/store2/extensions/store.cookie.js"></script>
+    <script src="../vendors/store2/extensions/store.overflow.js"></script>
+    <script src="../vendors/file-saver/FileSaver.min.js"></script>
+    <script src="../vendors/localforage/localforage.min.js"></script>
+    <script src="../vendors/draggabilly/draggabilly.pkgd.min.js"></script>
+
+    <script src="../owner/vendors.bundle.js"></script>
+
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
+    <script src="../vendors/vue/vuex.min.js"></script>
+    <script src="../vendors/element-ui/index.js"></script>
+    <script src="../vendors/viewerjs/viewer.min.js"></script>
+
+    <script src="../owner/post-me.bundle.js"></script>
+    <script src="../owner/p-limit.bundle.js"></script>
+    <script src="../owner/os-filesystem.bundle.js"></script>
+    <script src="../owner/canvas-family.bundle.js"></script>
+    <script src="../owner/storage-factory.bundle.js"></script>
+    <script src="../owner/postmate-iframe.bundle.js"></script>
+    <script src="../owner/custom-validator.bundle.js"></script>
+    <script src="../owner/broadcast-channel.bundle.js"></script>
+    <script src="../owner/get-available-media.bundle.js"></script>
+    <script src="../owner/window-query-string.bundle.js"></script>
+    <script src="../owner/websocket-middleware.bundle.js"></script>
+    <script src="../owner/element-resize-observer.bundle.js"></script>
+
+    <script src="../owner/stream-ai.bundle.js"></script>
+
+    <script src="../javascripts/constant.js"></script>
+    <script src="../javascripts/storage.js"></script>
+    <script src="../javascripts/request.js"></script>
+    <script src="../javascripts/postmate-iframe.js"></script>
+
+    <script src="../javascripts/element-ui.js"></script>
+
+    <script src="../javascripts/advanced/stream-ai.js"></script>
+  </body>
+</html>
