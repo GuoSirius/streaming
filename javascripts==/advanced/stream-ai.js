@@ -226,6 +226,7 @@ $(function() {
               streamAIInstance.echo(result, enableAutoScroll, contentDom)
             })
               .then(function(result) {
+                qaItem.answer = result.fullText
                 qaItem.answerDuration = dayjs().diff(qaItem.answerDatetime, 'second')
                 qaItem.thinkingStatusText += ', 回答用时(' + qaItem.answerDuration + ')秒'
               })

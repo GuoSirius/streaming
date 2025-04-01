@@ -5,7 +5,7 @@
 }
 
 .qa-item {
-  user-select: auto;
+  user-select: text;
 }
 
 .user-question-area {
@@ -33,14 +33,57 @@
 .ai-answer-content {
 }
 
-.ai-answer-content > *, .ai-answer-content > details  * {
+.ai-answer-content > *, .ai-answer-content > details * {
   margin-top: 8px;
   margin-bottom: 8px;
 }
 
-.ai-answer-content hr, .ai-answer-content h1, .ai-answer-content h2, .ai-answer-content h3, .ai-answer-content h4, .ai-answer-content h5, .ai-answer-content h6 {
+.ai-answer-content > p, .ai-answer-content > details p {
+  text-indent: 2em;
+}
+
+.ai-answer-content h1, .ai-answer-content h2, .ai-answer-content h3, .ai-answer-content h4, .ai-answer-content h5, .ai-answer-content h6 {
   font-size: initial;
   font-weight: initial;
+  font-weight: bold;
+}
+
+.ai-answer-content h1 {
+  font-size: 32px;
+}
+
+.ai-answer-content h2 {
+  font-size: 24px;
+}
+
+.ai-answer-content h3 {
+  font-size: 18.72px;
+}
+
+.ai-answer-content h4 {
+  font-size: 16px;
+}
+
+.ai-answer-content h5 {
+  font-size: 13.28px;
+}
+
+.ai-answer-content h6 {
+  font-size: 12px;
+}
+
+.ai-answer-content ol > *, .ai-answer-content ul > *, .ai-answer-content li > ol, .ai-answer-content li > ul {
+  text-indent: 2em;
+}
+
+.ai-answer-content .gs-language-container, .ai-answer-content .gs-language-container > * {
+  text-indent: 0;
+}
+
+.ai-answer-content li > p {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  text-indent: 0;
 }
 
 .ai-answer-content table {
