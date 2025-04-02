@@ -107,7 +107,7 @@ $(function() {
 
           qaLists: [],
 
-          userQuestion: '输出一个 超级复杂的 mermaid 图表 以及 table 表格 和 JSON 数据',
+          userQuestion: '输出常用数据格式以及相应的示例数据',
           isAnswerQuestion: false,
           enableAutoScroll: true
         }
@@ -152,9 +152,9 @@ $(function() {
         scrollButtonText: function() {
           var enableAutoScroll = this.enableAutoScroll
 
-          var buttonText = '停止滚动'
+          var buttonText = '自动滚动'
 
-          if (!enableAutoScroll) buttonText = '开启滚动'
+          if (!enableAutoScroll) buttonText = '手动滚动'
 
           return buttonText
         }
@@ -232,6 +232,9 @@ $(function() {
               })
               .catch(function(error) {
                 hasError = true
+
+                if (!qaItem.answerDatetime) qaItem.answerDatetime = dayjs().format()
+
                 qaItem.thinkingStatusText = lodash.get(error, 'message') || '响应异常终止！！！'
               })
               .finally(function() {

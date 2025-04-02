@@ -173,7 +173,7 @@
     "electron-vite": "^3.1.0",
     "husky": "^9.1.7",
     "inquirer": "^12.5.0",
-    "node-gyp": "^11.1.0",
+    "node-gyp": "^11.2.0",
     "nodemon": "^3.1.9",
     "pm2": "^6.0.5",
     "progress": "^2.0.3",
