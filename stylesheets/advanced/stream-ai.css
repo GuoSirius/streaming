@@ -87,30 +87,30 @@
   text-indent: 0;
 }
 
-.ai-answer-content table {
+.ai-answer-content table:not(.hljs-ln) {
   width: 100%;
   table-layout: auto;
   border: 1px solid #ccc;
   border-collapse: collapse;
 }
 
-.ai-answer-content table thead {
+.ai-answer-content table:not(.hljs-ln) thead {
 }
 
-.ai-answer-content table tbody {
+.ai-answer-content table:not(.hljs-ln) tbody {
 }
 
-.ai-answer-content table tr {
+.ai-answer-content table:not(.hljs-ln) tr {
 }
 
-.ai-answer-content table th, .ai-answer-content table td {
+.ai-answer-content table:not(.hljs-ln) th, .ai-answer-content table:not(.hljs-ln) td {
   padding: 3px 5px;
   text-align: initial;
   border: 1px solid #ccc;
 }
 
-.ai-answer-content table th {
+.ai-answer-content table:not(.hljs-ln) th {
 }
 
-.ai-answer-content table td {
+.ai-answer-content table:not(.hljs-ln) td {
 }

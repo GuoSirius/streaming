@@ -225,6 +225,12 @@ $(function() {
 
               streamAIInstance.echo(result, enableAutoScroll, contentDom)
             })
+              .finally(function() {
+                if (!qaItem.answerDatetime) {
+                  qaItem.answerDatetime = dayjs().format()
+                  qaItem.thinkingStatusText = '思考中……'
+                }
+              })
               .then(function(result) {
                 qaItem.answer = result.fullText
                 qaItem.answerDuration = dayjs().diff(qaItem.answerDatetime, 'second')
@@ -232,8 +238,6 @@ $(function() {
               })
               .catch(function(error) {
                 hasError = true
-
-                if (!qaItem.answerDatetime) qaItem.answerDatetime = dayjs().format()
 
                 qaItem.thinkingStatusText = lodash.get(error, 'message') || '响应异常终止！！！'
               })
