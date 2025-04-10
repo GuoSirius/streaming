@@ -166,7 +166,7 @@
     "cz-conventional-changelog": "^3.3.0",
     "cz-customizable": "^7.4.0",
     "ee-bin": "^4.1.7",
-    "electron": "^35.1.4",
+    "electron": "^35.1.5",
     "electron-builder": "^26.0.12",
     "electron-devtools-installer": "^4.0.0",
     "electron-reloader": "^1.2.3",
