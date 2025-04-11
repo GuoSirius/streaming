@@ -11,6 +11,8 @@ const isObjectLike = require('lodash/isObjectLike')
 
 const { dump } = require('js-yaml')
 
+const { customElectronEnvironment } = require('../../package.json')
+
 const { makeDirectorySync } = require('../vendors/node-vendors')
 
 const slash = require('./slash')
@@ -18,9 +20,9 @@ const jsUtils = require('./js-utils')
 
 const { logger, parseYAML } = jsUtils
 
-const APP_CONFIG = process.env.APP_CONFIG
-const BUILD_CONFIG = process.env.BUILD_CONFIG
-const RELEASE_TYPE = process.env.RELEASE_TYPE
+const APP_CONFIG = customElectronEnvironment?.APP_CONFIG || process.env.APP_CONFIG
+const BUILD_CONFIG = customElectronEnvironment?.BUILD_CONFIG || process.env.BUILD_CONFIG
+const RELEASE_TYPE = customElectronEnvironment?.RELEASE_TYPE || process.env.RELEASE_TYPE
 
 const IS_MAIN = typeof process === 'object' && process.type === 'browser'
 const IS_RENDERER = typeof process === 'undefined' || process.type === 'renderer' || process.type === 'worker'
