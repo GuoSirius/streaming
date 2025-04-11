@@ -1,2 +1,2 @@
-/* minified: 1743046625003 */
-const{app:R}=require("electron"),se=require("../preload/electron-log");function Ur(){try{const{default:e,VUEJS_DEVTOOLS:r,VUEJS3_DEVTOOLS:o,REACT_DEVELOPER_TOOLS:t}=require("electron-devtools-installer");R.whenReady().then((()=>{e([r,o,t]).then((e=>se.log("Added Extension: ",e))).catch((e=>se.error("An error occurred: ",e)))}))}catch(e){}}exports=module.exports=Ur,exports.electronDevtoolsInstaller=Ur;
+/* minified: 1744362939903 */
+const{app:W}=require("electron"),ce=require("../preload/electron-log");function Ur(){try{const{default:e,VUEJS_DEVTOOLS:r,VUEJS3_DEVTOOLS:o,REACT_DEVELOPER_TOOLS:t}=require("electron-devtools-installer");W.whenReady().then((()=>{e([r,o,t]).then((e=>ce.log("Added Extension: ",e))).catch((e=>ce.error("An error occurred: ",e)))}))}catch(e){}}exports=module.exports=Ur,exports.electronDevtoolsInstaller=Ur;

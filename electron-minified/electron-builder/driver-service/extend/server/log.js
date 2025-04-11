@@ -1,2 +1,2 @@
-/* minified: 1743046625003 */
-let se=console;process.versions.electron&&(se=require("../../../../preload/electron-log")),exports=module.exports=se,exports.electronLog=se;
+/* minified: 1744362939903 */
+let ce=console;process.versions.electron&&(ce=require("../../../../preload/electron-log")),exports=module.exports=ce,exports.electronLog=ce;

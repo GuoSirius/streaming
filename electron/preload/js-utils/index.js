@@ -1,10 +1,10 @@
 require('./json')
 require('./js-base64')
 
-const messageTip = require('./message-tip')
+const logger = require('./logger')
 const queryString = require('./query-string')
 
-const jsUtils = { ...messageTip, ...queryString }
+const jsUtils = { ...logger, ...queryString }
 
 exports = module.exports = jsUtils
 

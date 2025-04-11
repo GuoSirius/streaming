@@ -1,0 +1,2 @@
+/* minified: 1744362939903 */
+const{Router:ui}=require("express"),{registerModuleService:To}=require("../../helper"),{moduleService:Qo}=require("./service"),ci=ui();To(ci,Qo),exports=module.exports=ci;

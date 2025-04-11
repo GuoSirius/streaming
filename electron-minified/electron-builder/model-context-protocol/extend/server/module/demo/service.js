@@ -1,0 +1,2 @@
+/* minified: 1744362939903 */
+const Qo={};function jn(){}function kn(){}function vn(){}exports=module.exports=jn,exports.open=jn,exports.read=kn,exports.close=vn,exports.moduleService=Qo,Qo.open=jn,Qo.read=kn,Qo.close=vn;

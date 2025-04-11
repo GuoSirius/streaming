@@ -1,2 +1,2 @@
-/* minified: 1743046625003 */
-const{arch:r,platform:s}=require("node:process"),t="darwin"===s,p="win32"===s,x=!t&&!p;let a="linux";p?(a="win","ia32"===r?a+="32":"x64"===r?a+="64":"arm"!==r&&"arm64"!==r||(a=r)):t&&(a="mac"),exports.IS_MAC=t,exports.IS_LINUX=x,exports.IS_WINDOWS=p,exports.arch=r,exports.platform=s,exports.platformArch=a;
+/* minified: 1744362939903 */
+const{arch:r,platform:s}=require("node:process"),p="darwin"===s,x="win32"===s,a=!p&&!x;let c="linux";x?(c="win","ia32"===r?c+="32":"x64"===r?c+="64":"arm"!==r&&"arm64"!==r||(c=r)):p&&(c="mac"),exports.IS_MAC=p,exports.IS_LINUX=a,exports.IS_WINDOWS=x,exports.arch=r,exports.platform=s,exports.platformArch=c;

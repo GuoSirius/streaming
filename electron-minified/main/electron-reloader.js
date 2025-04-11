@@ -1,2 +1,2 @@
-/* minified: 1743046625003 */
+/* minified: 1744362939903 */
 const{isDev:vr}=require("../vendors/main-vendors");function Dr(){if(vr)try{const e=void 0;require("electron-reloader")(module,{debug:!0,watchRenderer:!0})}catch(e){}}exports=module.exports=Dr,exports.electronReloader=Dr;
