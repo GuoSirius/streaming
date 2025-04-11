@@ -12,6 +12,8 @@ const { loadYAML, updateYAML } = require('../preload/node-utils')
 
 const package = require('../../package.json')
 
+const APP_CONFIG = process.env.APP_CONFIG
+
 const BUILD_CONFIG = process.env.BUILD_CONFIG || 'default'
 const RELEASE_TYPE = process.env.RELEASE_TYPE || 'patch'
 
@@ -65,6 +67,12 @@ function demandLoadDependencies() {
 
   if (versionConfig.keywords) clonedPackage.keywords = versionConfig.keywords
 
+  versionConfig.customElectronEnvironment = {
+    APP_CONFIG: APP_CONFIG,
+    BUILD_CONFIG: BUILD_CONFIG,
+    RELEASE_TYPE: RELEASE_TYPE
+  }
+
   gracefulFS.writeFileSync(sourceFilename, JSON.stringify(clonedPackage))
 }
 
@@ -85,6 +93,7 @@ function recoverDependencies(isSuccess = true) {
   copyFileSync(destinationFilename, sourceFilename, { overwrite: true })
 }
 
+exports.APP_CONFIG = APP_CONFIG
 exports.BUILD_CONFIG = BUILD_CONFIG
 exports.RELEASE_TYPE = RELEASE_TYPE
 exports.VERSION_CHANGED_KEY = VERSION_CHANGED_KEY
