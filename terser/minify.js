@@ -197,6 +197,7 @@ function terserUglify() {
 
   const ignore = [
     `${MINIFY_PATHNAME}/产品形态选型*`,
+    `${MINIFY_PATHNAME}/build/hooks/*/hooks/**/*`,
     `${MINIFY_PATHNAME}/vendors/!(*vendors.js)`,
     `${MINIFY_PATHNAME}/@(dist|esm-cjs)/**/*`,
     // `${MINIFY_PATHNAME}/@(dist|esm-cjs|electron-builder)/**/*`

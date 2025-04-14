@@ -33,6 +33,18 @@ executableName: instant-messaging
 asar: true
 compression: store
 
+# HOOKS
+onNodeModuleFile: electron-minified/build/hooks/on-node-module-file.js
+beforeBuild: electron-minified/build/hooks/before-build.js
+beforePack: electron-minified/build/hooks/before-pack.js
+
+afterExtract: electron-minified/build/hooks/after-extract.js
+afterPack: electron-minified/build/hooks/after-pack.js
+afterSign: electron-minified/build/hooks/after-sign.js
+
+# electronDist: electron-minified/build/hooks/electron-dist.js
+afterAllArtifactBuild: electron-minified/build/hooks/after-all-artifact-build.js
+
 # https://www.electron.build/file-patterns
 # A glob patterns relative to the app directory
 asarUnpack:

@@ -1,2 +1,2 @@
-/* minified: 1744362939903 */
+/* minified: 1744621725840 */
 const{arch:r,platform:s}=require("node:process"),p="darwin"===s,x="win32"===s,a=!p&&!x;let c="linux";x?(c="win","ia32"===r?c+="32":"x64"===r?c+="64":"arm"!==r&&"arm64"!==r||(c=r)):p&&(c="mac"),exports.IS_MAC=p,exports.IS_LINUX=a,exports.IS_WINDOWS=x,exports.arch=r,exports.platform=s,exports.platformArch=c;

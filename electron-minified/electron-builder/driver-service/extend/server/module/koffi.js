@@ -1,2 +1,2 @@
-/* minified: 1744362939903 */
+/* minified: 1744621725840 */
 const ri=require("koffi"),h=require("lodash/trim"),ao=require("lodash/forEach"),it=require("lodash/castArray"),Te=require("lodash/isArray"),m=require("lodash/isString"),ue=require("lodash/isPlainObject");function oi(r,e,i={},o=!1){const s=ri.load(r);return ue(i)||(i={}),ao(e,((r,e)=>{if(m(r))i[e]=s.func(r);else if(Te(r))if(o){let[o="void",t=[]]=r;m(o)||(o="void"),o=h(o),t=it(t).filter((r=>m(r))).map((r=>h(r))).filter((r=>!!r));const l=t.map((r=>r.includes("*")?/(int|short|long|float|double)/i.test(r)?`_Inout_ ${r}`:`_Out_ ${r}`:r)).join(", "),u=`${o} ${e}(${l})`;i[e]=s.func(u)}else i[e]=s.func(e,...r)})),i}ri.Library=oi,exports=module.exports=ri,exports.koffi=ri;

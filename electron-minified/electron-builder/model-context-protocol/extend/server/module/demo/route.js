@@ -1,2 +1,2 @@
-/* minified: 1744362939903 */
-const{Router:ui}=require("express"),{registerModuleService:To}=require("../../helper"),{moduleService:Qo}=require("./service"),ci=ui();To(ci,Qo),exports=module.exports=ci;
+/* minified: 1744621725840 */
+const{Router:ui}=require("express"),{registerModuleService:Ho}=require("../../helper"),{moduleService:na}=require("./service"),ci=ui();Ho(ci,na),exports=module.exports=ci;

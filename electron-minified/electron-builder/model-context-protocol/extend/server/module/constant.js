@@ -1,2 +1,2 @@
-/* minified: 1744362939903 */
-const ti=!0,Zt="link-library",Ko=4096,Ro=32768,Ho=256,Mo=65536;exports=module.exports={USE_KOFFI:ti,LINK_LIBRARY_PATH_NAME:Zt},exports.GENERAL_PATH_LENGTH=Ko,exports.MAXIMUM_PATH_LENGTH=Ro,exports.GENERAL_MEMORY_SIZE=Ho,exports.DEFAULT_MEMORY_SIZE=Mo;
+/* minified: 1744621725840 */
+const ti=!0,Qt="link-library",Ko=4096,Ro=32768,Mo=256,Yo=65536;exports=module.exports={USE_KOFFI:ti,LINK_LIBRARY_PATH_NAME:Qt},exports.GENERAL_PATH_LENGTH=Ko,exports.MAXIMUM_PATH_LENGTH=Ro,exports.GENERAL_MEMORY_SIZE=Mo,exports.DEFAULT_MEMORY_SIZE=Yo;
