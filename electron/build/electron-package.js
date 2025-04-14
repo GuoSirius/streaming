@@ -62,12 +62,13 @@ function demandLoadDependencies() {
   merge(clonedPackage, versionConfig)
 
   delete clonedPackage.engines
+  // delete clonedPackage.dependencies
   delete clonedPackage.devDependencies
   delete clonedPackage[VERSION_CHANGED_KEY]
 
   if (versionConfig.keywords) clonedPackage.keywords = versionConfig.keywords
 
-  versionConfig.customElectronEnvironment = {
+  clonedPackage.customElectronEnvironment = {
     APP_CONFIG: APP_CONFIG,
     BUILD_CONFIG: BUILD_CONFIG,
     RELEASE_TYPE: RELEASE_TYPE

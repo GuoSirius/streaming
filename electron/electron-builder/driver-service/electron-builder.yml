@@ -33,6 +33,18 @@ executableName: driver-service
 asar: true
 compression: store
 
+# HOOKS
+onNodeModuleFile: electron/build/hooks/on-node-module-file.js
+beforeBuild: electron/build/hooks/before-build.js
+beforePack: electron/build/hooks/before-pack.js
+
+afterExtract: electron/build/hooks/after-extract.js
+afterPack: electron/build/hooks/after-pack.js
+afterSign: electron/build/hooks/after-sign.js
+
+# electronDist: electron/build/hooks/electron-dist.js
+afterAllArtifactBuild: electron/build/hooks/after-all-artifact-build.js
+
 # https://www.electron.build/file-patterns
 # A glob patterns relative to the app directory
 asarUnpack:
