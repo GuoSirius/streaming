@@ -3,13 +3,13 @@
 /build/
 
 /electron/dist
-/electron/build/*/hooks/*
 /electron/config/_mine.yaml
+/electron/build/hooks/*/hooks/*
 /electron/electron-builder/*/extend/config/_mine.yaml
 
 /electron-minified/dist
-/electron-minified/build/*/hooks/*
 /electron-minified/config/_mine.yaml
+/electron-minified/build/hooks/*/hooks/*
 /electron-minified/electron-builder/*/extend/config/_mine.yaml
 
 node_modules
