@@ -264,10 +264,10 @@ $(function() {
 
     streamAIInstance = new StreamAI.StreamAI()
 
-    streamAIInstance.on(StreamAI.STREAM_AI_ECHO_PATCHED_EVENT, function(validElement, newVNodeElement, contentDom, newVNode, streamAI) {
+    streamAIInstance.on(StreamAI.STREAM_AI_ECHO_PATCHED_EVENT, function(validElement, newVNodeElement, contentDom, newVNode, isFinished, streamAI) {
       var vnodeChildren = lodash.get(newVNode, 'children')
 
-      if (lodash.isArray(vnodeChildren) && vnodeChildren.length > 1) {
+      if (isFinished || (lodash.isArray(vnodeChildren) && vnodeChildren.length > 1)) {
         var qaItem = lodash.last(appInstance.qaLists)
 
         if (qaItem.thinkingDuration) return
