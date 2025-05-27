@@ -58,17 +58,30 @@ H5jsEvent.prototype.init = function (conf) {
 		}
 	}
 	switch (conf.apipath) {
-		case "/api/v1/ws/anaSearch":
+		case "/uapi/v1/ws/anaSearch":
 			this.h5spath = conf.rootpath + conf.apipath + "?token=" + conf.token +
 				'&profile=' + this.streamprofile + "&playback=true&hevc=" + this.strHevc + "&serverpb=" + this.serverpb +
 				"&begintime=" + encodeURIComponent(this._pbconf.begintime) + "&endtime=" + encodeURIComponent(this._pbconf.endtime) +
 				"&meta=true&session=" + conf.session;
 			break;
-		case "/api/v1/ws/anaEvent":
+		case "/uapi/v1/ws/anaEvent":
+			this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session;
+			break;
+		case "/api/v1/h5slinkmotsearch":
+			this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session + "&token=" + conf.token;
+			break;
+		case "/api/v1/h5slinksimilarity":
+			this.h5spath = conf.rootpath + conf.apipath + '?nodeid=' + conf.nodeid + '&session=' + conf.session;
+			break;
+		case "/api/v1/alarmEvent":
 			this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session;
 			break;
 		default:
-			this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session;
+			if (conf.token !== undefined) {
+				this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session + "&token=" + conf.token;
+			}else {
+				this.h5spath = conf.rootpath + conf.apipath + '?session=' + conf.session;
+			}
 			break;
 	}
 }
@@ -153,6 +166,16 @@ H5jsEvent.prototype.polygon = function (data) {
 		if (this._debug === true) console.log(e);
 	}
 }
+H5jsEvent.prototype.userName = function (data) {
+	try {
+		var j = {};
+		j.type = "user";
+		j.data = data;
+		this.wsSocket.send(JSON.stringify(j));
+	} catch (e) {
+		if (this._debug === true) console.log(e);
+	}
+}
 H5jsEvent.prototype.send = function (data) {
 	try {
 		this.wsSocket.send(JSON.stringify(data));
@@ -195,7 +218,9 @@ H5jsEvent.prototype.setupWebSocket = function (token) {
 		if (this.h5._pbconf.polygon && this.h5._pbconf.polygon.length > 0) {
 			this.h5.polygon(this.h5._pbconf.polygon)
 		}
-		
+		if (this.h5._pbconf.userName) {
+			this.h5.userName(this.h5._pbconf.userName)
+		}
 		if (this.h5._pbconf.parameters) {
 			if (Array.isArray(this.h5._pbconf.parameters)) {
 				this.h5._pbconf.parameters.forEach(element => {

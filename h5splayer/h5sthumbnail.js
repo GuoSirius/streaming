@@ -115,15 +115,22 @@ H5sThumbnail.prototype.setupWebSocket = function(token)
 {	
 	var h5spath = "api/v1/h5sthumbnailapi";
 	var serverpb = 'true';
+	var matchtime = 'false'
 	if (this._pbconf.serverpb === undefined)
 	{}else 
 	{
 		serverpb = this._pbconf.serverpb;
 	}
+		if (this._pbconf.matchtime === undefined)
+	{}else 
+	{
+		matchtime = this._pbconf.matchtime;
+	}
 	
 
 	h5spath = this._conf.rootpath + h5spath + "?token=" + token 
 						+ "&serverpb=" + serverpb
+						+ "&matchtime=" + matchtime
 						+ '&session=' + this._conf.session;
 	
 	if(this._debug === true) console.log("[Thumbnail]", h5spath);
