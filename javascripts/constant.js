@@ -1,2 +1,684 @@
-/* minified: 1745215042526 */
-$((function(){var e="undefined"!=typeof Vendors?Vendors.dayjs:null;e=noConflictForDayjs(),window.dayjs=e,"undefined"!=typeof Vendors&&(Vendors.dayjs=e);var t=/^\s*(?:null|undefined)\s*$/i,n=/^\s*(?:on|yes|true|1)\s*$/i,o=/^\s*(?:off|no|false|0)\s*$/i,a=/\/(device|demo|advanced)\/$/i,r=/^https:$/i.test(location.protocol)||/^(localhost|127\.0\.0\.1)$/i.test(location.hostname),i=!(!window.electronAPI&&!window.electronMainBridge),l=WindowQueryString.getQueryString(),u=l.themeName||"",c=!i&&!o.test(l.needConsoleBan)&&!/^(localhost|127\.0\.0\.1|10\.74\.127\.(125|126|127|128))$/i.test(location.hostname),s={IE_NAME:"IE",NAMESPACE:"device-streaming",IS_SECURE_LINK:r,TRIM_SUB_PATH_REGEXP:a,IS_ELECTRON_APPLICATION:i,ZLM_WVP_BASE_URL:"//10.74.1.17:18080",ZLM_WVP_API_PREFIX:"/api",SRS_VHOST_PLACEHOLDER:"...vhost...",h5streamIP:"10.74.3.9",h5streamPort:"8080",h5streamToken:"39ff--40",h5streamSession:"c42ede75-612b-4bf8-b0a2-be89f6cead2e",h5streamRootpath:"/",h5streamProfile:"main",h5streamHlsver:"v1",h5streamCheck:"true",h5streamRtcengine:"v1",h5streamBuffersize:"300",h5streamH264cpumode:"false",ISO8601_DATETIME_FORMAT:"YYYY-MM-DDTHH:mm:ssZ",NONE_REGEXP:t,TRUTH_REGEXP:n,FALSITY_REGEXP:o,NUMBER_REGEXP:/^\s*\d+(\.\d+)?\s*$/,INTEGER_REGEXP:/^\s*\d+\s*$/,TRIM_DATETIME_REGEXP:/^\D*|\s*[+z].*$/gi,changeTheme:w,getFinancialWorker:A,getDualColouredBallSequence:g,getDualColouredBallSequenceLists:E,getHighWinRateDualColouredBallSequence:D,getHigherWinRateDualColouredBallSequence:I,getWindowSize:function(){var e,t;return{width:window.innerWidth||document.documentElement.clientWidth,height:window.innerHeight||document.documentElement.clientHeight}},getFilePath:function(e,t){"boolean"==typeof e&&(t=e,e=void 0),t=!0===t;var n=location.origin,o=location.pathname;e=e||"",e=(e=String(e)).replace(/^[/\s]+|\s+$/gi,"");var r=n+(o=o.replace(/\/[^/]*$/i,"/"));return t&&(r=r.replace(a,"/")),r+e},forceSecureLink:function(e){return e=!1!==e,!(r||e&&i||(location.href=location.href.replace(/^\s*[^:]+/i,"https"),0))},formatDuration:function(t,n){t=null==t?0:t;var o=e.duration(t,"second"),a,r,i,l,u=o.get("hour")+24*o.get("day")+720*o.get("month")+8760*o.get("year")||"";u&&(u>0&&u<10&&(u="0"+u),u+=":");var c=u+o.format("mm:ss");return"NaN:NaN"===c&&(c="00:00"),c},calculateDuration:function(e){e=String(e);var t=0,n=[1,60,3600];return e.split(":").reverse().reduce((function(e,o,a){var r;return e+(o*(n[t++]||0)||0)}),0)}},d={filter:h,backdrop:!0,button:!0,navbar:!0,title:!0,toolbar:!0,fullscreen:!0,inline:!1,keyboard:!0,loading:!0,loop:!0,movable:!0,rotatable:!0,scalable:!0,zoomable:!0,zoomOnTouch:!0,zoomOnWheel:!0,slideOnTouch:!0,toggleOnDblclick:!0,tooltip:!0,transition:!0,interval:3e3,zIndex:20240408,zIndexInline:20240408},f=[{label:"默认",value:""},{label:"是",value:"yes"},{label:"否",value:"no"}],m=[{label:"全部",value:""},{label:"在线",value:"true"},{label:"离线",value:"false"}];function h(e){var t=e.getAttribute("gs-viewers-ignored");return null==t||o.test(t)}function w(e){if(null==e){if(!u)return w(!1);e=u}else!0===e?e="dark"===(e=storage.get("theme-name",""))?"":"dark":!1===e&&(e=storage.get("theme-name",""));return e?"dark"!==e&&(e="dark"):e="",storage.set("theme-name",e),$("html").attr("data-theme",e),e}c&&ConsoleBan.init({clear:!0,debug:!0,bfcache:!0,debugTime:50,write:void 0,callback:void 0,redirect:"https://www.baidu.com"}),$(document).on("contextmenu",(function(e){e.preventDefault()})).on("dblclick",(function(e){var t=e.altKey,n=e.ctrlKey,o=e.shiftKey;t&&n&&o&&(e.preventDefault(),w(!0))})),setTimeout((function(e){w();try{A()}catch(e){}}),0);var v="dual-coloured-ball-sequence-lists",b="dual-coloured-ball-sequence-latest-lists";function g(){for(var t=[],n=0;;)if(n=Math.floor(33*Math.random())+1,!t.includes(n)&&(t.push(n),t.length>=6)){t=t.slice(-6);break}t=t.sort((function(e,t){return e-t})).map((function(e){return e<10?"0"+e:e.toString()}));var o=Math.floor(16*Math.random())+1;o=o<10?"0"+o:o.toString();var a=`${t.join(" ")} @ ${o}`;try{var r=storage.get(b)||[];r.push(`${a} # ${e().format("YYYY-MM-DD HH:mm:ss.SSS")}`),r=r.slice(-10),storage.set(b,r)}catch(e){}return a}function E(e){e=Math.max(1,Number.parseInt(e,10)||10);for(var t="",n=[];e--;)t=g(),n.push(t);try{storage.set(v,n)}catch(e){}return n}var _=null,S="high-win-rate-dual-coloured-ball-sequence-latest-map",C="high-win-rate-dual-coloured-ball-sequence-latest-lists";function D(t,n){if(_)return _;function o(){var a=e(),r=[],i={totalCount:0,repeatCount:0,repeatKeyCount:0,startDatetime:a.format()},l=Object.keys(i).length,u="",c=null,s=new Promise((function(e,n){c=function(){cancelIdleCallback(o),o=0,n(new Error(`执行已被取消: ${u}`))};try{storage.set(S,i)}catch(e){}var o=requestIdleCallback(a,{timeout:void 0});function a(n){var c=0;do{if(u=g(),r.includes(u)){(c=i[u])?c++:c=1,i[u]=c,i.totalCount=r.length,i.repeatCount++,i.repeatKeyCount=Object.keys(i).length-l;try{storage.set(S,i)}catch(e){}if(c>=t){cancelIdleCallback(o),o=0,e(u);break}}r.push(u)}while(o&&!n.didTimeout&&n.timeRemaining()>0);o&&(cancelIdleCallback(o),o=requestIdleCallback(a,{timeout:void 0}))}}));return s=s.then((function(i){try{var l=storage.get(C)||[],c=r.length,s=c+1;s=s.toString().padStart(6," ");var d=e(),f=e.duration(d.diff(a)).format("HH:mm:ss"),m=Math.round(t/c*1e6)/100;m=m.toFixed(2),l.push(`${u} #${t} ${s} ${m}‰ ${f} ${d.format()}`),l=l.slice(-10),storage.set(C,l)}catch(e){}return!0===n?o():!1===n?u:--n?o():u})),_||(_=s.finally((function(){_=null,O.forEach((function(e){delete M[e+y]}))})),O.forEach((function(e){M[e+y]||(M[e+y]=_)}))),_.cancelAbort=c,s}return"boolean"==typeof t&&(n=t,t=void 0),t=Math.max(1,Number.parseInt(t,10)||0),"boolean"!=typeof n&&(n=Math.max(1,Number.parseInt(n,10)||0)),o()}function I(e,t){return"boolean"==typeof e&&(t=e,e=void 0),D(e=Math.max(1,Number.parseInt(e,10)||3),t)}var R=null,M={},y="@-_-promise-_-@",p="@-_-reject-_-@",P="@-_-resolve-_-@",T="DCBS",k="DCBS_LISTS",H="HWR_DCBS",N="HWRER_DCBS",O=[H,N];function A(){if(R)return R;function t(e,t){if(!R)return Promise.reject("线程已销毁，请重新创建后再试！！！");if(M[t+y])return M[t+y];var n=null,o=new Promise((function(o,a){M[t+p]=a,M[t+P]=o,n=function(){R.postMessage(Object.assign({},e,{needCancel:!0}))},R.postMessage(e)}));return o.finally((function(){delete M[t+y],delete M[t+p],delete M[t+P]})),M[t+y]=o,t!==T&&(o.cancelAbort=n,_||(_=o)),o}return(R=new Worker(s.getFilePath(!0)+"javascripts/advanced/financial-worker.js?_cache="+Date.now())).onerror=function(e){R=null,delete window.financialWorker,delete window.getDualColouredBallSequenceFromWorker,delete window.getDualColouredBallSequenceListFromWorker,delete window.getHighWinRateDualColouredBallSequenceFromWorker,delete window.getHigherWinRateDualColouredBallSequenceFromWorker},R.onmessage=function(t){var n=t.data||{},o=n.error,a=n.method,r=n.needContinue,i=n.startDatetime,l=n.dualColouredBallSequence,u=n.dualColouredBallSequenceMap,c=n.dualColouredBallSequenceLists,s=n.count,d=n.totalCount,f=n.winPercentage,m=n.dualColouredBallSequenceListLength;try{if(a===T){M[a+y]&&"function"==typeof M[a+P]&&M[a+P](l);var h=storage.get(b)||[];h.push(`${l} # ${e().format("YYYY-MM-DD HH:mm:ss.SSS")}`),h=h.slice(-10),storage.set(b,h)}else if(u)storage.set(S,u);else if(a===k)storage.set(v,c);else if(o)O.forEach((function(e){M[e+y]&&"function"==typeof M[e+p]&&(_=null,M[e+p](new Error(`执行已被取消: ${l}`)))}));else if(i){r?R&&R.postMessage({startDatetime:e().format()}):O.forEach((function(e){M[e+y]&&"function"==typeof M[e+P]&&(_=null,M[e+P](l))}));var w=storage.get(C)||[],g=e(),E=e.duration(g.diff(e(i))).format("HH:mm:ss");w.push(`${l} #${s} ${d} ${f}‰ ${E} ${g.format()}`),w=w.slice(-10),storage.set(C,w)}}catch(o){}},R.onmessageerror=function(e){},R.getDualColouredBallSequence=function(){return t({method:T},T)},R.getDualColouredBallSequenceLists=function(){return t({method:k,count},k)},R.getHighWinRateDualColouredBallSequence=function(n,o){return t({method:H,count:n,continueCount:o,startDatetime:e().format()},H)},R.getHigherWinRateDualColouredBallSequence=function(n,o){return t({method:N,count:n,continueCount:o,startDatetime:e().format()},N)},window.financialWorker=R,window.getDualColouredBallSequenceFromWorker=R.getDualColouredBallSequence,window.getDualColouredBallSequenceListFromWorker=R.getDualColouredBallSequenceLists,window.getHighWinRateDualColouredBallSequenceFromWorker=R.getHighWinRateDualColouredBallSequence,window.getHigherWinRateDualColouredBallSequenceFromWorker=R.getHigherWinRateDualColouredBallSequence,R}s.YES_OR_NO_LISTS=f,s.ONLINE_STATUS_LISTS=m,s.DEFAULT_VIEWERJS_OPTIONS=d,window.DSW_CONSTANT=s,window.getFinancialWorker=A,window.getDualColouredBallSequence=g,window.getDualColouredBallSequenceLists=E,window.getHighWinRateDualColouredBallSequence=D,window.getHigherWinRateDualColouredBallSequence=I}));
+$(function() {
+  var dayjs = typeof Vendors !== 'undefined' ? Vendors.dayjs : null
+
+  dayjs = noConflictForDayjs()
+
+  window.dayjs = dayjs
+
+  if (typeof Vendors !== 'undefined') Vendors.dayjs = dayjs
+
+  var NONE_REGEXP = /^\s*(?:null|undefined)\s*$/i
+  var TRUTH_REGEXP = /^\s*(?:on|yes|true|1)\s*$/i
+  var FALSITY_REGEXP = /^\s*(?:off|no|false|0)\s*$/i
+
+  var TRIM_SUB_PATH_REGEXP = /\/(device|demo|advanced)\/$/i
+
+  var IS_SECURE_LINK = /^https:$/i.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/i.test(location.hostname)
+  var IS_ELECTRON_APPLICATION = !!(window.electronAPI || window.electronMainBridge)
+
+  var queryString = WindowQueryString.getQueryString()
+
+  var themeName = queryString.themeName || ''
+
+  var needConsoleBan =
+    !IS_ELECTRON_APPLICATION &&
+    !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
+    !/^(localhost|127\.0\.0\.1|10\.74\.127\.(125|126|127|128))$/i.test(location.hostname)
+
+  var DSW_CONSTANT = {
+    IE_NAME: 'IE',
+    NAMESPACE: 'device-streaming',
+    IS_SECURE_LINK: IS_SECURE_LINK,
+    TRIM_SUB_PATH_REGEXP: TRIM_SUB_PATH_REGEXP,
+    IS_ELECTRON_APPLICATION: IS_ELECTRON_APPLICATION,
+    ZLM_WVP_BASE_URL: '//10.74.1.17:18080',
+    ZLM_WVP_API_PREFIX: '/api',
+    SRS_VHOST_PLACEHOLDER: '...vhost...',
+    h5streamIP: '10.74.3.9',
+    h5streamPort: '8080',
+    h5streamToken: '39ff--40',
+    h5streamSession: 'c42ede75-612b-4bf8-b0a2-be89f6cead2e',
+    // h5streamSession: 'd4294c82-edd1-4943-ba9a-cc15b30fc997',
+    // h5streamSession: 'c1782caf-b670-42d8-ba90-2244d0b0ee83',
+    h5streamRootpath: '/',
+    h5streamProfile: 'main', // main sub
+    h5streamHlsver: 'v1', // v1 is for ts, v2 is for fmp4
+    h5streamCheck: 'true', // enable/disable check stream and reconnect, default is true, only valid for WS
+    h5streamRtcengine: 'v1', // v1 only support H264/VP9, v2 support H264/H265/AV1/VP9
+    h5streamBuffersize: '300', // jitter buffer, unit is ms, only for WS2, default is 300.
+    h5streamH264cpumode: 'false', // if h264cpumode is true, h264 will force use CPU. only for WS2, default is false
+    ISO8601_DATETIME_FORMAT: 'YYYY-MM-DDTHH:mm:ssZ',
+    NONE_REGEXP: NONE_REGEXP,
+    TRUTH_REGEXP: TRUTH_REGEXP,
+    FALSITY_REGEXP: FALSITY_REGEXP,
+    NUMBER_REGEXP: /^\s*\d+(\.\d+)?\s*$/,
+    INTEGER_REGEXP: /^\s*\d+\s*$/,
+    TRIM_DATETIME_REGEXP: /^\D*|\s*[+z].*$/gi,
+    changeTheme: changeTheme,
+    getFinancialWorker: getFinancialWorker,
+    getDualColouredBallSequence: getDualColouredBallSequence,
+    getDualColouredBallSequenceLists: getDualColouredBallSequenceLists,
+    getHighWinRateDualColouredBallSequence: getHighWinRateDualColouredBallSequence,
+    getHigherWinRateDualColouredBallSequence: getHigherWinRateDualColouredBallSequence,
+    getWindowSize: function() {
+      var width = window.innerWidth || document.documentElement.clientWidth
+      var height = window.innerHeight || document.documentElement.clientHeight
+
+      return { width: width, height: height }
+    },
+    getFilePath: function(path, needRootPath) {
+      if (typeof path === 'boolean') {
+        needRootPath = path
+        path = void 0
+      }
+
+      needRootPath = needRootPath === true
+
+      var origin = location.origin
+      var pathname = location.pathname
+
+      path = path || ''
+      path = String(path)
+      path = path.replace(/^[/\s]+|\s+$/gi, '')
+
+      pathname = pathname.replace(/\/[^/]*$/i, '/')
+
+      var filePath = origin + pathname
+
+      if (needRootPath) filePath = filePath.replace(TRIM_SUB_PATH_REGEXP, '/')
+
+      filePath = filePath + path
+
+      return filePath
+    },
+    forceSecureLink: function(needCheckElectron) {
+      needCheckElectron = needCheckElectron !== false
+
+      if (IS_SECURE_LINK || (needCheckElectron && IS_ELECTRON_APPLICATION)) return false
+
+      location.href = location.href.replace(/^\s*[^:]+/i, 'https')
+
+      return true
+    },
+    formatDuration: function(deltaDatetime, unit) {
+      deltaDatetime = deltaDatetime == null ? 0 : deltaDatetime
+
+      var duration = dayjs.duration(deltaDatetime, 'second')
+
+      var hour = duration.get('hour')
+      var day = duration.get('day')
+      var month = duration.get('month')
+      var year = duration.get('year')
+
+      var hours = hour + 24 * day + 24 * 30 * month + 24 * 365 * year || ''
+
+      if (hours) {
+        if (hours > 0 && hours < 10) hours = '0' + hours
+
+        hours += ':'
+      }
+
+      var durationString = hours + duration.format('mm:ss')
+
+      if (durationString === 'NaN:NaN') durationString = '00:00'
+
+      return durationString
+    },
+    calculateDuration: function(durationString) {
+      durationString = String(durationString)
+
+      var aryIndex = 0
+      var aryLists = [1, 60, 60 * 60]
+
+      return durationString
+        .split(':')
+        .reverse()
+        .reduce(function(accumulator, item, index) {
+          var ary = aryLists[aryIndex++] || 0
+
+          return accumulator + ((item * ary) || 0)
+        }, 0)
+    }
+  }
+
+  var DEFAULT_VIEWERJS_OPTIONS = {
+    filter: filter,
+    backdrop: true,
+    button: true,
+    navbar: true,
+    title: true,
+    toolbar: true,
+    fullscreen: true,
+    inline: false,
+    keyboard: true,
+    loading: true,
+    loop: true,
+    movable: true,
+    rotatable: true,
+    scalable: true,
+    zoomable: true,
+    zoomOnTouch: true,
+    zoomOnWheel: true,
+    slideOnTouch: true,
+    toggleOnDblclick: true,
+    tooltip: true,
+    transition: true,
+    interval: 3000,
+    zIndex: 20240408,
+    zIndexInline: 20240408
+  }
+
+  var YES_OR_NO_LISTS = [
+    { label: '默认', value: '' },
+    { label: '是', value: 'yes' },
+    { label: '否', value: 'no' }
+  ]
+
+  var ONLINE_STATUS_LISTS = [
+    { label: '全部', value: '' },
+    { label: '在线', value: 'true' },
+    { label: '离线', value: 'false' }
+  ]
+
+  function filter(image) {
+    var gsViewersIgnored = image.getAttribute('gs-viewers-ignored')
+
+    return gsViewersIgnored == null || FALSITY_REGEXP.test(gsViewersIgnored)
+  }
+
+  if (needConsoleBan) {
+    ConsoleBan.init({
+      clear: true,
+      debug: true,
+      bfcache: true,
+      debugTime: 50,
+      write: void 0, // string | Element
+      callback: void 0,
+      redirect: 'https://www.baidu.com'
+    })
+  }
+
+  $(document)
+    .on('contextmenu', function(e) {
+      e.preventDefault()
+
+      console.log('Built on 2025-05-12 18:00:00')
+    })
+    .on('dblclick', function(e) {
+      var altKey = e.altKey
+      var ctrlKey = e.ctrlKey
+      var shiftKey = e.shiftKey
+
+      if (!altKey || !ctrlKey || !shiftKey) return
+
+      e.preventDefault()
+
+      changeTheme(true)
+    })
+
+  function changeTheme(theme) {
+    if (theme == null) {
+      if (themeName) theme = themeName
+      else return changeTheme(false)
+    } else if (theme === true) {
+      theme = storage.get('theme-name', '')
+
+      if (theme === 'dark') theme = ''
+      else theme = 'dark'
+    } else if (theme === false) theme = storage.get('theme-name', '')
+
+    if (theme) {
+      if (theme !== 'dark') theme = 'dark'
+    } else theme = ''
+
+    storage.set('theme-name', theme)
+
+    $('html').attr('data-theme', theme)
+
+    return theme
+  }
+
+  setTimeout(function(e) {
+    changeTheme()
+
+    try {
+      getFinancialWorker()
+    } catch(error) {
+      console.log(error)
+    }
+  }, 0)
+
+  var DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY = 'dual-coloured-ball-sequence-lists'
+  var DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY = 'dual-coloured-ball-sequence-latest-lists'
+
+  function getDualColouredBallSequence() {
+    var blueCodeLists = []
+
+    var blueCode = 0
+
+    do {
+      blueCode = Math.floor(Math.random() * 33) + 1
+
+      if (blueCodeLists.includes(blueCode)) continue
+
+      blueCodeLists.push(blueCode)
+
+      if (blueCodeLists.length >= 6) {
+        blueCodeLists = blueCodeLists.slice(-6)
+
+        break
+      }
+    } while(1)
+
+    blueCodeLists = blueCodeLists
+      .sort(function(a, b) {
+        return a - b
+      })
+      .map(function(item) {
+        if (item < 10) return '0' + item
+
+        return item.toString()
+      })
+
+    var redCode = Math.floor(Math.random() * 16) + 1
+
+    if (redCode < 10) redCode = '0' + redCode
+    else redCode = redCode.toString()
+
+    var dualColouredBallSequence = `${blueCodeLists.join(' ')} @ ${redCode}`
+
+    try {
+      var dualColouredBallSequenceLatestLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
+
+      dualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
+
+      dualColouredBallSequenceLatestLists = dualColouredBallSequenceLatestLists.slice(-10)
+
+      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, dualColouredBallSequenceLatestLists)
+    } catch(error) {
+      console.log(error)
+    }
+
+    return dualColouredBallSequence
+  }
+
+  function getDualColouredBallSequenceLists(count) {
+    count = Math.max(1, Number.parseInt(count, 10) || 10)
+
+    var dualColouredBallSequence = ''
+    var dualColouredBallSequenceLists = []
+
+    while(count--) {
+      dualColouredBallSequence = getDualColouredBallSequence()
+
+      dualColouredBallSequenceLists.push(dualColouredBallSequence)
+    }
+
+    try {
+      storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
+    } catch(error) {
+      console.log(error)
+    }
+
+    return dualColouredBallSequenceLists
+  }
+
+  var highWinRateDualColouredBallSequenceListPromise = null
+
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY = 'high-win-rate-dual-coloured-ball-sequence-latest-map'
+  var HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY = 'high-win-rate-dual-coloured-ball-sequence-latest-lists'
+
+  function getHighWinRateDualColouredBallSequence(count, continueCount) {
+    if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
+
+    if (typeof count === 'boolean') {
+      continueCount = count
+      count = void 0
+    }
+
+    count = Math.max(1, Number.parseInt(count, 10) || 0)
+
+    if (typeof continueCount !== 'boolean') continueCount = Math.max(1, Number.parseInt(continueCount, 10) || 0)
+
+    function handler() {
+      var dayjsInstance = dayjs()
+
+      var dualColouredBallSequenceLists = []
+      var dualColouredBallSequenceMap = {
+        totalCount: 0,
+        repeatCount: 0,
+        repeatKeyCount: 0,
+        startDatetime: dayjsInstance.format()
+      }
+
+      var dualColouredBallSequenceMapKeyCount = Object.keys(dualColouredBallSequenceMap).length
+
+      var dualColouredBallSequence = ''
+
+      var cancelAbort = null
+
+      var promise = new Promise(function(resolve, reject) {
+        cancelAbort = function() {
+          cancelIdleCallback(idleId)
+          idleId = 0
+
+          reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
+        }
+
+        try {
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+        } catch(error) {
+          console.log(error)
+        }
+
+        var idleId = requestIdleCallback(handler, { timeout: void 0 })
+
+        function handler(idleDeadline) {
+          var _count = 0
+
+          do {
+            dualColouredBallSequence = getDualColouredBallSequence()
+
+            if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
+              _count = dualColouredBallSequenceMap[dualColouredBallSequence]
+
+              if (_count) _count++
+              else _count = 1
+
+              dualColouredBallSequenceMap[dualColouredBallSequence] = _count
+
+              dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
+              dualColouredBallSequenceMap.repeatCount++
+              dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
+
+              try {
+                storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+              } catch(error) {
+                console.log(error)
+              }
+
+              if (_count >= count) {
+                cancelIdleCallback(idleId)
+                idleId = 0
+
+                resolve(dualColouredBallSequence)
+
+                break
+              }
+            }
+
+            dualColouredBallSequenceLists.push(dualColouredBallSequence)
+          } while(idleId && !idleDeadline.didTimeout && idleDeadline.timeRemaining() > 0)
+
+          if (idleId) {
+            cancelIdleCallback(idleId)
+
+            idleId = requestIdleCallback(handler, { timeout: void 0 })
+          }
+        }
+      })
+
+      promise = promise.then(function(result) {
+        try {
+          var highWinRateDualColouredBallSequenceLatestLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
+
+          var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
+          var totalCount = dualColouredBallSequenceListLength + 1
+
+          totalCount = totalCount.toString().padStart(6, ' ')
+
+          var current = dayjs()
+          var duration = dayjs.duration(current.diff(dayjsInstance)).format('HH:mm:ss')
+          var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
+
+          winPercentage = winPercentage.toFixed(2) // .padStart(6, ' ')
+
+          highWinRateDualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
+
+          highWinRateDualColouredBallSequenceLatestLists = highWinRateDualColouredBallSequenceLatestLists.slice(-10)
+
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, highWinRateDualColouredBallSequenceLatestLists)
+        } catch(error) {
+          console.log(error)
+        }
+
+        if (continueCount === true) return handler()
+        else if (continueCount === false) return dualColouredBallSequence
+
+        if (--continueCount) return handler()
+
+        return dualColouredBallSequence
+      })
+
+      if (!highWinRateDualColouredBallSequenceListPromise) {
+        highWinRateDualColouredBallSequenceListPromise = promise.finally(function() {
+          highWinRateDualColouredBallSequenceListPromise = null
+
+          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+            delete financialPromiseMap[item + FINANCIAL_PROMISE_KEY]
+          })
+        })
+
+        FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+          if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY]) return
+
+          financialPromiseMap[item + FINANCIAL_PROMISE_KEY] = highWinRateDualColouredBallSequenceListPromise
+        })
+      }
+
+      highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
+
+      return promise
+    }
+
+    return handler()
+  }
+
+  function getHigherWinRateDualColouredBallSequence(count, continueCount) {
+    if (typeof count === 'boolean') {
+      continueCount = count
+      count = void 0
+    }
+
+    count = Math.max(1, Number.parseInt(count, 10) || 3)
+
+    return getHighWinRateDualColouredBallSequence(count, continueCount)
+  }
+
+  var financialWorker = null
+  var financialPromiseMap = {}
+
+  var FINANCIAL_PROMISE_KEY = '@-_-promise-_-@'
+  var FINANCIAL_REJECT_KEY = '@-_-reject-_-@'
+  var FINANCIAL_RESOLVE_KEY = '@-_-resolve-_-@'
+
+  var FINANCIAL_DCBS_KEY = 'DCBS'
+  var FINANCIAL_DCBS_LIST_KEY = 'DCBS_LISTS'
+  var FINANCIAL_HWR_DCBS_KEY = 'HWR_DCBS'
+  var FINANCIAL_HWRER_DCBS_KEY = 'HWRER_DCBS'
+
+  var FINANCIAL_HWR_DCBS_LISTS = [FINANCIAL_HWR_DCBS_KEY, FINANCIAL_HWRER_DCBS_KEY]
+
+  function getFinancialWorker() {
+    if (financialWorker) return financialWorker
+
+    financialWorker = new Worker(DSW_CONSTANT.getFilePath(true) + 'javascripts/advanced/financial-worker.js?_cache=' + Date.now())
+
+    financialWorker.onerror = function(event) {
+      financialWorker = null
+
+      delete window.financialWorker
+
+      delete window.getDualColouredBallSequenceFromWorker
+      delete window.getDualColouredBallSequenceListFromWorker
+      delete window.getHighWinRateDualColouredBallSequenceFromWorker
+      delete window.getHigherWinRateDualColouredBallSequenceFromWorker
+    }
+
+    financialWorker.onmessage = function(messageEvent) {
+      var data = messageEvent.data || {}
+
+      var error = data.error
+      var method = data.method
+
+      var needContinue = data.needContinue
+      var startDatetime = data.startDatetime
+
+      var dualColouredBallSequence = data.dualColouredBallSequence
+      var dualColouredBallSequenceMap = data.dualColouredBallSequenceMap
+      var dualColouredBallSequenceLists = data.dualColouredBallSequenceLists
+
+      var count = data.count
+      var totalCount = data.totalCount
+      var winPercentage = data.winPercentage
+      var dualColouredBallSequenceListLength = data.dualColouredBallSequenceListLength
+
+      try {
+        if (method === FINANCIAL_DCBS_KEY) {
+          if (financialPromiseMap[method + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[method + FINANCIAL_RESOLVE_KEY] === 'function') {
+            financialPromiseMap[method + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
+          }
+
+          var dualColouredBallSequenceLatestLists = storage.get(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
+
+          dualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} # ${dayjs().format('YYYY-MM-DD HH:mm:ss.SSS')}`)
+
+          dualColouredBallSequenceLatestLists = dualColouredBallSequenceLatestLists.slice(-10)
+
+          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, dualColouredBallSequenceLatestLists)
+        } else if (dualColouredBallSequenceMap) {
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_MAP_KEY, dualColouredBallSequenceMap)
+        } else if (method === FINANCIAL_DCBS_LIST_KEY) {
+          storage.set(DUAL_COLOURED_BALL_SEQUENCE_LIST_KEY, dualColouredBallSequenceLists)
+        } else if (error) {
+          FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+            if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_REJECT_KEY] === 'function') {
+              highWinRateDualColouredBallSequenceListPromise = null
+
+              financialPromiseMap[item + FINANCIAL_REJECT_KEY](new Error(`执行已被取消: ${dualColouredBallSequence}`))
+            }
+          })
+        } else if (startDatetime) {
+          if (needContinue) {
+            if (financialWorker) {
+              financialWorker.postMessage({ startDatetime: dayjs().format() })
+            }
+          } else {
+            FINANCIAL_HWR_DCBS_LISTS.forEach(function(item) {
+              if (financialPromiseMap[item + FINANCIAL_PROMISE_KEY] && typeof financialPromiseMap[item + FINANCIAL_RESOLVE_KEY] === 'function') {
+                highWinRateDualColouredBallSequenceListPromise = null
+
+                financialPromiseMap[item + FINANCIAL_RESOLVE_KEY](dualColouredBallSequence)
+              }
+            })
+          }
+
+          var highWinRateDualColouredBallSequenceLatestLists = storage.get(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY) || []
+
+          var current = dayjs()
+          var duration = dayjs.duration(current.diff(dayjs(startDatetime))).format('HH:mm:ss')
+
+          highWinRateDualColouredBallSequenceLatestLists.push(`${dualColouredBallSequence} #${count} ${totalCount} ${winPercentage}‰ ${duration} ${current.format()}`)
+
+          highWinRateDualColouredBallSequenceLatestLists = highWinRateDualColouredBallSequenceLatestLists.slice(-10)
+
+          storage.set(HIGH_WIN_RATE_DUAL_COLOURED_BALL_SEQUENCE_LATEST_LIST_KEY, highWinRateDualColouredBallSequenceLatestLists)
+        }
+      } catch(error) {
+        console.log(error)
+      }
+    }
+
+    financialWorker.onmessageerror = function(messageEvent) {
+      console.log(messageEvent)
+    }
+
+    function execute(data, key) {
+      if (!financialWorker) return Promise.reject('线程已销毁，请重新创建后再试！！！')
+
+      if (financialPromiseMap[key + FINANCIAL_PROMISE_KEY]) return financialPromiseMap[key + FINANCIAL_PROMISE_KEY]
+
+      var cancelAbort = null
+
+      var promise = new Promise(function(resolve, reject) {
+        financialPromiseMap[key + FINANCIAL_REJECT_KEY] = reject
+        financialPromiseMap[key + FINANCIAL_RESOLVE_KEY] = resolve
+
+        cancelAbort = function() {
+          // reject(new Error(`执行已被取消！！！`))
+
+          financialWorker.postMessage(Object.assign({}, data, { needCancel: true }))
+        }
+
+        financialWorker.postMessage(data)
+      })
+
+      promise.finally(function() {
+        delete financialPromiseMap[key + FINANCIAL_PROMISE_KEY]
+        delete financialPromiseMap[key + FINANCIAL_REJECT_KEY]
+        delete financialPromiseMap[key + FINANCIAL_RESOLVE_KEY]
+      })
+
+      financialPromiseMap[key + FINANCIAL_PROMISE_KEY] = promise
+
+      if (key !== FINANCIAL_DCBS_KEY) {
+        promise.cancelAbort = cancelAbort
+
+        if (!highWinRateDualColouredBallSequenceListPromise) {
+          highWinRateDualColouredBallSequenceListPromise = promise
+        }
+      }
+
+      return promise
+    }
+
+    financialWorker.getDualColouredBallSequence = function() {
+      return execute({ method: FINANCIAL_DCBS_KEY }, FINANCIAL_DCBS_KEY)
+    }
+
+    financialWorker.getDualColouredBallSequenceLists = function() {
+      return execute({ method: FINANCIAL_DCBS_LIST_KEY, count: count }, FINANCIAL_DCBS_LIST_KEY)
+    }
+
+    financialWorker.getHighWinRateDualColouredBallSequence = function(count, continueCount) {
+      return execute({
+        method: FINANCIAL_HWR_DCBS_KEY,
+        count: count,
+        continueCount: continueCount,
+        startDatetime: dayjs().format()
+      }, FINANCIAL_HWR_DCBS_KEY)
+    }
+
+    financialWorker.getHigherWinRateDualColouredBallSequence = function(count, continueCount) {
+      return execute({
+        method: FINANCIAL_HWRER_DCBS_KEY,
+        count: count,
+        continueCount: continueCount,
+        startDatetime: dayjs().format()
+      }, FINANCIAL_HWRER_DCBS_KEY)
+    }
+
+    window.financialWorker = financialWorker
+
+    window.getDualColouredBallSequenceFromWorker = financialWorker.getDualColouredBallSequence
+    window.getDualColouredBallSequenceListFromWorker = financialWorker.getDualColouredBallSequenceLists
+    window.getHighWinRateDualColouredBallSequenceFromWorker = financialWorker.getHighWinRateDualColouredBallSequence
+    window.getHigherWinRateDualColouredBallSequenceFromWorker = financialWorker.getHigherWinRateDualColouredBallSequence
+
+    return financialWorker
+  }
+
+  DSW_CONSTANT.YES_OR_NO_LISTS = YES_OR_NO_LISTS
+  DSW_CONSTANT.ONLINE_STATUS_LISTS = ONLINE_STATUS_LISTS
+
+  DSW_CONSTANT.DEFAULT_VIEWERJS_OPTIONS = DEFAULT_VIEWERJS_OPTIONS
+
+  window.DSW_CONSTANT = DSW_CONSTANT
+  // [33,32,31,30,29,28,16].reduce((a, b) => a * b, 1) // 127 5918 3360
+  // lodash.groupBy(lodash.toPairs(storage.get('high-win-rate-dual-coloured-ball-sequence-latest-map')).map(item => ({ key: item[0], value: item[1] })), 'value')
+  window.getFinancialWorker = getFinancialWorker
+  window.getDualColouredBallSequence = getDualColouredBallSequence
+  window.getDualColouredBallSequenceLists = getDualColouredBallSequenceLists
+  window.getHighWinRateDualColouredBallSequence = getHighWinRateDualColouredBallSequence
+  window.getHigherWinRateDualColouredBallSequence = getHigherWinRateDualColouredBallSequence
+})

@@ -1,2 +1,353 @@
-/* minified: 1745215042526 */
-$((function(){var n=Vendors.Qs.parse,t=Vendors.nanoid,e=Vendors.lodash,r=Vendors.dayjs,i=ElementResizeObserver.erdUltraFast,u=DSW_CONSTANT.IE_NAME,o=DSW_CONSTANT.NONE_REGEXP,l=DSW_CONSTANT.TRUTH_REGEXP,s=DSW_CONSTANT.FALSITY_REGEXP,a=DSW_CONSTANT.getFilePath,c=DSW_CONSTANT.forceSecureLink,f=WindowQueryString.getQueryString(),d=f.protocol||location.protocol,h=f.ip||"",S=f.port||"",m=f.host||"";d=!(d=e.trim(d,": "))||o.test(d)?location.protocol:d,d=e.trim(d,": ");var v=/^\s*https:$/i.test(d+=":");!m&&h&&(m=h+(S?":"+S:S));var A=f.baseUrl,D=f.apiPrefix;A||(A=m?d+"//"+m:"//10.74.1.13:18080"),null==D?D="/clfx/chat/sendMessageByStreaming":D&&(D="/"+(D=e.trim(D,"/ "))),A=e.trimStart(A," "),A=e.trimEnd(A,"/ "),A+=D,A=e.trimEnd(A,"/ ");var T=null!=f.fullscreen&&!s.test(f.fullscreen),w=null!=f.consolelog&&!s.test(f.consolelog),N=null!=f.isDebugging&&!s.test(f.isDebugging),p=null!=f.needCheckVisibilityChange&&!s.test(f.needCheckVisibilityChange),O=null,_=null,C=null,W=null,g=null,y=$(document),H,I=$("#app").get(0);function x(){if(platform.name===u)return alert("请使用 Chrome 等主流浏览器！！！");V(),Q(),screenfull.on("change",(function(n){_&&(_.isFullscreen=!!screenfull.isFullscreen)})),T&&E(),WindowQueryString.registerBeforeUnload((function(n){}),!1)}function Q(){return _ instanceof Vue||(_=new Vue({el:"#app",data:function(){return{random:Date.now(),isFullscreen:!1,formModel:{},formRules:{},qaLists:[],userQuestion:"输出常用数据格式以及相应的示例数据",isAnswerQuestion:!1,enableAutoScroll:!0}},computed:{canOperate:function(){var n=this.random;return!0},fullscreenText:function(){var n;return this.isFullscreen?"退出全屏":"开启全屏"},hasQA:function(){var n;return!!this.qaLists.length},hasQuestion:function(){var n;return!!this.questionContent},questionContent:function(){var n=this.userQuestion,t;return e.trim(n)},sendButtonText:function(){var n,t="发送";return this.isAnswerQuestion&&(t="停止"),t},scrollButtonText:function(){var n,t="自动滚动";return this.enableAutoScroll||(t="手动滚动"),t}},methods:{crlfHandler:function(n){n.preventDefault(),this.sendHandler()},enterHandler:function(n){},sendHandler:function(n){var self=this,i=this.qaLists,u=this.hasQuestion,o=this.questionContent,l;if(n=!0===n,this.isAnswerQuestion){if(!n||!g)return;return this.isAnswerQuestion=!1,void g.abort()}if(u){this.userQuestion="",this.isAnswerQuestion=!0,this.enableAutoScroll=!0;var s=t(),a=r(),c={id:s,answer:"",question:o,createDatetime:a.format(),answerDatetime:"",answerDuration:"",renderDuration:"",thinkingDuration:"",thinkingStatusText:"请求中……",questionDatetime:a.format()};i.push(c),this.$nextTick((function(){var n=document.querySelector("#AI_"+s+"_content"),t=!1;b(o,s,(function(t){var e=self.enableAutoScroll;c.answerDatetime||(c.answerDatetime=r().format(),c.thinkingStatusText="思考中……"),W.echo(t,e,n)})).finally((function(){c.answerDatetime||(c.answerDatetime=r().format(),c.thinkingStatusText="思考中……")})).then((function(n){c.answer=n.fullText,c.answerDuration=r().diff(c.answerDatetime,"second"),c.thinkingStatusText+=", 回答用时("+c.answerDuration+")秒"})).catch((function(n){t=!0,c.thinkingStatusText=e.get(n,"message")||"响应异常终止！！！"})).finally((function(){self.isAnswerQuestion=!1}))}))}},scrollHandler:function(n){null==n&&(n=this.enableAutoScroll),this.enableAutoScroll=!!n}}}),N&&(window.appInstance=_)),_}function V(){return W instanceof StreamAI.StreamAI||((W=new StreamAI.StreamAI).on(StreamAI.STREAM_AI_ECHO_PATCHED_EVENT,(function(n,t,i,u,o,l){var s=e.get(u,"children");if(o||e.isArray(s)&&s.length>1){var a=e.last(_.qaLists);if(a.thinkingDuration)return;a.thinkingDuration=r().diff(a.answerDatetime,"second"),a.thinkingStatusText="已深度思考(用时"+a.thinkingDuration+"秒)"}})),W.on(StreamAI.STREAM_AI_ECHO_FINISHED_EVENT,(function(n,t,i,u,o){var l=e.last(_.qaLists);l.renderDuration=r().diff(l.answerDatetime,"second"),l.thinkingStatusText+=", 渲染用时("+l.renderDuration+")秒"}))),W}function q(){window.location.reload()}function E(){var n=I;_&&_.$el&&(n=_.$el),n=document.documentElement||document.body||n,screenfull.isEnabled&&n&&(screenfull.isFullscreen?screenfull.exit():screenfull.request(n))}async function b(n,r,i){e.isFunction(r)&&(i=r,r=null),r=null==r?t():r,g=new AbortController;var u=null,o=null;try{o=await fetch(A,{method:"POST",headers:{Accept:"text/event-stream","Content-Type":"application/json"},body:JSON.stringify({query:n,userId:r}),signal:g.signal}),u=await StreamAI.decodeResponseStream(o,i)}catch(n){return g=null,Promise.reject(n)}finally{g=null}return u}x(),DSW_HANDSHAKE_MODEL.refresh=q,DSW_HANDSHAKE_MODEL.fullscreen=E}));
+$(function() {
+  var parse = Vendors.Qs.parse
+  var nanoid = Vendors.nanoid
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var IE_NAME = DSW_CONSTANT.IE_NAME
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+
+  var getFilePath = DSW_CONSTANT.getFilePath
+  var forceSecureLink = DSW_CONSTANT.forceSecureLink
+
+  // 私有常量定义 start
+  // 私有常量定义 end
+
+  var queryString = WindowQueryString.getQueryString()
+
+  var protocol = queryString.protocol || location.protocol
+  var ip = queryString.ip || ''
+  var port = queryString.port || ''
+  var host = queryString.host || ''
+
+  protocol = lodash.trim(protocol, ': ')
+  protocol = !protocol || NONE_REGEXP.test(protocol) ? location.protocol : protocol
+  protocol = lodash.trim(protocol, ': ')
+  protocol += ':'
+
+  var isHttps = /^\s*https:$/i.test(protocol)
+
+  if (!host && ip) host = ip + (port ? ':' + port : port)
+
+  var baseUrl = queryString.baseUrl
+  var apiPrefix = queryString.apiPrefix
+
+  if (!baseUrl) {
+    if (host) baseUrl = protocol + '//' + host
+    else baseUrl = '//10.74.1.13:18080'
+  }
+
+  if (apiPrefix == null) apiPrefix = '/clfx/chat/sendMessageByStreaming'
+  else if (apiPrefix) {
+    apiPrefix = lodash.trim(apiPrefix, '/ ')
+    apiPrefix = '/' + apiPrefix
+  }
+
+  baseUrl = lodash.trimStart(baseUrl, ' ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+  baseUrl = baseUrl + apiPrefix
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
+  var consolelog = queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog)
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
+
+  var needCheckVisibilityChange = queryString.needCheckVisibilityChange != null && !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var handshake = null
+  var appInstance = null
+  var viewerJsInstance = null
+  var streamAIInstance = null
+  var abortControllerInstance = null
+
+  var $document = $(document)
+  var $app = $('#app')
+
+  var appDom = $app.get(0)
+
+  initialize()
+
+  function initialize() {
+    if (platform.name === IE_NAME) return alert('请使用 Chrome 等主流浏览器！！！')
+
+    // if (forceSecureLink()) return
+
+    initializeStreamAI()
+    initializeApplication()
+
+    screenfull.on('change', function(e) {
+      if (appInstance) appInstance.isFullscreen = !!screenfull.isFullscreen
+    })
+
+    if (fullscreen) fullScreen()
+
+    WindowQueryString.registerBeforeUnload(function(e) {
+      // terminateTask()
+    }, false)
+  }
+
+  // 初始化 应用
+  function initializeApplication() {
+    if (appInstance instanceof Vue) return appInstance
+
+    appInstance = new Vue({
+      el: '#app',
+      data: function() {
+        return {
+          random: Date.now(),
+          isFullscreen: false,
+
+          formModel: {},
+
+          formRules: {},
+
+          qaLists: [],
+
+          userQuestion: '输出常用数据格式以及相应的示例数据',
+          isAnswerQuestion: false,
+          enableAutoScroll: true
+        }
+      },
+      computed: {
+        canOperate: function() {
+          var random = this.random
+
+          return true
+        },
+        fullscreenText: function() {
+          var isFullscreen = this.isFullscreen
+
+          return isFullscreen ? '退出全屏' : '开启全屏'
+        },
+        hasQA: function() {
+          var qaLists = this.qaLists
+
+          return !!qaLists.length
+        },
+        hasQuestion: function() {
+          var questionContent = this.questionContent
+
+          return !!questionContent
+        },
+        questionContent: function() {
+          var userQuestion = this.userQuestion
+
+          var questionContent = lodash.trim(userQuestion)
+
+          return questionContent
+        },
+        sendButtonText: function() {
+          var isAnswerQuestion = this.isAnswerQuestion
+
+          var buttonText = '发送'
+
+          if (isAnswerQuestion) buttonText = '停止'
+
+          return buttonText
+        },
+        scrollButtonText: function() {
+          var enableAutoScroll = this.enableAutoScroll
+
+          var buttonText = '自动滚动'
+
+          if (!enableAutoScroll) buttonText = '手动滚动'
+
+          return buttonText
+        }
+      },
+      methods: {
+        crlfHandler: function(e) {
+          e.preventDefault()
+
+          this.sendHandler()
+        },
+        enterHandler: function(e) {},
+        sendHandler: function(needStop) {
+          var self = this
+
+          var qaLists = this.qaLists
+          var hasQuestion = this.hasQuestion
+          var questionContent = this.questionContent
+          var isAnswerQuestion = this.isAnswerQuestion
+
+          needStop = needStop === true
+
+          if (isAnswerQuestion) {
+            if (!needStop || !abortControllerInstance) return
+
+            this.isAnswerQuestion = false
+
+            abortControllerInstance.abort()
+
+            return
+          }
+
+          if (!hasQuestion) return
+
+          this.userQuestion = ''
+          this.isAnswerQuestion = true
+          this.enableAutoScroll = true
+
+          var questionId = nanoid()
+          var dayjsInstance = dayjs()
+
+          var qaItem = {
+            id: questionId,
+            answer: '',
+            question: questionContent,
+            createDatetime: dayjsInstance.format(),
+            answerDatetime: '',
+            answerDuration: '', // 2
+            renderDuration: '', // 3
+            thinkingDuration: '', // 1
+            thinkingStatusText: '请求中……',
+            questionDatetime: dayjsInstance.format(),
+          }
+
+          qaLists.push(qaItem)
+
+          this.$nextTick(function() {
+            var contentDom = document.querySelector('#AI_' + questionId + '_content')
+
+            var hasError = false
+
+            chatApi(questionContent, questionId, function(result) {
+              var enableAutoScroll = self.enableAutoScroll
+
+              if (!qaItem.answerDatetime) {
+                qaItem.answerDatetime = dayjs().format()
+                qaItem.thinkingStatusText = '思考中……'
+              }
+
+              streamAIInstance.echo(result, enableAutoScroll, contentDom)
+            })
+              .finally(function() {
+                if (!qaItem.answerDatetime) {
+                  qaItem.answerDatetime = dayjs().format()
+                  qaItem.thinkingStatusText = '思考中……'
+                }
+              })
+              .then(function(result) {
+                qaItem.answer = result.fullText
+                qaItem.answerDuration = dayjs().diff(qaItem.answerDatetime, 'second')
+                qaItem.thinkingStatusText += ', 回答用时(' + qaItem.answerDuration + ')秒'
+              })
+              .catch(function(error) {
+                hasError = true
+
+                qaItem.thinkingStatusText = lodash.get(error, 'message') || '响应异常终止！！！'
+              })
+              .finally(function() {
+                self.isAnswerQuestion = false
+              })
+          })
+        },
+        scrollHandler: function(enableAutoScroll) {
+          if (enableAutoScroll == null) enableAutoScroll = this.enableAutoScroll
+
+          this.enableAutoScroll = !!enableAutoScroll
+        }
+      }
+    })
+
+    if (isDebugging) window.appInstance = appInstance
+
+    return appInstance
+  }
+
+  function initializeStreamAI() {
+    if (streamAIInstance instanceof StreamAI.StreamAI) return streamAIInstance
+
+    streamAIInstance = new StreamAI.StreamAI()
+
+    streamAIInstance.on(StreamAI.STREAM_AI_ECHO_PATCHED_EVENT, function(validElement, newVNodeElement, contentDom, newVNode, isFinished, streamAI) {
+      var vnodeChildren = lodash.get(newVNode, 'children')
+
+      if (isFinished || (lodash.isArray(vnodeChildren) && vnodeChildren.length > 1)) {
+        var qaItem = lodash.last(appInstance.qaLists)
+
+        if (qaItem.thinkingDuration) return
+
+        qaItem.thinkingDuration = dayjs().diff(qaItem.answerDatetime, 'second')
+        qaItem.thinkingStatusText = '已深度思考(用时' + qaItem.thinkingDuration + '秒)'
+      }
+    })
+
+    streamAIInstance.on(StreamAI.STREAM_AI_ECHO_FINISHED_EVENT, function(validElement, newVNodeElement, contentDom, newVNode, streamAI) {
+      var qaItem = lodash.last(appInstance.qaLists)
+
+      qaItem.renderDuration = dayjs().diff(qaItem.answerDatetime, 'second')
+      qaItem.thinkingStatusText += ', 渲染用时(' + qaItem.renderDuration + ')秒'
+    })
+
+    return streamAIInstance
+  }
+
+  // 刷新
+  function refresh() {
+    window.location.reload()
+  }
+
+  // 全屏
+  function fullScreen() {
+    var _appDom = appDom
+
+    if (appInstance && appInstance.$el) _appDom = appInstance.$el
+
+    _appDom = document.documentElement || document.body || _appDom
+
+    if (!screenfull.isEnabled || !_appDom) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else screenfull.request(_appDom)
+  }
+
+  // 接口定义 start
+  // 对话
+  async function chatApi(query, userId, callback) {
+    if (lodash.isFunction(userId)) {
+      callback = userId
+      userId = null
+    }
+
+    userId = userId == null ? nanoid() : userId
+
+    abortControllerInstance = new AbortController()
+
+    var result = null
+    var response = null
+
+    try {
+      response = await fetch(baseUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'text/event-stream',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ query, userId }),
+        signal: abortControllerInstance.signal
+      })
+
+      result = await StreamAI.decodeResponseStream(response, callback)
+    } catch (error) {
+      abortControllerInstance = null
+
+      return Promise.reject(error)
+    } finally {
+      abortControllerInstance = null
+    }
+
+    return result
+  }
+  // 接口定义 end
+
+  // postmate-iframe start
+  DSW_HANDSHAKE_MODEL.refresh = refresh
+  DSW_HANDSHAKE_MODEL.fullscreen = fullScreen
+  // TODO 以下方法有待考虑是否真的需要暴露给用户使用
+  // postmate-iframe end
+})

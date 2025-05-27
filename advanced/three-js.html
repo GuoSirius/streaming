@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="x-ua-compatible" content="IE=Edge,chrome=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no,viewport-fit=cover" />
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="render" content="webkit|ie-comp|ie-stand" />
+
+    <!-- 禁止页面缓存 -->
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- IE10 and IE11 on Windows Phone have a small tap highlight when you tap an element. Adding this meta tag removes this. -->
+    <meta name="msapplication-tap-highlight" content="no" />
+
+    <title>THREE-JS</title>
+    <meta name="keywords" content="" />
+    <meta name="description" content="" />
+
+    <link rel="shortcut icon" href="../favicon.ico" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/font-awesome.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/all.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-shims.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v4-font-face.min.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/font-awesome/css/v5-font-face.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../vendors/element-ui/index.css" />
+    <link rel="stylesheet" type="text/css" href="../vendors/viewerjs/viewer.min.css" />
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/buttons.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/element-ui.css" />
+
+    <script src="../vendors/tailwindcss/tailwindcss.min.js"></script>
+    <style type="text/tailwindcss"></style>
+
+    <link rel="stylesheet" type="text/css" href="../stylesheets/index.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/device/device.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/advanced/advanced.css" />
+    <link rel="stylesheet" type="text/css" href="../stylesheets/advanced/three-js.css" />
+  </head>
+
+  <body class="overflow-hidden">
+    <div v-cloak ref="app" id="app"></div>
+
+    <script src="../vendors/jquery.min.js"></script>
+    <script src="../vendors/console-ban/console-ban.min.js"></script>
+    <script src="../vendors/store2/store2.min.js"></script>
+    <script src="../vendors/store2/extensions/store.on.js"></script>
+    <script src="../vendors/store2/extensions/store.dom.js"></script>
+    <script src="../vendors/store2/extensions/store.deep.js"></script>
+    <script src="../vendors/store2/extensions/store.array.js"></script>
+    <script src="../vendors/store2/extensions/store.cache.js"></script>
+    <script src="../vendors/store2/extensions/store.cookie.js"></script>
+    <script src="../vendors/store2/extensions/store.overflow.js"></script>
+    <script src="../vendors/file-saver/FileSaver.min.js"></script>
+    <script src="../vendors/localforage/localforage.min.js"></script>
+    <script src="../vendors/draggabilly/draggabilly.pkgd.min.js"></script>
+
+    <script src="../owner/vendors.bundle.js"></script>
+
+    <!-- <script src="../vendors/vue/vue.js"></script> -->
+    <script src="../vendors/vue/vue.min.js"></script>
+    <script src="../vendors/vue/vuex.min.js"></script>
+    <script src="../vendors/element-ui/index.js"></script>
+    <script src="../vendors/viewerjs/viewer.min.js"></script>
+
+    <script src="../owner/post-me.bundle.js"></script>
+    <script src="../owner/p-limit.bundle.js"></script>
+    <script src="../owner/os-filesystem.bundle.js"></script>
+    <script src="../owner/canvas-family.bundle.js"></script>
+    <script src="../owner/storage-factory.bundle.js"></script>
+    <script src="../owner/postmate-iframe.bundle.js"></script>
+    <script src="../owner/custom-validator.bundle.js"></script>
+    <script src="../owner/broadcast-channel.bundle.js"></script>
+    <script src="../owner/get-available-media.bundle.js"></script>
+    <script src="../owner/window-query-string.bundle.js"></script>
+    <script src="../owner/websocket-middleware.bundle.js"></script>
+    <script src="../owner/element-resize-observer.bundle.js"></script>
+
+    <script src="../vendors/gsap/all.js"></script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendors/three/build/three.module.js",
+          "three/addons/": "../vendors/three/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from 'three'
+
+      import WebGL from 'three/addons/capabilities/WebGL.js'
+      import WebGPU from 'three/addons/capabilities/WebGPU.js'
+
+      import * as LilGUI from 'three/addons/libs/lil-gui.module.min.js'
+
+      import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js'
+
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+
+      import { MTLLoader } from 'three/addons/loaders/MTLLoader.js'
+      import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+      // THREE.OrbitControls = OrbitControls
+
+      const THREE_ADDON_PLUGIN = {
+        WebGL,
+        WebGPU,
+        LilGUI,
+        BufferGeometryUtils,
+        OrbitControls,
+        MTLLoader,
+        OBJLoader,
+        GLTFLoader,
+      }
+
+      window.THREE = THREE
+      window.THREE_ADDON_PLUGIN = THREE_ADDON_PLUGIN
+
+      window.OrbitControls = OrbitControls
+
+      window.MTLLoader = MTLLoader
+      window.OBJLoader = OBJLoader
+      window.GLTFLoader = GLTFLoader
+    </script>
+
+    <script src="../javascripts/constant.js"></script>
+    <script src="../javascripts/storage.js"></script>
+    <script src="../javascripts/request.js"></script>
+    <script src="../javascripts/postmate-iframe.js"></script>
+
+    <script src="../javascripts/element-ui.js"></script>
+
+    <script src="../javascripts/advanced/three-js.js"></script>
+  </body>
+</html>

@@ -1,2 +1,237 @@
-/* minified: 1745215042526 */
-let e="",t;function o(){for(var e=[],t=0;;)if(t=Math.floor(33*Math.random())+1,!e.includes(t)&&(e.push(t),e.length>=6)){e=e.slice(-6);break}e=e.sort((function(e,t){return e-t})).map((function(e){return e<10?"0"+e:e.toString()}));var o=Math.floor(16*Math.random())+1;o=o<10?"0"+o:o.toString();var u=`${e.join(" ")} @ ${o}`;return self.postMessage({method:"DCBS",dualColouredBallSequence:u}),u}function u(t){t=Math.max(1,Number.parseInt(t,10)||10);for(var u="",n=[];t--;)u=o(),n.push(u);return self.postMessage({method:e,dualColouredBallSequence:u,dualColouredBallSequenceLists:n}),n}self.onmessage=function(r){const f=r.data||{};e=f.method||e,t=f.startDatetime||t||void 0;const i=f.count,d=f.continueCount,c=f.needCancel;if("DCBS"===e)o();else if("DCBS_LISTS"===e)u(i);else{if(n)return void(c?n.cancelAbort():n.updateStartDatetime());if(c)return;"HWR_DCBS"===e?l(i,d):"HWRER_DCBS"===e&&a(i,d)}};var n=null,r=300;function l(u,l){if(n)return n;function a(f){f=Math.max(0,Number.parseInt(f,10)||0);var i=[],d={totalCount:0,repeatCount:0,repeatKeyCount:0,startDatetime:t},c=Object.keys(d).length,C="",s=null,h=new Promise((function(n,r){function l(){for(var r=0;;){if(C=o(),i.includes(C)&&((r=d[C])?r++:r=1,d[C]=r,d.totalCount=i.length,d.repeatCount++,d.repeatKeyCount=Object.keys(d).length-c,d.startDatetime=t||d.startDatetime||void 0,self.postMessage({method:e,dualColouredBallSequence:C,dualColouredBallSequenceMap:d}),r>=u)){n(C);break}i.push(C)}}s=function(){r(new Error(`执行已被取消: ${C}`))},self.postMessage({method:e,dualColouredBallSequence:C,dualColouredBallSequenceMap:d}),setTimeout(l,f)}));return h=h.then((function(o){var n=i.length,f=n+1;f=f.toString().padStart(6," ");var d=Math.round(u/n*1e6)/100;return d=d.toFixed(2),self.postMessage({method:e,startDatetime:t,needContinue:!0===l||l>1,dualColouredBallSequence:C,count:u,totalCount:f,winPercentage:d,dualColouredBallSequenceListLength:n}),!0===l?a(r):!1===l?C:--l?a(r):C})).catch((function(t){return self.postMessage({method:e,dualColouredBallSequence:C,error:t}),Promise.reject(t)})),n||(n=h.finally((function(){n=null}))),n.cancelAbort=s,n.updateStartDatetime=function(){d.startDatetime=t,self.postMessage({method:e,dualColouredBallSequenceMap:d})},h}return"boolean"==typeof u&&(l=u,u=void 0),u=Math.max(1,Number.parseInt(u,10)||0),"boolean"!=typeof l&&(l=Math.max(1,Number.parseInt(l,10)||0)),a()}function a(e,t){return"boolean"==typeof e&&(t=e,e=void 0),l(e=Math.max(1,Number.parseInt(e,10)||3),t)}
+// importScripts()
+
+let method = ''
+let startDatetime = void 0
+
+self.onmessage = function(messageEvent) {
+  const data = messageEvent.data || {}
+
+  method = data.method || method
+  startDatetime = data.startDatetime || startDatetime || void 0
+
+  const count = data.count
+  const continueCount = data.continueCount
+
+  const needCancel = data.needCancel
+
+  console.log('I am from the worker', data)
+
+  if (method === 'DCBS') getDualColouredBallSequence()
+  else if (method === 'DCBS_LISTS') getDualColouredBallSequenceLists(count)
+  else {
+    if (highWinRateDualColouredBallSequenceListPromise) {
+      if (needCancel) highWinRateDualColouredBallSequenceListPromise.cancelAbort()
+      else highWinRateDualColouredBallSequenceListPromise.updateStartDatetime()
+
+      return
+    } else if (needCancel) return
+
+    if (method === 'HWR_DCBS') getHighWinRateDualColouredBallSequence(count, continueCount)
+    else if (method === 'HWRER_DCBS') getHigherWinRateDualColouredBallSequence(count, continueCount)
+  }
+}
+
+// let count = 0
+
+// setInterval(function(e) {
+//   console.log('I am from the worker', ++count)
+// }, 1000)
+
+function getDualColouredBallSequence() {
+  var blueCodeLists = []
+
+  var blueCode = 0
+
+  do {
+    blueCode = Math.floor(Math.random() * 33) + 1
+
+    if (blueCodeLists.includes(blueCode)) continue
+
+    blueCodeLists.push(blueCode)
+
+    if (blueCodeLists.length >= 6) {
+      blueCodeLists = blueCodeLists.slice(-6)
+
+      break
+    }
+  } while(1)
+
+  blueCodeLists = blueCodeLists
+    .sort(function(a, b) {
+      return a - b
+    })
+    .map(function(item) {
+      if (item < 10) return '0' + item
+
+      return item.toString()
+    })
+
+  var redCode = Math.floor(Math.random() * 16) + 1
+
+  if (redCode < 10) redCode = '0' + redCode
+  else redCode = redCode.toString()
+
+  var dualColouredBallSequence = `${blueCodeLists.join(' ')} @ ${redCode}`
+
+  self.postMessage({ method: 'DCBS', dualColouredBallSequence })
+
+  return dualColouredBallSequence
+}
+
+function getDualColouredBallSequenceLists(count) {
+  count = Math.max(1, Number.parseInt(count, 10) || 10)
+
+  var dualColouredBallSequence = ''
+  var dualColouredBallSequenceLists = []
+
+  while(count--) {
+    dualColouredBallSequence = getDualColouredBallSequence()
+
+    dualColouredBallSequenceLists.push(dualColouredBallSequence)
+  }
+
+  self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceLists })
+
+  return dualColouredBallSequenceLists
+}
+
+var highWinRateDualColouredBallSequenceListPromise = null
+
+var DEFAULT_TIMEOUT_INTERVAL = 300
+
+function getHighWinRateDualColouredBallSequence(count, continueCount) {
+  if (highWinRateDualColouredBallSequenceListPromise) return highWinRateDualColouredBallSequenceListPromise
+
+  if (typeof count === 'boolean') {
+    continueCount = count
+    count = void 0
+  }
+
+  count = Math.max(1, Number.parseInt(count, 10) || 0)
+
+  if (typeof continueCount !== 'boolean') continueCount = Math.max(1, Number.parseInt(continueCount, 10) || 0)
+
+  function handler(delayTime) {
+    delayTime = Math.max(0, Number.parseInt(delayTime, 10) || 0)
+
+    var dualColouredBallSequenceLists = []
+    var dualColouredBallSequenceMap = {
+      totalCount: 0,
+      repeatCount: 0,
+      repeatKeyCount: 0,
+      startDatetime: startDatetime
+    }
+
+    var dualColouredBallSequenceMapKeyCount = Object.keys(dualColouredBallSequenceMap).length
+
+    var dualColouredBallSequence = ''
+
+    var cancelAbort = null
+
+    var promise = new Promise(function(resolve, reject) {
+      cancelAbort = function() {
+        reject(new Error(`执行已被取消: ${dualColouredBallSequence}`))
+      }
+
+      self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
+
+      setTimeout(handler, delayTime)
+
+      function handler() {
+        var _count = 0
+
+        do {
+          dualColouredBallSequence = getDualColouredBallSequence()
+
+          if (dualColouredBallSequenceLists.includes(dualColouredBallSequence)) {
+            _count = dualColouredBallSequenceMap[dualColouredBallSequence]
+
+            if (_count) _count++
+            else _count = 1
+
+            dualColouredBallSequenceMap[dualColouredBallSequence] = _count
+
+            dualColouredBallSequenceMap.totalCount = dualColouredBallSequenceLists.length
+            dualColouredBallSequenceMap.repeatCount++
+            dualColouredBallSequenceMap.repeatKeyCount = Object.keys(dualColouredBallSequenceMap).length - dualColouredBallSequenceMapKeyCount
+
+            dualColouredBallSequenceMap.startDatetime = startDatetime || dualColouredBallSequenceMap.startDatetime || void 0
+
+            self.postMessage({ method, dualColouredBallSequence, dualColouredBallSequenceMap })
+
+            if (_count >= count) {
+              resolve(dualColouredBallSequence)
+
+              break
+            }
+          }
+
+          dualColouredBallSequenceLists.push(dualColouredBallSequence)
+        } while(1)
+      }
+    })
+
+    promise = promise
+      .then(function(result) {
+        var dualColouredBallSequenceListLength = dualColouredBallSequenceLists.length
+
+        var totalCount = dualColouredBallSequenceListLength + 1
+        totalCount = totalCount.toString().padStart(6, ' ')
+
+        var winPercentage = Math.round(count / dualColouredBallSequenceListLength * 10e5) / 100
+        winPercentage = winPercentage.toFixed(2) // .padStart(6, ' ')
+
+        self.postMessage({
+          method,
+          startDatetime,
+          needContinue: continueCount === true || continueCount > 1,
+          dualColouredBallSequence,
+          count,
+          totalCount,
+          winPercentage,
+          dualColouredBallSequenceListLength
+        })
+
+        if (continueCount === true) return handler(DEFAULT_TIMEOUT_INTERVAL)
+        else if (continueCount === false) return dualColouredBallSequence
+
+        if (--continueCount) return handler(DEFAULT_TIMEOUT_INTERVAL)
+
+        return dualColouredBallSequence
+      })
+      .catch(function(error) {
+        self.postMessage({ method, dualColouredBallSequence, error })
+
+        return Promise.reject(error)
+      })
+
+    if (!highWinRateDualColouredBallSequenceListPromise) {
+      highWinRateDualColouredBallSequenceListPromise = promise.finally(function() {
+        highWinRateDualColouredBallSequenceListPromise = null
+      })
+    }
+
+    highWinRateDualColouredBallSequenceListPromise.cancelAbort = cancelAbort
+
+    highWinRateDualColouredBallSequenceListPromise.updateStartDatetime = function() {
+      dualColouredBallSequenceMap.startDatetime = startDatetime
+
+      self.postMessage({ method, dualColouredBallSequenceMap })
+    }
+
+    return promise
+  }
+
+  return handler()
+}
+
+function getHigherWinRateDualColouredBallSequence(count, continueCount) {
+  if (typeof count === 'boolean') {
+    continueCount = count
+    count = void 0
+  }
+
+  count = Math.max(1, Number.parseInt(count, 10) || 3)
+
+  return getHighWinRateDualColouredBallSequence(count, continueCount)
+}

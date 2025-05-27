@@ -1,2 +1,7 @@
-/* minified: 1745215042526 */
-$((function(){var n=DSW_CONSTANT.NAMESPACE,o=store.namespace(n);window.storage=o}));
+$(function() {
+  var NAMESPACE = DSW_CONSTANT.NAMESPACE
+
+  var storage = store.namespace(NAMESPACE)
+
+  window.storage = storage
+})

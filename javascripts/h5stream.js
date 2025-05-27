@@ -1,2 +1,1754 @@
-/* minified: 1745215042526 */
-$((function(){var n=Vendors.Qs.parse,e=Vendors.lodash,t=Vendors.dayjs,i=ElementResizeObserver.erdUltraFast,o=DSW_CONSTANT.IE_NAME,r=DSW_CONSTANT.NONE_REGEXP,a=DSW_CONSTANT.TRUTH_REGEXP,u=DSW_CONSTANT.FALSITY_REGEXP,s=DSW_CONSTANT.TRIM_DATETIME_REGEXP,c=DSW_CONSTANT.ISO8601_DATETIME_FORMAT,l=DSW_CONSTANT.YES_OR_NO_LISTS,f=DSW_CONSTANT.formatDuration,d=DSW_CONSTANT.calculateDuration,v="webrtc",m="websocket",h="websocket-two",S=[{label:"WebRTC",value:v},{label:"WebSocket",value:m},{label:"WebSocketTwo",value:h}],T="",D,H,g,C,_,k,p=[{label:"全部",value:T},{label:"H5_STREAM",value:"H5_STREAM"},{label:"H5_FILE",value:"H5_FILE"},{label:"H5_CLOUD",value:"H5_CLOUD"},{label:"H5_CH_GB",value:"H5_CH_GB"},{label:"H5_CH_DEV",value:"H5_CH_DEV"},{label:"H5_RTMP_PUSH",value:"H5_RTMP_PUSH"}],A="camera",N=[{label:"摄像机",value:A,bOnline:!0,bEnableAudio:!0,nType:A,strName:"摄像机",strToken:A}],b=WindowQueryString.getQueryString(),E=b.protocol||location.protocol,O=b.ip||DSW_CONSTANT.h5streamIP,W=b.port||DSW_CONSTANT.h5streamPort,P=b.host||O+":"+W,M=b.token||"",y=b.session||DSW_CONSTANT.h5streamSession;E=!(E=e.trim(E,": "))||r.test(E)?location.protocol:E,E=e.trim(E,": "),E+=":";var w=b.baseUrl,L=b.apiPrefix;w||(w=E+"//"+P),null==L?L="/api/v1":L&&(L="/"+(L=e.trim(L,"/ "))),w=e.trimStart(w," "),w=e.trimEnd(w,"/ "),w+=L,w=e.trimEnd(w,"/ ");var G=b.rootpath||DSW_CONSTANT.h5streamRootpath,V=b.streamcheck||DSW_CONSTANT.h5streamCheck,F=b.buffersize||DSW_CONSTANT.h5streamBuffersize,R=b.h264cpumode,z=b.streamprofile||DSW_CONSTANT.h5streamProfile,K=b.hlsver||DSW_CONSTANT.h5streamHlsver,q=b.rtcengine||DSW_CONSTANT.h5streamRtcengine;V=String(!u.test(V)),F=Number.parseInt(F,10)||0,F=Math.max(F,0),F=String(F),R=""===(R=null==R?DSW_CONSTANT.h5streamH264cpumode:R)||a.test(R),R=String(R),"main"!==z&&"sub"!==z&&(z=(z=!u.test(z))?"main":"sub"),"v1"!==K&&"v2"!==K&&(K=(K=null!=K&&!u.test(K))?"v2":"v1"),"v1"!==q&&"v2"!==q&&(q=(q=null!=q&&!u.test(q))?"v2":"v1");var I="v2"===q,B=b.keepWatch;(B=null!=B&&t(B))&&!B.isValid()&&(B=t());var U=b.filename,j=a.test(b.serverpb)||!!U,x=!u.test(b.showposter),Q=U?"":b.startDatetime||"",J=U?"":b.playDatetime||"",Z=U?"":b.endDatetime||"",X=null!=b.useWSTwo&&!u.test(b.useWSTwo)&&"undefined"!=typeof h5jssdk&&!!h5jssdk&&e.isFunction(h5jssdk.H5sPlayerWS2),Y=I||null!=b.useWebRTC&&!u.test(b.useWebRTC),nn=null!=b.fullscreen&&!u.test(b.fullscreen),en=String(null!=b.consolelog&&!u.test(b.consolelog)),tn=null!=b.isDebugging&&!u.test(b.isDebugging),on=!u.test(b.muted),rn=!u.test(b.autoplay)&&on,an=null!=b.controls&&!u.test(b.controls);Q=Q.replace(s,""),J=J.replace(s,""),Z=Z.replace(s,""),Q=t(Q),J=t(J);var un=(Z=t(Z)).diff(Q,"second")||0,sn=f(un,"second"),cn=Q.isValid()&&Z.isValid(),ln=cn&&!U?Q.format(c):"0",fn=cn&&!U?Z.format(c):"0",dn=void 0,vn=cn&&!U?Q.format():"",mn=cn&&!U?Z.format():"",hn=void 0;cn&&!U&&J.isValid()?(J.isBefore(Q)?J=Q.clone():J.isAfter(Z)&&(J=Z.clone()),dn=J.format(c),hn=J.format()):(dn=void 0,hn=void 0);var Sn=cn||j,Tn=!u.test(b.needCheckVisibilityChange),Dn=b.deviceToken||"",Hn=b.channelToken||"",gn=null!=b.needVideoPanel&&!u.test(b.needVideoPanel),Cn=b.sourceType||T;Cn=(Cn=p.find((function(n){return n.value===Cn})))?Cn.value:T;var _n=0,kn=null,pn="",An=!1,Nn=!1,bn=!1,En=!1,On=!1,$n=-1,Wn=null,Pn=$(document),Mn=$("#app"),yn=$("#h5streamVideo"),wn=$("#h5streamVideoPaused"),Ln=$("#gsH5streamPlayAction"),Gn=$("#gsH5streamSelectSpeed"),Vn=$("#gsH5streamControlButtonFullscreen"),Fn=$("#gsH5streamControlButtonFullscreenIcon"),Rn=$("#gsH5streamActionPlayPause"),zn=$("#gsH5streamActionPlayPauseIcon"),Kn=$("#gsH5streamActionTotalDuration"),qn=$("#gsH5streamActionElapsedDuration"),In=$("#gsH5streamActionProgressBar"),Bn=$("#gsH5streamActionPercentBar"),Un=$("#gsH5streamActionProgressDot"),jn=$("#gsH5streamControlAction"),xn=$("#gsH5streamControlMuted"),Qn=$("#gsH5streamControlMutedIcon"),Jn=$("#gsH5streamControlSnapshot"),Zn=$("#gsH5streamControlCamera"),Xn=$("#gsH5streamControlRecord"),Yn=$("#gsH5streamControlRecordIcon"),ne=$("#gsH5streamControlPTZ"),ee=$("#gsH5streamPtzControl"),te=$("#gsH5streamControlVideoSwitch"),ie=$("#gsH5streamVideoPanel"),oe=$("#gsH5streamControlProfile"),re=$("#gsH5streamControlProfileIcon"),ae=$("#gsH5streamControlFullscreen"),ue=$("#gsH5streamControlFullscreenIcon"),se=$("#gsH5streamControlRefresh"),ce=$("#gsH5streamControlClose"),le=Mn.get(0),fe=yn.get(0),de={begintime:ln,endtime:fn,moveto:dn,autoplay:String(rn),serverpb:String(j),showposter:String(x),filename:U,userdata:{data:[1,2,3]},callback:$e},ve={videoid:"h5streamVideo",consolelog:en,protocol:E,host:P,rootpath:G,token:M,session:y,hlsver:K,rtcengine:q,streamcheck:V,buffersize:F,h264cpumode:R,streamprofile:z};function me(){yn.prop("muted","muted"),Ln.hide(),platform.name!==o?(ge(!0),he(!0),we(),Le(),Ge(),Sn&&(an=!1,cn?(Pe(0),_e(),Ln.show(),Kn.text(sn)):an=!0),an&&yn.prop("controls","controls"),screenfull.on("change",(function(n){screenfull.isFullscreen?(ae.attr("title","退出全屏"),Vn.attr("title","退出全屏"),ue.removeClass("fa-arrows-alt").addClass("fa-minimize"),Fn.removeClass("fa-arrows-alt").addClass("fa-minimize")):(ae.attr("title","开启全屏"),Vn.attr("title","开启全屏"),ue.removeClass("fa-minimize").addClass("fa-arrows-alt"),Fn.removeClass("fa-minimize").addClass("fa-arrows-alt"))})),nn&&Ce(),$(window).on("beforeunload",(function(n){De()})),Tn&&Pn.on("visibilitychange",(function(n){"hidden"===document.visibilityState?(En=!0,Sn?Te():De()):(En=!1,An&&Se(void 0,!1))})),Rn.on("click",(function(n){yn.triggerHandler("click")})),Gn.on("change",(function(n){var e=Gn.val(),t=+e?1/e:0;Oe(e),ke(t)})),Vn.on("click",(function(n){Ce()})),yn.on("click",(function(n){var e=fe.paused;n.stopPropagation(),n.preventDefault(),e?Se(void 0,!1):Sn?Te():De()})).on("volumechange ",(function(n){xn.triggerHandler("click",!1)})).on("play",(function(n){An=!0,Nn=!0,clearTimeout(_n),He(),kn&&!Sn||Se(!1,!kn),on||(yn.prop("muted",!1),yn.removeProp("muted"),xn.triggerHandler("click",!1)),startFaceTrack(fe)})).on("pause",(function(n){An=En,Sn?Te():De(),stopFaceTrack()})).on("ended",(function(n){An=!1,De(),stopFaceTrack()})).on("error",(function(n){Y&&!Nn||(An=!1,De(),stopFaceTrack())})),rn&&(yn.prop("autoplay","autoplay"),Se(),setTimeout((function(n){}),1e3))):location.href=location.href.replace("/h5stream.html","/rtmp.html")}function he(n){return Sn?(de.__The_non_first_play_need_delete_the_moveto_property__?(delete de.moveto,delete de.__The_non_first_play_need_delete_the_moveto_property__):de.moveto?(We(de.moveto),de.__The_non_first_play_need_delete_the_moveto_property__=!0):delete de.moveto,ve.pbconf=de):delete ve.pbconf,kn=Y?new H5sPlayerRTC(ve):X?new h5jssdk.H5sPlayerWS2(ve):new H5sPlayerWS(ve),Sn&&(kn.connect(),n&&!rn&&De()),kn}function Se(n,e){!1!==e&&yn.prop("muted","muted"),He(),!1===n||Sn||De(),kn||he(),Sn?(kn.start(),kn.resume(),cn&&(Oe(),ke())):kn.connect();try{n?fe.play():!1!==n&&(_n=setTimeout((function(n){fe.play()}),3e3))}catch(n){}}function Te(n){clearTimeout(_n),ge(void 0,n);try{fe.pause()}catch(n){}if(Sn){if(cn&&ke(0),kn&&kn.pause(),!n)return;$n=-1}kn&&(kn.disconnect(),kn=null)}function De(){return Te(!0)}function He(){wn.fadeOut(),zn.removeClass("fa-rotate-left").removeClass("fa-play").addClass("fa-pause")}function ge(n,e){n?wn.show():wn.fadeIn(),zn.removeClass("fa-pause"),e?zn.addClass("fa-rotate-left"):zn.addClass("fa-play")}function Ce(){screenfull.isEnabled&&(le||fe)&&(screenfull.isFullscreen?screenfull.exit():screenfull.request(le||fe))}function _e(){In.on("mousedown",Ae)}function ke(n){n=null==n?+(n=Gn.val())?1/n:0:+n||0,n+="s",Bn.css("transition-duration",n),Un.css("transition-duration",n)}me();var pe=e.throttle(Ne,50,{leading:!0,trailing:!0});function Ae(n){bn=!0,Te(),pe(n),Ln.on("mousemove",pe),Ln.one("mouseleave",be),Pn.one("mouseup",be)}function Ne(n,e){if(bn||e){var t=In.width(),i=In.position(),o,r,a=n.clientX-i.left;a=+a||0,a=Math.min(a,t),a=Math.max(a,0);var u,s=un*(t?a/t:0);On=!0,Pe(s=Math.floor(s)),e&&Ee(s)}}function be(n){bn=!1,Ne(n,!0),e.isFunction(pe.cancel)&&pe.cancel(),Ln.off("mousemove",pe),Ln.off("mouseleave",be),Pn.off("mouseup",be)}function Ee(n){if(!cn)return!1;if(n=+n,Number.isNaN(n))return!1;var e=!!kn;return!fe.paused&&e||Se(void 0,!e),n=Math.min(n,un),n=Math.floor(n),e?kn.seek(n):setTimeout((function(e){kn&&kn.seek(n)}),1e3),!0}function Oe(n){return!(!kn||!cn||(null==n&&(n=Gn.val()),n=+n||1,kn.speed(n),0))}function $e(n,e){var t=JSON.parse(n),i=t.type,o=t.pbEnd,r=t.pbTime,a=t.strTime;r?a=r.strTime||a:o&&(a=o.strTime||a);var u=t.pbSessionId,s=u?u.strSession:"";"H5S_EVENT_PB_TIME"===i||"H5S_EVENT_PB_END"===i?We(a):"H5S_EVENT_PB_SESSION_ID"===i&&(pn=s)}function We(n){var e;n&&cn&&Pe((n=t(n)).diff(Q,"second"))}function Pe(n){n=+n,(n=Number.isNaN(n)?Number.MAX_SAFE_INTEGER:n)>=un&&De(),Me(n=Math.min(n,un)),ye(n)}function Me(n){var e,t=(n=+n||0)/(un||1)*100;t||(ke(0),setTimeout((function(n){ke()}),50)),t+="%",Bn.css("width",t),Un.css("left",t)}function ye(n){n=f(n=+n||0,"second"),qn.text(n),ot()}function we(){jn.on("click",(function(n){n.stopPropagation()})),xn.on("click",(function(n,e){e=!1!==e;var t=yn.prop("muted");e&&(t?(yn.prop("muted",!1),yn.removeProp("muted")):yn.prop("muted","muted")),(t=yn.prop("muted"))?(xn.attr("title","关闭静音"),Qn.removeClass("fa-volume-high").addClass("fa-volume-xmark")):(xn.attr("title","开启静音"),Qn.removeClass("fa-volume-xmark").addClass("fa-volume-high"))})),xn.triggerHandler("click",!1),Jn.on("click",(function(n){H5sSnapshot(fe,t().format())})),Zn.on("click",(function(n){})),Sn?(ne.remove(),ee.remove(),Xn.remove()):ne.on("click",(function(n){ee.toggle()})),oe.on("click",(function(n,e){(e=!1!==e)&&("main"===ve.streamprofile?ve.streamprofile="sub":ve.streamprofile="main"),"main"===ve.streamprofile?(oe.attr("title","主码流"),re.removeClass("fa-chain-broken").addClass("fa-chain")):(oe.attr("title","辅码流"),re.removeClass("fa-chain").addClass("fa-chain-broken")),e&&(De(),setTimeout((function(n){Se(void 0,!1)}),100))})),oe.triggerHandler("click",!1),ae.on("click",(function(n){Ce()})),se.on("click",(function(n){var e;at(n.ctrlKey)})),ce.on("click",(function(n){Ye()}))}function Le(){if(!Sn){var n=null,e=$("#gsH5streamPtzControlTitle"),t=$("#gsH5streamPtzControlTitleClose"),i=$("#gsH5streamPtzControlDirection"),o=$("#gsH5streamPtzControlAction"),r=$(o).add(i);ee.draggabilly({handle:e.get(0),containment:le}).one("dragStart",(function(n,e){ee.css({right:"auto"})})),t.on("click",(function(n){ee.hide()})),r.on("mousedown","[data-action]",(function(e){var t=$(this),i=t.data("action");i&&(n=t,qe(i),t.addClass("running"))})),Pn.on("mouseup",(function(e){if(n){var t=n;n=null,qe(),t.removeClass("running")}}))}}function Ge(){if(!gn)return ie.remove(),void te.remove();var n=$("#gsH5streamVideoPanelTitle"),e=$("#gsH5streamVideoPanelTitleClose");te.on("click",(function(n){var e;ie.toggle(),ie.is(":visible")&&Fe()})),ie.draggabilly({handle:n.get(0),containment:le}).one("dragStart",(function(n,e){ie.css({right:"auto"})})),e.on("click",(function(n){ie.hide()})),Ve()}function Ve(){Wn=new Vue({el:"#gsH5streamVideoPanelContent",data:function(){return{deviceLists:[],channelLists:[],keywordsForDevice:"",keywordsForChannel:"",formModel:{isVODMode:Sn,useRemote:!1,keywords:"",sourceType:Cn,playerType:"",needCheckOnline:"",onlineStatus:"",device:null,channel:null,datetimeLists:[vn,mn]},formRules:{},pickerOptions:{}}},computed:{isVODMode:function(){var n,e;return this.formModel.isVODMode},useRemote:function(){var n,e;return this.formModel.useRemote},sourceType:function(){var n,e;return this.formModel.sourceType},playerType:function(){var n,e;return this.formModel.playerType},onlineStatus:function(){var n,e;return this.formModel.onlineStatus},needCheckOnline:function(){var n,e;return this.formModel.needCheckOnline},datetimeLists:function(){var n,e;return this.formModel.datetimeLists},device:function(){var n,e;return this.formModel.device},channel:function(){var n,e;return this.formModel.channel},deviceToken:function(){var n=this.device,t;return e.get(n,"strToken",null)},channelToken:function(){var n=this.channel,t;return e.get(n,"strToken",null)},canPlay:function(){var n=this.isVODMode,t=this.needCheckOnline,i=this.device,o=this.channel,r=this.datetimeLists,a=e.get(i,"bOnline"),s=e.get(o,"bOnline"),c=e.get(o,"bDisable"),l=e.get(r,"0"),f=e.get(r,"1"),d=!1;return o&&!c&&(u.test(t)||a&&s)&&(d=!n||!(!l||l===f)),d},canPlayOffline:function(){var n=this.canPlay,t=this.isVODMode,i=this.channel,o=this.datetimeLists,r=e.get(i,"bDisable"),a=e.get(o,"0"),u=e.get(o,"1"),s=!1;return n||!i||r?s:s=!t||!(!a||a===u)}},watch:{useRemote:function(n,e){this.keywordsForDevice="",this.keywordsForChannel="",n||this.refreshDeviceChannelLists()},sourceType:function(n,e){this.refreshDeviceChannelLists(!n,!0)},needCheckOnline:function(n,e){this.refreshDeviceChannelLists()},device:function(n,e){this.getChannelLists()},channel:function(n,e){}},created:function(){this.YES_OR_NO_LISTS=l,this.PLAYER_TYPE_LISTS=S,this.SOURCE_TYPE_LISTS=p,this.initializePlayerType(),this.getDeviceLists()},methods:{initializePlayerType:function(){var n;this.formModel.playerType=Y?v:X?h:m},refreshDeviceChannelLists:function(n,e){if(e=!0===e,n=!1!==n)return this.getDeviceLists(),void(e&&this.getChannelLists());this.getChannelLists()},getDeviceLists:function(n){var e;this.sourceType?this.getChannelLists(n):this.getDeviceListApi(n)},getChannelLists:function(n){var e=this.sourceType,t=this.deviceToken;e?this.getSourceListApi(n):t===A?this.getCameraSourceListApi(n):this.getDeviceSourceListApi(n)},getSourceListApi:function(n){var self=this,t,i;n=!1!==n,Ie(this.sourceType,void 0,this.needCheckOnline).then((function(t){var i,o=e.get(t,"src");if(e.isArray(o)||(o=[]),self.channelLists=o,n){var r=Re(o);self.formModel.channel=r}})).catch((function(n){var t;e.get(n,"isCanceled")||(self.channelLists=[],self.formModel.channel=null)}))},getCameraSourceListApi:function(n){var self=this;n=!1!==n,Be().then((function(t){var i,o=e.get(t,"src");if(e.isArray(o)||(o=[]),self.channelLists=o,n){var r=Re(o);self.formModel.channel=r}})).catch((function(n){var t;e.get(n,"isCanceled")||(self.channelLists=[],self.formModel.channel=null)}))},getDeviceListApi:function(n){var self=this,t;n=!1!==n,Ue(void 0,this.needCheckOnline).then((function(t){var i,o=e.get(t,"dev");if(e.isArray(o)||(o=[]),o=N.concat(o),self.deviceLists=o,self.keywordsForChannel="",n){var r=Re(o,!0);self.formModel.device=r}})).catch((function(n){var t;e.get(n,"isCanceled")||(self.deviceLists=[],self.keywordsForChannel="",self.formModel.device=null)}))},getDeviceSourceListApi:function(n){var self=this,t,i;n=!1!==n,je(this.deviceToken,this.needCheckOnline).then((function(t){var i,o=e.get(t,"src");if(e.isArray(o)||(o=[]),self.channelLists=o,n){var r=Re(o);self.formModel.channel=r}})).catch((function(n){var t;e.get(n,"isCanceled")||(self.channelLists=[],self.formModel.channel=null)}))},remoteMethodForDeviceHandler:function(n){this.keywordsForDevice=n,this.getDeviceLists(!1)},remoteMethodForChannelHandler:function(n){this.keywordsForChannel=n,this.getChannelLists(!1)},focusFoDevicerHandler:function(){this.blurForDeviceHandler()},blurForDeviceHandler:function(){var n=this.deviceLists;e.isArray(n)&&!e.isEmpty(n)||(this.formModel.device=null)},focusForChannelHandler:function(){this.blurForChannelHandler()},blurForChannelHandler:function(){var n=this.channelLists;e.isArray(n)&&!e.isEmpty(n)||(this.formModel.channel=null)},playHandler:function(n,t){n=!1!==n,t=!0===t;var i=this.canPlay,o=this.canPlayOffline;if(i||t&&o){var r=this.isVODMode,a=this.sourceType,u=this.playerType,s=this.deviceToken,c=this.channelToken,l=this.datetimeLists,f=e.get(l,"0"),d=e.get(l,"1"),m=null,S=null,T=location.href,D={protocol:E,host:P,apiPrefix:L,token:c,session:y,sourceType:a,deviceToken:s,channelToken:c,needVideoPanel:!0};n||(T=location.origin+location.pathname),D=r?e.merge(D,{startDatetime:f,endDatetime:d}):e.merge(D,{startDatetime:null,endDatetime:null}),u===v?S=!0:u===h&&(m=!0),D=e.merge(D,{useWSTwo:m,useWebRTC:S}),WindowQueryString.openWindowWithSpecifiedData(T,D,!1)}}}}),Fe(),tn&&(window.appInstance=Wn)}function Fe(){if(Wn){var n=t();Wn.pickerOptions={disabledDate:function(e){return!n.isAfter(e)}}}}function Re(n,t){t=!0===t,e.isArray(n)||(n=[]);var i=null;if(t){var o=ze();i=n.find((function(n){var t=e.get(n,"strToken");return o.deviceToken===t}))}else(i=n.find((function(n){var t=e.get(n,"strToken");return M===t})))||(i=n.find((function(n){var t=e.get(n,"bOnline"),i=e.get(n,"bDisable");return!!t&&!i}))),i||(i=n.find((function(n){var t;return!e.get(n,"bDisable")})));return i||(i=n.find((function(n){var t;return!!e.get(n,"bOnline")}))),i||n[0]||null}function ze(n){n=null==n?Hn||M:n;var e,t=(n=String(n)).split(/(-{2,})/).slice(0,-2),i=n||Hn;return t=t.join("")||Dn||n,{token:M,accessToken:n,deviceToken:t,channelToken:i}}function Ke(n){var t=e.get(n,"bStatus"),i=e.get(n,"strCode");if(!1!==t)return Promise.resolve(n);var o=new Error(i);return Promise.reject(o)}function qe(n,e){return n=n||"stop",e=+e||.6,e=Math.max(e,.1),request({method:"GET",url:w+"/Ptz",isUniqueRequest:!1,params:{speed:e,action:n,token:M,session:y}}).then((function(n){return Ke(n)}))}function Ie(n,t,i,o){o=!1!==o,e.isBoolean(t)?(i=t,t=void 0):e.isBoolean(n)&&(i=n,n=void 0),i=!!a.test(i)||!u.test(i)&&void 0;var r="/GetSrcWithoutDevice",s={session:y};return o&&(r="/GetSrc",s=e.merge(s,{type:n,token:t,getonline:i})),request({method:"GET",url:w+r,params:s}).then((function(n){return Ke(n)}))}function Be(){return request({method:"GET",url:w+"/GetSrcCamera",params:{session:y}}).then((function(n){return Ke(n)}))}function Ue(n,t){return e.isBoolean(n)&&(t=n,n=void 0),t=!!a.test(t)||!u.test(t)&&void 0,request({method:"GET",url:w+"/GetDevice",params:{token:n,session:y,getonline:t}}).then((function(n){return Ke(n)}))}function je(n,t){return e.isBoolean(n)&&(t=n,n=void 0),t=!!a.test(t)||!u.test(t)&&void 0,request({method:"GET",url:w+"/GetDeviceSrc",params:{token:n,session:y,getonline:t}}).then((function(n){return Ke(n)}))}function xe(n){return request({method:"GET",url:w+"/GetGbDevice",params:{token:n,session:y}}).then((function(n){return Ke(n)}))}function Qe(n){return request({method:"GET",url:w+"/GetGbDeviceSrc",params:{token:n,session:y}}).then((function(n){return Ke(n)}))}function Je(){return request({method:"GET",url:w+"/GetCloudDevice",params:{session:y}}).then((function(n){return Ke(n)}))}function Ze(n){return request({method:"GET",url:w+"/GetCloudDeviceSrc",params:{token:n,session:y}}).then((function(n){return Ke(n)}))}function Xe(n){Se(void 0,n=!0===n)}function Ye(){var n=De();return cn&&Pe(0),n}function nt(n,e){return GetAvailableMedia.snapshot(fe,n,e)}function et(){xn.triggerHandler("click")}function tt(n){if(Sn&&cn){var i=null;if(!e.isFinite(n)){if(!(i=t(n)).isValid())return;n=i.diff(Q,"second")}n=Math.floor(n),Number.isNaN(n)||n<0||(On=!0,Pe(n),updateElapsedDuration(fe,n),Ee(n,!0))}}function it(){var n="",e=0,t,i;return Sn&&cn?(e=qn.text(),e=d(e),{datetime:n=Q.clone().add(e,"second").format(),deltaTime:e,startDatetime:Q.format(),endDatetime:Z.format()}):{datetime:n,deltaTime:e}}function ot(n){var t=it();(n||$n!==t.deltaTime)&&($n=t.deltaTime,handshakeModel.then((function(n){var i=On;On=!1,n&&e.isFunction(n.emit)&&(n.emit(DSW_HANDSHAKE_MODEL.REALTIME_PROGRESS_EVENT,t),i&&n.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT,t))})))}var rt=0;function at(n){n?location.reload():rt||(Ye(),rt=setTimeout((function(n){rt=0,Se()}),1e3))}DSW_HANDSHAKE_MODEL.play=Xe,DSW_HANDSHAKE_MODEL.pause=Te,DSW_HANDSHAKE_MODEL.stop=Ye,DSW_HANDSHAKE_MODEL.refresh=at,DSW_HANDSHAKE_MODEL.snapshot=nt,DSW_HANDSHAKE_MODEL.fullscreen=Ce,DSW_HANDSHAKE_MODEL.toggleMuted=et,DSW_HANDSHAKE_MODEL.ptzControlApi=qe,DSW_HANDSHAKE_MODEL.updateProgress=tt,DSW_HANDSHAKE_MODEL.getCurrentProgress=it,DSW_HANDSHAKE_MODEL.emitCurrentProgress=ot}));
+$(function() {
+  var parse = Vendors.Qs.parse
+  var lodash = Vendors.lodash
+  var dayjs = Vendors.dayjs
+
+  var erdUltraFast = ElementResizeObserver.erdUltraFast
+
+  var IE_NAME = DSW_CONSTANT.IE_NAME
+  var NONE_REGEXP = DSW_CONSTANT.NONE_REGEXP
+  var TRUTH_REGEXP = DSW_CONSTANT.TRUTH_REGEXP
+  var FALSITY_REGEXP = DSW_CONSTANT.FALSITY_REGEXP
+  var TRIM_DATETIME_REGEXP = DSW_CONSTANT.TRIM_DATETIME_REGEXP
+  var ISO8601_DATETIME_FORMAT = DSW_CONSTANT.ISO8601_DATETIME_FORMAT
+
+  var YES_OR_NO_LISTS = DSW_CONSTANT.YES_OR_NO_LISTS
+
+  var formatDuration = DSW_CONSTANT.formatDuration
+  var calculateDuration = DSW_CONSTANT.calculateDuration
+
+  var PLAYER_TYPE_WEBRTC = 'webrtc'
+  var PLAYER_TYPE_WEBSOCKET = 'websocket'
+  var PLAYER_TYPE_WEBSOCKET_TWO = 'websocket-two'
+  var PLAYER_TYPE_LISTS = [
+    { label: 'WebRTC', value: PLAYER_TYPE_WEBRTC },
+    { label: 'WebSocket', value: PLAYER_TYPE_WEBSOCKET },
+    { label: 'WebSocketTwo', value: PLAYER_TYPE_WEBSOCKET_TWO }
+  ]
+
+  var SOURCE_TYPE_ALL = ''
+  var SOURCE_TYPE_H5_STREAM = 'H5_STREAM'
+  var SOURCE_TYPE_H5_FILE = 'H5_FILE'
+  var SOURCE_TYPE_H5_CLOUD = 'H5_CLOUD'
+  var SOURCE_TYPE_H5_CH_GB = 'H5_CH_GB'
+  var SOURCE_TYPE_H5_CH_DEV = 'H5_CH_DEV'
+  var SOURCE_TYPE_H5_RTMP_PUSH = 'H5_RTMP_PUSH'
+  var SOURCE_TYPE_LISTS = [
+    { label: '全部', value: SOURCE_TYPE_ALL },
+    { label: 'H5_STREAM', value: SOURCE_TYPE_H5_STREAM },
+    { label: 'H5_FILE', value: SOURCE_TYPE_H5_FILE },
+    { label: 'H5_CLOUD', value: SOURCE_TYPE_H5_CLOUD },
+    { label: 'H5_CH_GB', value: SOURCE_TYPE_H5_CH_GB },
+    { label: 'H5_CH_DEV', value: SOURCE_TYPE_H5_CH_DEV },
+    { label: 'H5_RTMP_PUSH', value: SOURCE_TYPE_H5_RTMP_PUSH }
+  ]
+
+  var CUSTOM_TYPE_CAMERA = 'camera'
+  var CUSTOM_TYPE_LISTS = [
+    {
+      label: '摄像机',
+      value: CUSTOM_TYPE_CAMERA,
+      bOnline: true,
+      bEnableAudio: true,
+      nType: CUSTOM_TYPE_CAMERA,
+      strName: '摄像机',
+      strToken: CUSTOM_TYPE_CAMERA
+    }
+  ]
+
+  var queryString = WindowQueryString.getQueryString()
+
+  var protocol = queryString.protocol || location.protocol
+  var ip = queryString.ip || DSW_CONSTANT.h5streamIP
+  var port = queryString.port || DSW_CONSTANT.h5streamPort
+  var host = queryString.host || ip + ':' + port
+  var token = queryString.token || '' // || DSW_CONSTANT.h5streamToken
+  var session = queryString.session || DSW_CONSTANT.h5streamSession
+
+  protocol = lodash.trim(protocol, ': ')
+  protocol = !protocol || NONE_REGEXP.test(protocol) ? location.protocol : protocol
+  protocol = lodash.trim(protocol, ': ')
+  protocol += ':'
+
+  var baseUrl = queryString.baseUrl
+  var apiPrefix = queryString.apiPrefix
+
+  if (!baseUrl) baseUrl = protocol + '//' + host
+
+  if (apiPrefix == null) apiPrefix = '/api/v1'
+  else if (apiPrefix) {
+    apiPrefix = lodash.trim(apiPrefix, '/ ')
+    apiPrefix = '/' + apiPrefix
+  }
+
+  baseUrl = lodash.trimStart(baseUrl, ' ')
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+  baseUrl = baseUrl + apiPrefix
+  baseUrl = lodash.trimEnd(baseUrl, '/ ')
+
+  var rootpath = queryString.rootpath || DSW_CONSTANT.h5streamRootpath
+  var streamcheck = queryString.streamcheck || DSW_CONSTANT.h5streamCheck
+  var buffersize = queryString.buffersize || DSW_CONSTANT.h5streamBuffersize
+  var h264cpumode = queryString.h264cpumode
+  var streamprofile = queryString.streamprofile || DSW_CONSTANT.h5streamProfile
+  var hlsver = queryString.hlsver || DSW_CONSTANT.h5streamHlsver
+  var rtcengine = queryString.rtcengine || DSW_CONSTANT.h5streamRtcengine
+
+  streamcheck = String(!FALSITY_REGEXP.test(streamcheck))
+
+  buffersize = Number.parseInt(buffersize, 10) || 0
+  buffersize = Math.max(buffersize, 0)
+  buffersize = String(buffersize)
+
+  h264cpumode = h264cpumode == null ? DSW_CONSTANT.h5streamH264cpumode : h264cpumode
+  h264cpumode = h264cpumode === '' || TRUTH_REGEXP.test(h264cpumode) // !FALSITY_REGEXP.test(h264cpumode)
+  h264cpumode = String(h264cpumode)
+
+  if (streamprofile !== 'main' && streamprofile !== 'sub') {
+    streamprofile = !FALSITY_REGEXP.test(streamprofile)
+
+    if (streamprofile) streamprofile = 'main'
+    else streamprofile = 'sub'
+  }
+
+  if (hlsver !== 'v1' && hlsver !== 'v2') {
+    hlsver = hlsver != null && !FALSITY_REGEXP.test(hlsver)
+
+    if (hlsver) hlsver = 'v2'
+    else hlsver = 'v1'
+  }
+
+  if (rtcengine !== 'v1' && rtcengine !== 'v2') {
+    rtcengine = rtcengine != null && !FALSITY_REGEXP.test(rtcengine)
+
+    if (rtcengine) rtcengine = 'v2'
+    else rtcengine = 'v1'
+  }
+
+  var needWebRTC = rtcengine === 'v2'
+
+  var keepWatch = queryString.keepWatch
+  keepWatch = keepWatch == null ? false : dayjs(keepWatch)
+
+  if (keepWatch && !keepWatch.isValid()) keepWatch = dayjs()
+
+  var filename = queryString.filename
+  var serverpb = TRUTH_REGEXP.test(queryString.serverpb) || !!filename // false=NVR true=h5s
+  var showposter = !FALSITY_REGEXP.test(queryString.showposter)
+  var startDatetime = filename ? '' : queryString.startDatetime || ''
+  var playDatetime = filename ? '' : queryString.playDatetime || ''
+  var endDatetime = filename ? '' : queryString.endDatetime || ''
+
+  var useWSTwo = queryString.useWSTwo != null && !FALSITY_REGEXP.test(queryString.useWSTwo) && typeof h5jssdk !== 'undefined' && !!h5jssdk && lodash.isFunction(h5jssdk.H5sPlayerWS2)
+  var useWebRTC = needWebRTC || (queryString.useWebRTC != null && !FALSITY_REGEXP.test(queryString.useWebRTC))
+  var fullscreen = queryString.fullscreen != null && !FALSITY_REGEXP.test(queryString.fullscreen)
+  var consolelog = String(queryString.consolelog != null && !FALSITY_REGEXP.test(queryString.consolelog))
+  var isDebugging = queryString.isDebugging != null && !FALSITY_REGEXP.test(queryString.isDebugging)
+
+  var muted = !FALSITY_REGEXP.test(queryString.muted)
+  var autoplay = !FALSITY_REGEXP.test(queryString.autoplay) && muted
+  var controls = queryString.controls != null && !FALSITY_REGEXP.test(queryString.controls)
+
+  // device3--38 2022-08-25T16:41:28 2022-08-25T16:42:09
+  startDatetime = startDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  playDatetime = playDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  endDatetime = endDatetime.replace(TRIM_DATETIME_REGEXP, '')
+  startDatetime = dayjs(startDatetime) // 2022-08-25T16:41:54
+  playDatetime = dayjs(playDatetime) // 2022-08-25T16:42:00
+  endDatetime = dayjs(endDatetime) // 2022-08-25T16:42:19
+
+  var deltaDatetime = endDatetime.diff(startDatetime, 'second') || 0
+  var totalDuration = formatDuration(deltaDatetime, 'second')
+
+  var isValidDatetime = startDatetime.isValid() && endDatetime.isValid()
+  var begintime = isValidDatetime && !filename ? startDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+  var endtime = isValidDatetime && !filename ? endDatetime.format(ISO8601_DATETIME_FORMAT) : '0' // 必须 ISO8601 格式
+  var moveto = void 0
+
+  var beginTime = isValidDatetime && !filename ? startDatetime.format() : '' // 必须 ISO8601 格式
+  var endTime = isValidDatetime && !filename ? endDatetime.format() : '' // 必须 ISO8601 格式
+  var moveTo = void 0
+
+  if (isValidDatetime && !filename && playDatetime.isValid()) {
+    if (playDatetime.isBefore(startDatetime)) playDatetime = startDatetime.clone()
+    else if (playDatetime.isAfter(endDatetime)) playDatetime = endDatetime.clone()
+
+    moveto = playDatetime.format(ISO8601_DATETIME_FORMAT)
+    moveTo = playDatetime.format()
+  } else {
+    moveto = void 0
+    moveTo = void 0
+  }
+
+  var isPlayback = isValidDatetime || serverpb
+  var needCheckVisibilityChange = !FALSITY_REGEXP.test(queryString.needCheckVisibilityChange)
+
+  var deviceToken = queryString.deviceToken || ''
+  var channelToken = queryString.channelToken || ''
+  var needVideoPanel = queryString.needVideoPanel != null && !FALSITY_REGEXP.test(queryString.needVideoPanel)
+
+  var sourceType = queryString.sourceType || SOURCE_TYPE_ALL
+
+  sourceType = SOURCE_TYPE_LISTS.find(function(item) {
+    return item.value === sourceType
+  })
+
+  sourceType = sourceType ? sourceType.value : SOURCE_TYPE_ALL
+
+  var timerId = 0
+  var h5streamPlayer = null
+  var playbackSessionId = ''
+
+  var isPlaying = false
+  var hasPlayed = false
+  var isMouseDown = false
+  var hasHiddenTab = false
+  var isAbruptChange = false
+  var previousDeltaTime = -1
+
+  var appInstance = null
+
+  var $document = $(document)
+  var $app = $('#app')
+  var $h5streamVideo = $('#h5streamVideo')
+  var $h5streamVideoPaused = $('#h5streamVideoPaused')
+
+  // 播放控制 start
+  var $gsH5streamPlayAction = $('#gsH5streamPlayAction')
+
+  var $gsH5streamSelectSpeed = $('#gsH5streamSelectSpeed')
+  var $gsH5streamControlButtonFullscreen = $('#gsH5streamControlButtonFullscreen')
+  var $gsH5streamControlButtonFullscreenIcon = $('#gsH5streamControlButtonFullscreenIcon')
+
+  var $gsH5streamActionPlayPause = $('#gsH5streamActionPlayPause')
+  var $gsH5streamActionPlayPauseIcon = $('#gsH5streamActionPlayPauseIcon')
+
+  var $gsH5streamActionTotalDuration = $('#gsH5streamActionTotalDuration')
+  var $gsH5streamActionElapsedDuration = $('#gsH5streamActionElapsedDuration')
+
+  var $gsH5streamActionProgressBar = $('#gsH5streamActionProgressBar')
+  var $gsH5streamActionPercentBar = $('#gsH5streamActionPercentBar')
+  var $gsH5streamActionProgressDot = $('#gsH5streamActionProgressDot')
+  // 播放控制 end
+
+  // 流媒体控制 start
+  var $gsH5streamControlAction = $('#gsH5streamControlAction')
+
+  var $gsH5streamControlMuted = $('#gsH5streamControlMuted')
+  var $gsH5streamControlMutedIcon = $('#gsH5streamControlMutedIcon')
+
+  var $gsH5streamControlSnapshot = $('#gsH5streamControlSnapshot')
+  var $gsH5streamControlCamera = $('#gsH5streamControlCamera')
+
+  var $gsH5streamControlRecord = $('#gsH5streamControlRecord')
+  var $gsH5streamControlRecordIcon = $('#gsH5streamControlRecordIcon')
+
+  var $gsH5streamControlPTZ = $('#gsH5streamControlPTZ')
+  var $gsH5streamPtzControl = $('#gsH5streamPtzControl')
+
+  var $gsH5streamControlVideoSwitch = $('#gsH5streamControlVideoSwitch')
+  var $gsH5streamVideoPanel = $('#gsH5streamVideoPanel')
+
+  var $gsH5streamControlProfile = $('#gsH5streamControlProfile')
+  var $gsH5streamControlProfileIcon = $('#gsH5streamControlProfileIcon')
+
+  var $gsH5streamControlFullscreen = $('#gsH5streamControlFullscreen')
+  var $gsH5streamControlFullscreenIcon = $('#gsH5streamControlFullscreenIcon')
+
+  var $gsH5streamControlRefresh = $('#gsH5streamControlRefresh')
+  var $gsH5streamControlClose = $('#gsH5streamControlClose')
+  // 流媒体控制 end
+
+  var appDom = $app.get(0)
+  var h5streamVideoDom = $h5streamVideo.get(0)
+
+  var pbConfig = {
+    begintime: begintime,
+    endtime: endtime,
+    moveto: moveto, // '2024-05-12T080000+08'
+    autoplay: String(autoplay),
+    serverpb: String(serverpb),
+    showposter: String(showposter),
+    filename: filename,
+    // userdata: '0',
+    userdata: { data: [1, 2, 3] },
+    callback: playbackCallback
+  }
+
+  var config = {
+    videoid: 'h5streamVideo',
+    // videodom: h5streamVideoDom,
+    consolelog: consolelog,
+    protocol: protocol,
+    host: host,
+    rootpath: rootpath,
+    token: token,
+    session: session,
+    hlsver: hlsver,
+    rtcengine: rtcengine,
+    streamcheck: streamcheck,
+    buffersize: buffersize,
+    h264cpumode: h264cpumode,
+    streamprofile: streamprofile
+  }
+
+  initializeH5streamPlayer()
+
+  function initializeH5streamPlayer() {
+    $h5streamVideo.prop('muted', 'muted')
+    $gsH5streamPlayAction.hide()
+
+    if (platform.name === IE_NAME) {
+      location.href = location.href.replace('/h5stream.html', '/rtmp.html')
+
+      return
+    }
+
+    dealPauseIcon(true)
+    createH5streamPlayer(true)
+    initializeControlAction()
+    initializePTZControl()
+    initializeVideoPanel()
+
+    if (isPlayback) {
+      controls = false
+
+      if (isValidDatetime) {
+        dealProgressBar(0)
+        bindProgressDrag()
+
+        $gsH5streamPlayAction.show()
+        $gsH5streamActionTotalDuration.text(totalDuration)
+      } else controls = true
+    }
+
+    if (controls) $h5streamVideo.prop('controls', 'controls')
+
+    screenfull.on('change', function(e) {
+      if (screenfull.isFullscreen) {
+        $gsH5streamControlFullscreen.attr('title', '退出全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '退出全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-arrows-alt').addClass('fa-minimize')
+      } else {
+        $gsH5streamControlFullscreen.attr('title', '开启全屏')
+        $gsH5streamControlButtonFullscreen.attr('title', '开启全屏')
+
+        $gsH5streamControlFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+        $gsH5streamControlButtonFullscreenIcon.removeClass('fa-minimize').addClass('fa-arrows-alt')
+      }
+    })
+
+    if (fullscreen) fullscreenHandler()
+
+    $(window).on('beforeunload', function(e) {
+      stopH5Stream()
+    })
+
+    if (needCheckVisibilityChange) {
+      $document.on('visibilitychange', function(e) {
+        if (document.visibilityState === 'hidden') {
+          hasHiddenTab = true
+
+          if (isPlayback) pauseH5Stream()
+          else stopH5Stream()
+        } else {
+          hasHiddenTab = false
+
+          if (isPlaying) playH5Stream(void 0, false)
+        }
+      })
+    }
+
+    $gsH5streamActionPlayPause.on('click', function(e) {
+      $h5streamVideo.triggerHandler('click')
+    })
+
+    $gsH5streamSelectSpeed.on('change', function(e) {
+      var speed = $gsH5streamSelectSpeed.val()
+      var transitionDuration = +speed ? 1 / speed : 0
+
+      updateSpeed(speed)
+      updateTransitionDuration(transitionDuration)
+    })
+
+    $gsH5streamControlButtonFullscreen.on('click', function(e) {
+      fullscreenHandler()
+    })
+
+    $h5streamVideo
+      .on('click', function(e) {
+        // console.log('h5streamVideo click')
+        var paused = h5streamVideoDom.paused
+
+        e.stopPropagation()
+        e.preventDefault()
+
+        if (paused) playH5Stream(void 0, false)
+        else if (isPlayback) pauseH5Stream()
+        else stopH5Stream()
+      })
+      .on('volumechange ', function(e) {
+        // console.log('h5streamVideo volumechange', $h5streamVideo.prop('muted'))
+        $gsH5streamControlMuted.triggerHandler('click', false)
+      })
+      .on('play', function(e) {
+        // console.log('h5streamVideo play', $h5streamVideo.prop('currentTime'))
+        isPlaying = true
+        hasPlayed = true
+
+        clearTimeout(timerId)
+        dealPlayIcon()
+
+        if (!h5streamPlayer || isPlayback) playH5Stream(false, !h5streamPlayer)
+
+        if (!muted) {
+          $h5streamVideo.prop('muted', false)
+          $h5streamVideo.removeProp('muted')
+          $gsH5streamControlMuted.triggerHandler('click', false)
+        }
+
+        startFaceTrack(h5streamVideoDom)
+      })
+      .on('pause', function(e) {
+        // console.log('h5streamVideo pause')
+        isPlaying = hasHiddenTab
+
+        if (isPlayback) pauseH5Stream()
+        else stopH5Stream()
+
+        stopFaceTrack()
+      })
+      .on('ended', function(e) {
+        // console.log('h5streamVideo ended')
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+      .on('error', function(e) {
+        // console.log('h5streamVideo error')
+
+        if (useWebRTC && !hasPlayed) return
+
+        isPlaying = false
+
+        stopH5Stream()
+        stopFaceTrack()
+      })
+
+    if (autoplay) {
+      $h5streamVideo.prop('autoplay', 'autoplay')
+
+      playH5Stream()
+
+      setTimeout(function(e) {
+        // if (useWebRTC && !isPlayback) $h5streamVideo.triggerHandler('click')
+      }, 1000)
+    }
+  }
+
+  function createH5streamPlayer(needStop) {
+    if (isPlayback) {
+      if (pbConfig.__The_non_first_play_need_delete_the_moveto_property__) {
+        delete pbConfig.moveto
+        delete pbConfig.__The_non_first_play_need_delete_the_moveto_property__
+      } else if (pbConfig.moveto) {
+        dealProgress(pbConfig.moveto)
+
+        pbConfig.__The_non_first_play_need_delete_the_moveto_property__ = true
+      } else delete pbConfig.moveto
+
+      config.pbconf = pbConfig
+    } else delete config.pbconf
+
+    if (useWebRTC) h5streamPlayer = new H5sPlayerRTC(config)
+    else if (useWSTwo) h5streamPlayer = new h5jssdk.H5sPlayerWS2(config)
+    else h5streamPlayer = new H5sPlayerWS(config)
+
+    if (isPlayback) {
+      h5streamPlayer.connect()
+
+      if (needStop && !autoplay) stopH5Stream()
+    }
+
+    return h5streamPlayer
+  }
+
+  function playH5Stream(needPlay, needMuted) {
+    if (needMuted !== false) $h5streamVideo.prop('muted', 'muted')
+
+    dealPlayIcon()
+
+    if (needPlay !== false && !isPlayback) stopH5Stream()
+
+    if (!h5streamPlayer) createH5streamPlayer()
+
+    if (isPlayback) {
+      h5streamPlayer.start()
+      h5streamPlayer.resume()
+
+      if (isValidDatetime) {
+        updateSpeed()
+        updateTransitionDuration()
+      }
+    } else h5streamPlayer.connect()
+
+    try {
+      if (needPlay) h5streamVideoDom.play()
+      else if (needPlay !== false) {
+        timerId = setTimeout(function(e) {
+          h5streamVideoDom.play()
+        }, 3000)
+      }
+    } catch(error) {
+      // TODO 播放异常
+    }
+  }
+
+  function pauseH5Stream(needStop) {
+    clearTimeout(timerId)
+
+    dealPauseIcon(void 0, needStop)
+
+    try {
+      h5streamVideoDom.pause()
+    } catch(error) {
+      // TODO 暂停异常
+    }
+
+    if (isPlayback) {
+      if (isValidDatetime) updateTransitionDuration(0)
+
+      if (h5streamPlayer) h5streamPlayer.pause()
+
+      if (!needStop) return
+
+      previousDeltaTime = -1
+    }
+
+    if (!h5streamPlayer) return
+
+    h5streamPlayer.disconnect()
+    h5streamPlayer = null
+  }
+
+  function stopH5Stream() {
+    return pauseH5Stream(true)
+  }
+
+  function dealPlayIcon() {
+    $h5streamVideoPaused.fadeOut()
+
+    $gsH5streamActionPlayPauseIcon
+      .removeClass('fa-rotate-left')
+      .removeClass('fa-play')
+      .addClass('fa-pause')
+  }
+
+  function dealPauseIcon(needShow, needStop) {
+    if (needShow) $h5streamVideoPaused.show()
+    else $h5streamVideoPaused.fadeIn()
+
+    $gsH5streamActionPlayPauseIcon.removeClass('fa-pause')
+
+    if (needStop) $gsH5streamActionPlayPauseIcon.addClass('fa-rotate-left')
+    else $gsH5streamActionPlayPauseIcon.addClass('fa-play')
+  }
+
+  function fullscreenHandler() {
+    if (!screenfull.isEnabled || (!appDom && !h5streamVideoDom)) return
+
+    if (screenfull.isFullscreen) screenfull.exit()
+    else screenfull.request(appDom || h5streamVideoDom)
+  }
+
+  function bindProgressDrag() {
+    $gsH5streamActionProgressBar.on('mousedown', mouseDownHandler)
+  }
+
+  function updateTransitionDuration(transitionDuration) {
+    if (transitionDuration == null) {
+      transitionDuration = $gsH5streamSelectSpeed.val()
+      transitionDuration = +transitionDuration ? 1 / transitionDuration : 0
+    } else transitionDuration = +transitionDuration || 0
+
+    transitionDuration += 's'
+
+    $gsH5streamActionPercentBar.css('transition-duration', transitionDuration)
+    $gsH5streamActionProgressDot.css('transition-duration', transitionDuration)
+  }
+
+  // var throttleMouseMoveHandler = mouseMoveHandler
+  var throttleMouseMoveHandler = lodash.throttle(mouseMoveHandler, 50, { leading: true, trailing: true })
+
+  function mouseDownHandler(e) {
+    isMouseDown = true
+
+    pauseH5Stream()
+    throttleMouseMoveHandler(e)
+
+    $gsH5streamPlayAction.on('mousemove', throttleMouseMoveHandler)
+    $gsH5streamPlayAction.one('mouseleave', mouseUpHandler)
+
+    $document.one('mouseup', mouseUpHandler)
+  }
+
+  function mouseMoveHandler(e, needUpdateSeek) {
+    if (!isMouseDown && !needUpdateSeek) return
+
+    var width = $gsH5streamActionProgressBar.width()
+    var position = $gsH5streamActionProgressBar.position()
+
+    var clientX = e.clientX
+    var positionLeft = position.left
+
+    var deltaX = clientX - positionLeft
+    deltaX = +deltaX || 0
+
+    deltaX = Math.min(deltaX, width)
+    deltaX = Math.max(deltaX, 0)
+
+    var progressPercent = width ? deltaX / width : 0
+    var deltaTime = deltaDatetime * progressPercent
+
+    isAbruptChange = true
+
+    deltaTime = Math.floor(deltaTime)
+
+    dealProgressBar(deltaTime)
+
+    if (needUpdateSeek) updateSeek(deltaTime)
+  }
+
+  function mouseUpHandler(e) {
+    isMouseDown = false
+
+    mouseMoveHandler(e, true)
+
+    if (lodash.isFunction(throttleMouseMoveHandler.cancel)) throttleMouseMoveHandler.cancel()
+
+    $gsH5streamPlayAction.off('mousemove', throttleMouseMoveHandler)
+    $gsH5streamPlayAction.off('mouseleave', mouseUpHandler)
+
+    $document.off('mouseup', mouseUpHandler)
+  }
+
+  function updateSeek(deltaTime) {
+    if (!isValidDatetime) return false
+
+    deltaTime = +deltaTime
+
+    if (Number.isNaN(deltaTime)) return false
+
+    var hasH5streamPlayer = !!h5streamPlayer
+
+    if (h5streamVideoDom.paused || !hasH5streamPlayer) playH5Stream(void 0, !hasH5streamPlayer)
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+    deltaTime = Math.floor(deltaTime)
+
+    if (hasH5streamPlayer) h5streamPlayer.seek(deltaTime)
+    else {
+      setTimeout(function(e) {
+        if (!h5streamPlayer) return
+
+        h5streamPlayer.seek(deltaTime)
+        // h5streamPlayer.moveto('2024-05-12T080000+08')
+      }, 1000)
+    }
+
+    return true
+  }
+
+  function updateSpeed(speed) {
+    if (!h5streamPlayer || !isValidDatetime) return false
+
+    if (speed == null) speed = $gsH5streamSelectSpeed.val()
+
+    speed = +speed || 1
+
+    h5streamPlayer.speed(speed)
+
+    return true
+  }
+
+  function playbackCallback(e, userdata) {
+    var event = JSON.parse(e)
+
+    if (consolelog === 'true') console.log(event)
+
+    var type = event.type
+    var pbEnd = event.pbEnd
+    var pbTime = event.pbTime
+    var strTime = event.strTime
+
+    if (pbTime) strTime = pbTime.strTime || strTime
+    else if (pbEnd) strTime = pbEnd.strTime || strTime
+
+    var pbSessionId = event.pbSessionId
+    var strSession = pbSessionId ? pbSessionId.strSession : ''
+
+    if (type === 'H5S_EVENT_PB_TIME') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_END') dealProgress(strTime)
+    else if (type === 'H5S_EVENT_PB_SESSION_ID') playbackSessionId = strSession
+  }
+
+  function dealProgress(currentDatetime) {
+    if (!currentDatetime || !isValidDatetime) return
+
+    currentDatetime = dayjs(currentDatetime)
+
+    var deltaTime = currentDatetime.diff(startDatetime, 'second')
+
+    dealProgressBar(deltaTime)
+  }
+
+  function dealProgressBar(deltaTime) {
+    deltaTime = +deltaTime
+    deltaTime = Number.isNaN(deltaTime) ? Number.MAX_SAFE_INTEGER : deltaTime
+
+    if (deltaTime >= deltaDatetime) stopH5Stream()
+
+    deltaTime = Math.min(deltaTime, deltaDatetime)
+
+    updateProgressBar(deltaTime)
+    updateProgressTime(deltaTime)
+  }
+
+  function updateProgressBar(deltaTime) {
+    deltaTime = +deltaTime || 0
+
+    var deltaTotal = deltaDatetime || 1
+
+    var progressPercent = deltaTime / deltaTotal * 100
+
+    if (!progressPercent) {
+      updateTransitionDuration(0)
+
+      setTimeout(function(e) {
+        updateTransitionDuration()
+      }, 50)
+    }
+
+    progressPercent += '%'
+
+    $gsH5streamActionPercentBar.css('width', progressPercent)
+    $gsH5streamActionProgressDot.css('left', progressPercent)
+  }
+
+  function updateProgressTime(deltaTime) {
+    deltaTime = +deltaTime || 0
+
+    deltaTime = formatDuration(deltaTime, 'second')
+
+    $gsH5streamActionElapsedDuration.text(deltaTime)
+
+    emitCurrentProgress()
+  }
+
+  function initializeControlAction() {
+    // 静音、截图、拍照、录像、云台、切换、码流、全屏、刷新、关闭
+    $gsH5streamControlAction.on('click', function(e) {
+      e.stopPropagation()
+    })
+
+    $gsH5streamControlMuted.on('click', function(e, needUpdate) {
+      needUpdate = needUpdate !== false
+
+      var isMuted = $h5streamVideo.prop('muted')
+
+      if (needUpdate) {
+        if (isMuted) {
+          $h5streamVideo.prop('muted', false)
+          $h5streamVideo.removeProp('muted')
+        } else $h5streamVideo.prop('muted', 'muted')
+      }
+
+      isMuted = $h5streamVideo.prop('muted')
+
+      if (isMuted) {
+        $gsH5streamControlMuted.attr('title', '关闭静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-high').addClass('fa-volume-xmark')
+      } else {
+        $gsH5streamControlMuted.attr('title', '开启静音')
+        $gsH5streamControlMutedIcon.removeClass('fa-volume-xmark').addClass('fa-volume-high')
+      }
+    })
+    $gsH5streamControlMuted.triggerHandler('click', false)
+
+    $gsH5streamControlSnapshot.on('click', function(e) {
+      H5sSnapshot(h5streamVideoDom, dayjs().format())
+    })
+
+    $gsH5streamControlCamera.on('click', function(e) {
+      // TODO
+    })
+
+    if (isPlayback) {
+      $gsH5streamControlPTZ.remove()
+      $gsH5streamPtzControl.remove()
+      $gsH5streamControlRecord.remove()
+    } else {
+      $gsH5streamControlPTZ.on('click', function(e) {
+        $gsH5streamPtzControl.toggle()
+      })
+      // $gsH5streamControlRecord
+      // $gsH5streamControlRecordIcon
+    }
+
+    $gsH5streamControlProfile.on('click', function(e, needCheck) {
+      needCheck = needCheck !== false
+
+      if (needCheck) {
+        if (config.streamprofile === 'main') config.streamprofile = 'sub'
+        else config.streamprofile = 'main'
+      }
+
+      if (config.streamprofile === 'main') {
+        $gsH5streamControlProfile.attr('title', '主码流')
+        $gsH5streamControlProfileIcon.removeClass('fa-chain-broken').addClass('fa-chain')
+      } else {
+        $gsH5streamControlProfile.attr('title', '辅码流')
+        $gsH5streamControlProfileIcon.removeClass('fa-chain').addClass('fa-chain-broken')
+      }
+
+      if (!needCheck) return
+
+      stopH5Stream()
+
+      setTimeout(function(e) {
+        playH5Stream(void 0, false)
+      }, 100)
+    })
+    $gsH5streamControlProfile.triggerHandler('click', false)
+
+    $gsH5streamControlFullscreen.on('click', function(e) {
+      fullscreenHandler()
+    })
+
+    $gsH5streamControlRefresh.on('click', function(e) {
+      var needReload = e.ctrlKey
+
+      refresh(needReload)
+    })
+
+    $gsH5streamControlClose.on('click', function(e) {
+      stop()
+    })
+  }
+
+  function initializePTZControl() {
+    if (isPlayback) return
+
+    var that = null
+
+    var $gsH5streamPtzControlTitle = $('#gsH5streamPtzControlTitle')
+    var $gsH5streamPtzControlTitleClose = $('#gsH5streamPtzControlTitleClose')
+
+    var $gsH5streamPtzControlDirection = $('#gsH5streamPtzControlDirection')
+    var $gsH5streamPtzControlAction = $('#gsH5streamPtzControlAction')
+
+    var $gsH5streamPtzControlSet = $($gsH5streamPtzControlAction).add($gsH5streamPtzControlDirection)
+
+    $gsH5streamPtzControl
+      .draggabilly({
+        handle: $gsH5streamPtzControlTitle.get(0),
+        containment: appDom
+      })
+      .one('dragStart', function(e, pointer) {
+        $gsH5streamPtzControl.css({ right: 'auto' })
+      })
+
+    $gsH5streamPtzControlTitleClose.on('click', function(e) {
+      $gsH5streamPtzControl.hide()
+    })
+
+    $gsH5streamPtzControlSet.on('mousedown', '[data-action]', function(e) {
+      var $this = $(this)
+
+      var action = $this.data('action')
+
+      if (!action) return
+
+      that = $this
+
+      ptzControlApi(action)
+
+      $this.addClass('running')
+    })
+
+    $document.on('mouseup', function(e) {
+      if (!that) return
+
+      var $this = that
+
+      that = null
+
+      ptzControlApi()
+
+      $this.removeClass('running')
+    })
+  }
+
+  function initializeVideoPanel() {
+    if (!needVideoPanel) {
+      $gsH5streamVideoPanel.remove()
+      $gsH5streamControlVideoSwitch.remove()
+
+      return
+    }
+
+    var $gsH5streamVideoPanelTitle = $('#gsH5streamVideoPanelTitle')
+    var $gsH5streamVideoPanelTitleClose = $('#gsH5streamVideoPanelTitleClose')
+
+    $gsH5streamControlVideoSwitch.on('click', function(e) {
+      $gsH5streamVideoPanel.toggle()
+
+      var isVisible = $gsH5streamVideoPanel.is(':visible')
+
+      if (!isVisible) return
+
+      updatePickerOptions()
+    })
+
+    $gsH5streamVideoPanel
+      .draggabilly({
+        handle: $gsH5streamVideoPanelTitle.get(0),
+        containment: appDom
+      })
+      .one('dragStart', function(e, pointer) {
+        $gsH5streamVideoPanel.css({ right: 'auto' })
+      })
+
+    $gsH5streamVideoPanelTitleClose.on('click', function(e) {
+      $gsH5streamVideoPanel.hide()
+    })
+
+    initializeApplication()
+  }
+
+  // 初始化 应用
+  function initializeApplication() {
+    appInstance = new Vue({
+      el: '#gsH5streamVideoPanelContent',
+      data: function() {
+        return {
+          deviceLists: [],
+          channelLists: [],
+
+          keywordsForDevice: '',
+          keywordsForChannel: '',
+
+          formModel: {
+            isVODMode: isPlayback,
+            useRemote: false,
+            keywords: '',
+            sourceType: sourceType,
+            playerType: '',
+            // 默认是获取，由于有些设备SDK如果有离线设备的话获取在线状态比较慢，可以设置为false 加速该API
+            needCheckOnline: '',
+            onlineStatus: '',
+            device: null,
+            channel: null,
+            datetimeLists: [beginTime, endTime]
+          },
+
+          formRules: {},
+
+          pickerOptions: {}
+        }
+      },
+      computed: {
+        isVODMode: function() {
+          var formModel = this.formModel
+
+          var isVODMode = formModel.isVODMode
+
+          return isVODMode
+        },
+        useRemote: function() {
+          var formModel = this.formModel
+
+          var useRemote = formModel.useRemote
+
+          return useRemote
+        },
+        sourceType: function() {
+          var formModel = this.formModel
+
+          var sourceType = formModel.sourceType
+
+          return sourceType
+        },
+        playerType: function() {
+          var formModel = this.formModel
+
+          var playerType = formModel.playerType
+
+          return playerType
+        },
+        onlineStatus: function() {
+          var formModel = this.formModel
+
+          var onlineStatus = formModel.onlineStatus
+
+          return onlineStatus
+        },
+        needCheckOnline: function() {
+          var formModel = this.formModel
+
+          var needCheckOnline = formModel.needCheckOnline
+
+          return needCheckOnline
+        },
+        datetimeLists: function() {
+          var formModel = this.formModel
+
+          var datetimeLists = formModel.datetimeLists
+
+          return datetimeLists
+        },
+        device: function() {
+          var formModel = this.formModel
+
+          var device = formModel.device
+
+          return device
+        },
+        channel: function() {
+          var formModel = this.formModel
+
+          var channel = formModel.channel
+
+          return channel
+        },
+        deviceToken: function() {
+          var device = this.device
+
+          var deviceToken = lodash.get(device, 'strToken', null)
+
+          return deviceToken
+        },
+        channelToken: function() {
+          var channel = this.channel
+
+          var channelToken = lodash.get(channel, 'strToken', null)
+
+          return channelToken
+        },
+        canPlay: function() {
+          var isVODMode = this.isVODMode
+          var needCheckOnline = this.needCheckOnline
+
+          var device = this.device
+          var channel = this.channel
+
+          var datetimeLists = this.datetimeLists
+
+          var deviceOnline = lodash.get(device, 'bOnline')
+          var channelOnline = lodash.get(channel, 'bOnline')
+          var channelDisabled = lodash.get(channel, 'bDisable')
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var canPlay = false
+
+          if (channel && !channelDisabled && (FALSITY_REGEXP.test(needCheckOnline) || (deviceOnline && channelOnline))) {
+            if (isVODMode) {
+              if (startDatetime && startDatetime !== endDatetime) canPlay = true
+              else canPlay = false
+            } else canPlay = true
+          }
+
+          return canPlay
+        },
+        canPlayOffline: function() {
+          var canPlay = this.canPlay
+          var isVODMode = this.isVODMode
+
+          var channel = this.channel
+
+          var datetimeLists = this.datetimeLists
+
+          var channelDisabled = lodash.get(channel, 'bDisable')
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var canPlayOffline = false
+
+          if (canPlay || !channel || channelDisabled) return canPlayOffline
+
+          if (isVODMode) {
+            if (startDatetime && startDatetime !== endDatetime) canPlayOffline = true
+            else canPlayOffline = false
+          } else canPlayOffline = true
+
+          return canPlayOffline
+        }
+      },
+      watch: {
+        useRemote: function(val, oldVal) {
+          this.keywordsForDevice = ''
+          this.keywordsForChannel = ''
+
+          if (val) return
+
+          this.refreshDeviceChannelLists()
+        },
+        sourceType: function(val, oldVal) {
+          this.refreshDeviceChannelLists(!val, true)
+        },
+        needCheckOnline: function(val, oldVal) {
+          this.refreshDeviceChannelLists()
+        },
+        device: function(val, oldVal) {
+          // console.log('formModel.device', val, oldVal)
+
+          this.getChannelLists()
+        },
+        channel: function(val, oldVal) {
+          // console.log('formModel.channel', val, oldVal)
+        }
+      },
+      created: function() {
+        this.YES_OR_NO_LISTS = YES_OR_NO_LISTS
+
+        this.PLAYER_TYPE_LISTS = PLAYER_TYPE_LISTS
+        this.SOURCE_TYPE_LISTS = SOURCE_TYPE_LISTS
+
+        this.initializePlayerType()
+
+        this.getDeviceLists()
+      },
+      methods: {
+        initializePlayerType: function() {
+          var formModel = this.formModel
+
+          if (useWebRTC) formModel.playerType = PLAYER_TYPE_WEBRTC
+          else if (useWSTwo) formModel.playerType = PLAYER_TYPE_WEBSOCKET_TWO
+          else formModel.playerType = PLAYER_TYPE_WEBSOCKET
+        },
+        refreshDeviceChannelLists: function(needUpdateDevice, needUpdateChannel) {
+          needUpdateDevice = needUpdateDevice !== false
+          needUpdateChannel = needUpdateChannel === true
+
+          if (needUpdateDevice) {
+            this.getDeviceLists()
+
+            if (needUpdateChannel) this.getChannelLists()
+
+            return
+          }
+
+          this.getChannelLists()
+        },
+        getDeviceLists: function(needInitialValue) {
+          var sourceType = this.sourceType
+
+          if (sourceType) this.getChannelLists(needInitialValue)
+          else this.getDeviceListApi(needInitialValue)
+        },
+        getChannelLists: function(needInitialValue) {
+          var sourceType = this.sourceType
+          var deviceToken = this.deviceToken
+
+          if (sourceType) this.getSourceListApi(needInitialValue)
+          else if (deviceToken === CUSTOM_TYPE_CAMERA) this.getCameraSourceListApi(needInitialValue)
+          else this.getDeviceSourceListApi(needInitialValue)
+        },
+        getSourceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          var sourceType = this.sourceType
+          var needCheckOnline = this.needCheckOnline
+
+          getSourceListApi(sourceType, void 0, needCheckOnline)
+            .then(function(result) {
+              var data = lodash.get(result, 'src')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              self.channelLists = lists
+
+              if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+        getCameraSourceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          getCameraSourceListApi()
+            .then(function(result) {
+              var data = lodash.get(result, 'src')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              self.channelLists = lists
+
+              if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+        getDeviceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          var needCheckOnline = this.needCheckOnline
+
+          getDeviceListApi(void 0, needCheckOnline)
+            .then(function(result) {
+              var data = lodash.get(result, 'dev')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              lists = CUSTOM_TYPE_LISTS.concat(lists)
+
+              self.deviceLists = lists
+              self.keywordsForChannel = ''
+
+              if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists, true)
+
+              self.formModel.device = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.deviceLists = []
+              self.keywordsForChannel = ''
+
+              self.formModel.device = null
+            })
+        },
+        getDeviceSourceListApi: function(needInitialValue) {
+          var self = this
+
+          needInitialValue = needInitialValue !== false
+
+          var deviceToken = this.deviceToken
+          var needCheckOnline = this.needCheckOnline
+
+          getDeviceSourceListApi(deviceToken, needCheckOnline)
+            .then(function(result) {
+              var data = lodash.get(result, 'src')
+
+              var lists = data
+
+              if (!lodash.isArray(lists)) lists = []
+
+              self.channelLists = lists
+
+              if (!needInitialValue) return
+
+              var firstItem = getFirstItem(lists)
+
+              self.formModel.channel = firstItem
+            })
+            .catch(function(error) {
+              var isCanceled = lodash.get(error, 'isCanceled')
+
+              if (isCanceled) return
+
+              self.channelLists = []
+
+              self.formModel.channel = null
+            })
+        },
+        remoteMethodForDeviceHandler: function(query) {
+          this.keywordsForDevice = query
+
+          this.getDeviceLists(false)
+        },
+        remoteMethodForChannelHandler: function(query) {
+          this.keywordsForChannel = query
+
+          this.getChannelLists(false)
+        },
+        focusFoDevicerHandler: function() {
+          this.blurForDeviceHandler()
+        },
+        blurForDeviceHandler: function() {
+          var deviceLists = this.deviceLists
+
+          if (lodash.isArray(deviceLists) && !lodash.isEmpty(deviceLists)) return
+
+          this.formModel.device = null
+        },
+        focusForChannelHandler: function() {
+          this.blurForChannelHandler()
+        },
+        blurForChannelHandler: function() {
+          var channelLists = this.channelLists
+
+          if (lodash.isArray(channelLists) && !lodash.isEmpty(channelLists)) return
+
+          this.formModel.channel = null
+        },
+        playHandler: function(needReserve, needPlayOffline) {
+          needReserve = needReserve !== false
+          needPlayOffline = needPlayOffline === true
+
+          var canPlay = this.canPlay
+          var canPlayOffline = this.canPlayOffline
+
+          if (!canPlay && (!needPlayOffline || !canPlayOffline)) return
+
+          // TODO 根据 sourceType 对 filename 进行处理
+          var isVODMode = this.isVODMode
+          var sourceType = this.sourceType
+          var playerType = this.playerType
+
+          var deviceToken = this.deviceToken
+          var channelToken = this.channelToken
+
+          var datetimeLists = this.datetimeLists
+
+          var startDatetime = lodash.get(datetimeLists, '0')
+          var endDatetime = lodash.get(datetimeLists, '1')
+
+          var useWSTwo = null
+          var useWebRTC = null
+
+          var linkUrl = location.href
+          var params = {
+            protocol: protocol,
+            host: host,
+            apiPrefix: apiPrefix,
+            token: channelToken,
+            session: session,
+            sourceType: sourceType,
+            deviceToken: deviceToken,
+            channelToken: channelToken,
+            needVideoPanel: true
+          }
+
+          if (!needReserve) linkUrl = location.origin + location.pathname
+
+          if (isVODMode) {
+            params = lodash.merge(params, { startDatetime: startDatetime, endDatetime: endDatetime })
+          } else {
+            params = lodash.merge(params, { startDatetime: null, endDatetime: null })
+          }
+
+          if (playerType === PLAYER_TYPE_WEBRTC) useWebRTC = true
+          else if (playerType === PLAYER_TYPE_WEBSOCKET_TWO) useWSTwo = true
+
+          params = lodash.merge(params, { useWSTwo: useWSTwo, useWebRTC: useWebRTC })
+
+          WindowQueryString.openWindowWithSpecifiedData(linkUrl, params, false)
+        }
+      }
+    })
+
+    updatePickerOptions()
+
+    if (isDebugging) window.appInstance = appInstance
+  }
+
+  function updatePickerOptions() {
+    if (!appInstance) return
+
+    var dayjsInstance = dayjs()
+
+    appInstance.pickerOptions = {
+      disabledDate: function(currentDate) {
+        return !dayjsInstance.isAfter(currentDate)
+      }
+    }
+  }
+
+  function getFirstItem(lists, isDevice) {
+    isDevice = isDevice === true
+
+    if (!lodash.isArray(lists)) lists = []
+
+    var firstItem = null
+
+    if (isDevice) {
+      var splitedToken = splitToken()
+
+      firstItem = lists.find(function(item) {
+        var strToken = lodash.get(item, 'strToken')
+
+        return splitedToken.deviceToken === strToken
+      })
+    } else {
+      firstItem = lists.find(function(item) {
+        var strToken = lodash.get(item, 'strToken')
+
+        return token === strToken
+      })
+
+      if (!firstItem) {
+        firstItem = lists.find(function(item) {
+          var bOnline = lodash.get(item, 'bOnline')
+          var bDisable = lodash.get(item, 'bDisable')
+
+          return !!bOnline && !bDisable
+        })
+      }
+
+      if (!firstItem) {
+        firstItem = lists.find(function(item) {
+          var bDisable = lodash.get(item, 'bDisable')
+
+          return !bDisable
+        })
+      }
+    }
+
+    if (!firstItem) {
+      firstItem = lists.find(function(item) {
+        var bOnline = lodash.get(item, 'bOnline')
+
+        return !!bOnline
+      })
+    }
+
+    firstItem = firstItem || lists[0] || null
+
+    return firstItem
+  }
+
+  function splitToken(accessToken) {
+    accessToken = accessToken == null ? channelToken || token : accessToken
+    accessToken = String(accessToken)
+
+    // TODO token 拆分规则有待与后端商榷，实验室暂定两个及以上的中划线为分隔符
+    var tokenLists = accessToken.split(/(-{2,})/)
+
+    var _deviceToken = tokenLists.slice(0, -2)
+    var _channelToken = accessToken || channelToken
+
+    _deviceToken = _deviceToken.join('') || deviceToken || accessToken
+
+    return { token: token, accessToken: accessToken, deviceToken: _deviceToken, channelToken: _channelToken }
+  }
+
+  // 接口定义 start
+  // 统一 响应
+  function unifyResponse(result) {
+    var bStatus = lodash.get(result, 'bStatus')
+    var strCode = lodash.get(result, 'strCode')
+
+    if (bStatus !== false) return Promise.resolve(result)
+
+    var error = new Error(strCode)
+
+    return Promise.reject(error)
+  }
+
+  // 云台控制
+  function ptzControlApi(action, speed) {
+    action = action || 'stop'
+
+    speed = +speed || 0.6
+    speed = Math.max(speed, 0.1)
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/Ptz',
+      isUniqueRequest: false,
+      params: {
+        speed: speed,
+        action: action,
+        token: token,
+        session: session
+      }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 源 列表, H5_STREAM/H5_FILE/H5_CLOUD/H5_ONVIF/H5_RTMP_PUSH/H5_CH_DEV/H5_CH_GB
+  function getSourceListApi(type, token, getonline, needDevice) {
+    needDevice = needDevice !== false
+
+    if (lodash.isBoolean(token)) {
+      getonline = token
+      token = void 0
+    } else if (lodash.isBoolean(type)) {
+      getonline = type
+      type = void 0
+    }
+
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    var path = '/GetSrcWithoutDevice'
+    var params = { session: session }
+
+    if (needDevice) {
+      path = '/GetSrc'
+      params = lodash.merge(params, { type: type, token: token, getonline: getonline })
+    }
+
+    return request({
+      method: 'GET',
+      url: baseUrl + path,
+      params: params
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 摄像头源 列表
+  function getCameraSourceListApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetSrcCamera',
+      params: { session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 设备 列表
+  function getDeviceListApi(token, getonline) {
+    if (lodash.isBoolean(token)) {
+      getonline = token
+      token = void 0
+    }
+
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetDevice',
+      params: {
+        token: token,
+        session: session,
+        getonline: getonline
+      }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 设备源 列表
+  function getDeviceSourceListApi(token, getonline) {
+    if (lodash.isBoolean(token)) {
+      getonline = token
+      token = void 0
+    }
+
+    if (TRUTH_REGEXP.test(getonline)) getonline = true
+    else if (FALSITY_REGEXP.test(getonline)) getonline = false
+    else getonline = void 0
+
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetDeviceSrc',
+      params: {
+        token: token,
+        session: session,
+        getonline: getonline
+      }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 国标设备 列表
+  function getNationalStandardDeviceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetGbDevice',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 国标设备源 列表
+  function getNationalStandardDeviceSourceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetGbDeviceSrc',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 云级联设备 列表
+  function getCloudCascadeDeviceListApi() {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetCloudDevice',
+      params: { session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+
+  // 获取 云级联设备源 列表
+  function getCloudCascadeDeviceSourceListApi(token) {
+    return request({
+      method: 'GET',
+      url: baseUrl + '/GetCloudDeviceSrc',
+      params: { token: token, session: session }
+    }).then(function(result) {
+      return unifyResponse(result)
+    })
+  }
+  // 接口定义 end
+
+  // postmate-iframe start
+  function play(needMuted) {
+    needMuted = needMuted === true
+
+    playH5Stream(void 0, needMuted)
+  }
+
+  function stop() {
+    var result = stopH5Stream()
+
+    if (isValidDatetime) dealProgressBar(0)
+
+    return result
+  }
+
+  function snapshot(needBlob, needRealSize) {
+    return GetAvailableMedia.snapshot(h5streamVideoDom, needBlob, needRealSize)
+  }
+
+  function toggleMuted() {
+    $gsH5streamControlMuted.triggerHandler('click')
+  }
+
+  function updateProgress(deltaTime) {
+    if (!isPlayback || !isValidDatetime) return
+
+    var datetime = null
+
+    if (!lodash.isFinite(deltaTime)) {
+      datetime = dayjs(deltaTime)
+
+      if (!datetime.isValid()) return
+
+      deltaTime = datetime.diff(startDatetime, 'second')
+    }
+
+    deltaTime = Math.floor(deltaTime)
+
+    if (Number.isNaN(deltaTime) || deltaTime < 0) return
+
+    isAbruptChange = true
+
+    dealProgressBar(deltaTime)
+    updateElapsedDuration(h5streamVideoDom, deltaTime)
+
+    updateSeek(deltaTime, true)
+  }
+
+  function getCurrentProgress() {
+    var datetime = ''
+    var deltaTime = 0
+
+    if (!isPlayback || !isValidDatetime) return { datetime: datetime, deltaTime: deltaTime }
+
+    deltaTime = $gsH5streamActionElapsedDuration.text()
+    deltaTime = calculateDuration(deltaTime)
+
+    datetime = startDatetime.clone().add(deltaTime, 'second').format()
+
+    var _startDatetime = startDatetime.format()
+    var _endDatetime = endDatetime.format()
+
+    return { datetime: datetime, deltaTime: deltaTime, startDatetime: _startDatetime, endDatetime: _endDatetime }
+  }
+
+  function emitCurrentProgress(isForce) {
+    var currentProgress = getCurrentProgress()
+
+    if (!isForce && previousDeltaTime === currentProgress.deltaTime) return
+
+    previousDeltaTime = currentProgress.deltaTime
+
+    handshakeModel.then(function(parent) {
+      var _isAbruptChange = isAbruptChange
+
+      isAbruptChange = false
+
+      if (!parent || !lodash.isFunction(parent.emit)) return
+
+      parent.emit(DSW_HANDSHAKE_MODEL.REALTIME_PROGRESS_EVENT, currentProgress)
+
+      if (_isAbruptChange) parent.emit(DSW_HANDSHAKE_MODEL.UPDATE_PROGRESS_EVENT, currentProgress)
+    })
+  }
+
+  var refreshTimerId = 0
+  function refresh(needReload) {
+    if (needReload) return void location.reload()
+
+    if (refreshTimerId) return
+
+    stop()
+
+    refreshTimerId = setTimeout(function(e) {
+      refreshTimerId = 0
+
+      playH5Stream()
+    }, 1000)
+  }
+
+  DSW_HANDSHAKE_MODEL.play = play
+  DSW_HANDSHAKE_MODEL.pause = pauseH5Stream
+  DSW_HANDSHAKE_MODEL.stop = stop
+  DSW_HANDSHAKE_MODEL.refresh = refresh
+  DSW_HANDSHAKE_MODEL.snapshot = snapshot
+  DSW_HANDSHAKE_MODEL.fullscreen = fullscreenHandler
+  DSW_HANDSHAKE_MODEL.toggleMuted = toggleMuted
+  DSW_HANDSHAKE_MODEL.ptzControlApi = ptzControlApi
+  DSW_HANDSHAKE_MODEL.updateProgress = updateProgress
+  DSW_HANDSHAKE_MODEL.getCurrentProgress = getCurrentProgress
+  DSW_HANDSHAKE_MODEL.emitCurrentProgress = emitCurrentProgress
+  // postmate-iframe end
+})
