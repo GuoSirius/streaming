@@ -1174,6 +1174,8 @@ $(function() {
 
     if (needPauseApi !== false) previousDeltaTime = -1
     // resetElapsedDuration()
+
+    if (lodash.isFunction(window.gc)) window.gc()
   }
 
   function stopH5Stream(needPauseApi) {

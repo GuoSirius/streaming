@@ -735,6 +735,8 @@ $(function() {
 
     player = null
     // resetElapsedDuration()
+
+    if (lodash.isFunction(window.gc)) window.gc()
   }
 
   function stopH5Stream() {

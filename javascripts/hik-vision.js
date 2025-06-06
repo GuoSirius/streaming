@@ -246,6 +246,8 @@ $(function() {
 
     if (webControlInstance) destroy()
     else if (webControllerInstance) webControllerInstance.destroy()
+
+    if (lodash.isFunction(window.gc)) window.gc()
   }
 
   function stop() {

@@ -282,6 +282,8 @@ $(function() {
       previousDeltaTime = -1
 
       kmediaInstance.stop()
+
+      if (lodash.isFunction(window.gc)) window.gc()
     } else kmediaInstance.pause()
   }
 

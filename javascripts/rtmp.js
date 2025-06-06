@@ -128,6 +128,8 @@ $(function() {
 
     player.stop()
 
+    if (lodash.isFunction(window.gc)) window.gc()
+
     return true
   }
 

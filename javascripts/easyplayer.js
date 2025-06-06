@@ -166,8 +166,11 @@ $(function() {
   function pause(needStop) {
     if (!easyPlayerVideoDom) return
 
-    if (needStop) easyPlayerVideoDom.stop()
-    else easyPlayerVideoDom.pause()
+    if (needStop) {
+      easyPlayerVideoDom.stop()
+
+      if (lodash.isFunction(window.gc)) window.gc()
+    } else easyPlayerVideoDom.pause()
   }
 
   function stop() {

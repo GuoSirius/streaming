@@ -532,6 +532,8 @@ $(function() {
 
     h5streamPlayer.disconnect()
     h5streamPlayer = null
+
+    if (lodash.isFunction(window.gc)) window.gc()
   }
 
   function stopH5Stream() {
