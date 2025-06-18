@@ -759,11 +759,11 @@ $(function() {
       hotKey: true,
       useWCS: false,
       useMSE: true,
-      autoWasm: false,
+      autoWasm: true,
       isResize: true,
       isFullResize: false,
       // forceNoOffscreen: true, // deprecated
-      wcsUseVideoRender: false,
+      wcsUseVideoRender: true,
       timeout: 10,
       loadingTimeout: 10,
       loadingTimeoutReplay: true,
