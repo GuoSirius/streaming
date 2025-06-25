@@ -23,7 +23,7 @@ $(function() {
   var needConsoleBan =
     !IS_ELECTRON_APPLICATION &&
     !FALSITY_REGEXP.test(queryString.needConsoleBan) &&
-    !/^(localhost|127\.0\.0\.1||10\.74\.127\.(125|126|127|128))$/i.test(location.hostname)
+    !/^(localhost|127\.0\.0\.1|192.168.(1|66).\d{1,3}|10\.74\.127\.(125|126|127|128))$/i.test(location.hostname)
 
   var DSW_CONSTANT = {
     IE_NAME: 'IE',
